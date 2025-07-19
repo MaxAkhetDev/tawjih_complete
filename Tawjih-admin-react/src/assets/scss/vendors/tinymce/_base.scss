@@ -1,0 +1,11 @@
+@import "../../Dashlite_variables";
+@import "./ui/content";
+@import "./ui/content.inline";
+@import "./ui/content.mobile";
+@import "./ui/skin";
+@import "./ui/skin.mobile";
+//@import "./content";
+
+.tox-promotion, .tox-statusbar__branding{
+    display: none;
+}

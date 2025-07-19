@@ -1,0 +1,26 @@
+mercredi 16/04/2025 - 16:00
+   test d'api sur postman 
+      model :
+         branche
+         tuteur 
+
+
+jeudi 17/04/2025 - 2:00
+   chargement des model crud jusqu'au notification
+
+jeudi 19/04/2025 - 20:00
+   chargement des model crud fin
+   ajout des routes au niveau du  api.php
+
+vendredi 18/04/2025 - 16:20 
+   changement de la base de donne 
+      changement du utilisateur a user 
+      soft delete 
+      amelioration de la table notification en ajout l'id
+
+
+vendredi 18/04/2025 - 16:45
+   faire l'athentification au niveau  de authController
+   
+dimanche 20/04/2025 - 00:45
+   test de front end avec la table ville Thunk React 
