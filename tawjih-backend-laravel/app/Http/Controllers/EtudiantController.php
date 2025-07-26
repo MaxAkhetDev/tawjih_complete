@@ -8,9 +8,16 @@ use App\Models\Parentmp;
 use Illuminate\Http\Request;
 
 class EtudiantController extends Controller{
-    // Attribuer un conseiller à un étudiant
+    // Attribuer un conseiller à un étudiant (secrétaire uniquement)
     public function assignConseiller(Request $request, $etudiant_id)
     {
+        $user = $request->user();
+        if (!$user || $user->role !== 'secretary') {
+            return response()->json([
+                'status' => false,
+                'message' => 'Seul un secrétaire peut assigner un conseiller à un étudiant.'
+            ], 403);
+        }
         $request->validate([
             'conseiller_id' => 'required|exists:users,id'
         ]);
@@ -20,11 +27,35 @@ class EtudiantController extends Controller{
         return response()->json(['status' => true, 'message' => 'Conseiller attribué avec succès !']);
     }
 
-    // Lister les étudiants d'un conseiller
-    public function etudiantsDuConseiller($conseiller_id)
+    // Lister les étudiants d'un conseiller (admin, employé, secrétaire, conseiller)
+    public function etudiantsDuConseiller(Request $request, $conseiller_id)
     {
+        $user = $request->user();
+        $allowedRoles = ['admin', 'employee', 'secretary', 'conseiller'];
+        if (!$user || !in_array($user->role, $allowedRoles)) {
+            return response()->json([
+                'status' => false,
+                'message' => "Accès refusé."
+            ], 403);
+        }
         $etudiants = Etudiant::where('conseiller_id', $conseiller_id)->get();
         return response()->json(['etudiants' => $etudiants]);
+    }
+
+    // Voir le conseiller d'un étudiant (admin, employé, secrétaire, conseiller)
+    public function conseillerDeEtudiant(Request $request, $etudiant_id)
+    {
+        $user = $request->user();
+        $allowedRoles = ['admin', 'employee', 'secretary', 'conseiller'];
+        if (!$user || !in_array($user->role, $allowedRoles)) {
+            return response()->json([
+                'status' => false,
+                'message' => "Accès refusé."
+            ], 403);
+        }
+        $etudiant = Etudiant::findOrFail($etudiant_id);
+        $conseiller = $etudiant->conseiller;
+        return response()->json(['conseiller' => $conseiller]);
     }
 
     /**

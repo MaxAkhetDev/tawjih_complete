@@ -1,111 +1,97 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\AbonementController;
-use App\Http\Controllers\AbonnementController;
-use App\Http\Controllers\ActiviteController;
-use App\Http\Controllers\ArticleController;
-use App\Http\Controllers\AuthController;
-use App\Http\Controllers\BacalauriatController;
-use App\Http\Controllers\BaccalaureatController;
-use App\Http\Controllers\BacnoteController;
-use App\Http\Controllers\BrancheController;
-use App\Http\Controllers\CandidatureController;
-use App\Http\Controllers\EtudiantController;
-use App\Http\Controllers\FichierController;
-use App\Http\Controllers\LangueController;
-use App\Http\Controllers\LoisirController;
-use App\Http\Controllers\NoteController;
-use App\Http\Controllers\NotificationController;
-use App\Http\Controllers\OffreController;
-use App\Http\Controllers\OptionController;
-use App\Http\Controllers\ParentmpController;
-use App\Http\Controllers\ParleController;
-use App\Http\Controllers\PeremereController;
-use App\Http\Controllers\PratiqueController;
-use App\Http\Controllers\SupinfoController;
-use App\Http\Controllers\TacheController;
-use App\Http\Controllers\TestController;
-use App\Http\Controllers\TuteurController;
-use App\Http\Controllers\UniversiteController;
-use App\Http\Controllers\UserController;
-use App\Http\Controllers\VilleController;
 
+/*
+|--------------------------------------------------------------------------
+| API Routes – TAWJIH BA3D LBAC – v1
+|--------------------------------------------------------------------------
+*/
 
+/* ------------------------------------------
+   AUTH (public)
+-------------------------------------------*/
+Route::prefix('v1')->group(function () {
+    Route::post('register', [\App\Http\Controllers\AuthController::class, 'register']);
+    Route::post('login',    [\App\Http\Controllers\AuthController::class, 'login']);
 
+    /* --------------------------------------
+       TEST CMI (public)
+    ---------------------------------------*/
+    Route::prefix('test')->group(function () {
+        Route::post('cmi/success', [\App\Http\Controllers\CmiLocalTestController::class, 'success']);
+        Route::post('cmi/fail',    [\App\Http\Controllers\CmiLocalTestController::class, 'fail']);
+    });
+});
 
-Route::apiResource('tests',TestController::class);
-Route::apiResource('abonnements',AbonnementController::class);
-Route::get('/abonnements/etudiant/{id}',[AbonnementController::class, 'getByEtdId']);
-// Route::apiResource('activites',ActiviteController::class);
-Route::apiResource('articles',ArticleController::class);
+/* ------------------------------------------
+   AUTHENTICATED – v1
+-------------------------------------------*/
+Route::prefix('v1')->middleware(['auth:sanctum'])->group(function () {
 
-Route::post('/articles/{id}',[ArticleController::class,'update']);
-Route::put('/articles/{id}',[ArticleController::class,'update']);
+    /* ---- ADMIN only -----------------------------------------------------*/
+    Route::middleware('admin')->group(function () {
+        Route::apiResource('users',        \App\Http\Controllers\UserController::class);
+        Route::apiResource('offres',       \App\Http\Controllers\OffreController::class);
+        Route::apiResource('universites',  \App\Http\Controllers\UniversiteController::class);
+        Route::apiResource('branches',     \App\Http\Controllers\BrancheController::class);
+        Route::apiResource('villes',       \App\Http\Controllers\VilleController::class);
+        Route::apiResource('tests',        \App\Http\Controllers\TestController::class);
+        Route::apiResource('langues',      \App\Http\Controllers\LangueController::class);
+        Route::apiResource('loisirs',      \App\Http\Controllers\LoisirController::class);
+    });
 
+    /* ---- EMPLOYEE + ADMIN ----------------------------------------------*/
+    Route::middleware('employee')->group(function () {
+        Route::apiResource('etudiants', \App\Http\Controllers\EtudiantController::class);
+        Route::get('conseillers', [\App\Http\Controllers\UserController::class, 'getConseillers']);
+        Route::get('conseillers/{id}/etudiants', [\App\Http\Controllers\EtudiantController::class, 'etudiantsDuConseiller']);
+        Route::get('etudiants/{id}/conseiller', [\App\Http\Controllers\EtudiantController::class, 'conseillerDeEtudiant']);
+    });
 
-Route::apiResource('baccalaureats',BaccalaureatController::class);
-Route::apiResource('branches',BrancheController::class);
-// Route::apiResource('candidatures',CandidatureController::class);
-Route::get('/candidatures/{etudiant_id}', [CandidatureController::class, 'index']);
-Route::get('/options', [CandidatureController::class, 'getOptions']);
-Route::post('/candidatures', [CandidatureController::class, 'store']);
-Route::get('/candidatures/show/{candidature}', [CandidatureController::class, 'show']);
-Route::put('/candidatures/{candidature}', [CandidatureController::class, 'update']);
-Route::delete('/candidatures/{candidature}', [CandidatureController::class, 'destroy']);
-// Route::apiResource('diplomes',DiplomeController::class);
-// Route::apiResource('distinctions',DistinctionController::class);
-Route::apiResource('etudiants',EtudiantController::class);
-Route::get('/user/etudiants/{id}', [EtudiantController::class, 'getEtudiantByUserId']);
+    /* ---- SECRETARY = employee + reassign --------------------------------*/
+    Route::middleware('secretary')->group(function () {
+        // routes déjà couvertes par employee*
+        Route::post('etudiants/{id}/assign-conseiller', [\App\Http\Controllers\EtudiantController::class, 'assignConseiller']);
+        Route::get('conseillers/{id}/etudiants', [\App\Http\Controllers\EtudiantController::class, 'etudiantsDuConseiller']);
+        Route::get('etudiants/{id}/conseiller', [\App\Http\Controllers\EtudiantController::class, 'conseillerDeEtudiant']);
+        
+    });
 
-Route::apiResource('fichiers',FichierController::class);
-// Route::apiResource('gain',GainController::class);
-Route::apiResource('langues',LangueController::class);
-Route::apiResource('loisirs',LoisirController::class);
-// Route::apiResource('loisiretu',LoisirEtuController::class);
+    /* ---- STUDENT (+ abonnement actif) ----------------------------------*/
+    Route::middleware(['student', 'abonnement.actif'])->group(function () {
+        Route::get('candidatures/{etudiant_id}', [\App\Http\Controllers\CandidatureController::class, 'index']);
+        Route::apiResource('candidatures', \App\Http\Controllers\CandidatureController::class)->only(['store', 'update', 'destroy']);
+        Route::get('user/etudiants/{id}', [\App\Http\Controllers\EtudiantController::class, 'getEtudiantByUserId']);
+        Route::apiResource('abonnements', \App\Http\Controllers\AbonnementController::class)->only(['index', 'store']);
+        Route::get('abonnements/etudiant/{id}', [\App\Http\Controllers\AbonnementController::class, 'getByEtdId']);
+    });
 
-Route::apiResource('notifications',NotificationController::class);
+    /* ---- SHARED by any authenticated user ------------------------------*/
+    Route::get('user', [\App\Http\Controllers\AuthController::class, 'me']);
+    Route::post('logout', [\App\Http\Controllers\AuthController::class, 'logout']);
 
-// Route::apiResource('obtenus',ObtenuController::class);
+    Route::apiResource('articles',      \App\Http\Controllers\ArticleController::class);
+    Route::put('articles/{article}',    [\App\Http\Controllers\ArticleController::class, 'update']);
+    Route::apiResource('baccalaureats', \App\Http\Controllers\BaccalaureatController::class);
+    Route::apiResource('fichiers',      \App\Http\Controllers\FichierController::class);
+    Route::apiResource('notes',         \App\Http\Controllers\NoteController::class);
+    Route::apiResource('options',       \App\Http\Controllers\OptionController::class);
+    Route::apiResource('parentmps',     \App\Http\Controllers\ParentmpController::class);
+    Route::apiResource('tuteurs',       \App\Http\Controllers\TuteurController::class);
+    Route::apiResource('taches',        \App\Http\Controllers\TacheController::class);
+    Route::apiResource('notifications', \App\Http\Controllers\NotificationController::class)->only(['index', 'destroy']);
+    Route::apiResource('parles',        \App\Http\Controllers\ParleController::class);
+    Route::apiResource('pratiques',     \App\Http\Controllers\PratiqueController::class);
+    // Calendar endpoints for event management and reminders
+    Route::apiResource('calendars',     \App\Http\Controllers\CalendarController::class);
 
-Route::apiResource('offres',OffreController::class)->middleware('auth:sanctum');
-Route::apiResource('options',OptionController::class);
-Route::apiResource('parentmps',ParentmpController::class);
-Route::apiResource('parles',ParleController::class);
-Route::apiResource('pratiques',PratiqueController::class);
-Route::apiResource('taches',TacheController::class);
-Route::apiResource('tuteurs',TuteurController::class);
-Route::apiResource('universites',UniversiteController::class);
-// Route::apiResource('utilisateur',UtilisateurController::class);
-Route::apiResource('villes',VilleController::class);
-Route::apiResource('users',UserController::class);
-Route::apiResource('notes',NoteController::class);
-
-
-Route::post('bacnotes',[BacnoteController::class,"store"]);
-Route::get('bacnotes/{id}',[BacnoteController::class,"show"]);
-Route::post('peremere',[PeremereController::class,"store"]);
-Route::get('peremere/{id}',[PeremereController::class,"show"]);
-
-
-
-
-Route::post('supinfo',[SupinfoController::class,"store"]);
-Route::get('supinfo/{id}',[SupinfoController::class,"getByEtudiantId"]);
-
-
-Route::get('/notifications', [NotificationController::class, 'index']);
-
-// Attribution d'un conseiller à un étudiant
-Route::post('/etudiants/{id}/assign-conseiller', [EtudiantController::class, 'assignConseiller']);
-// Lister tous les conseillers
-Route::get('/conseillers', [UserController::class, 'getConseillers']);
-// Lister les étudiants d'un conseiller
-Route::get('/conseillers/{id}/etudiants', [EtudiantController::class, 'etudiantsDuConseiller']);
-
-
-Route::post('/register' , [AuthController::class , 'register']);
-Route::post('/login' , [AuthController::class , 'login']);
-Route::middleware('auth:sanctum')->get('/user', [AuthController::class, 'me']);
-Route::middleware('auth:sanctum')->post('/logout', [AuthController::class, 'logout']);
-
+    /* ---- Custom endpoints ---------------------------------------------*/
+    Route::get('options',               [\App\Http\Controllers\CandidatureController::class, 'getOptions']);
+    Route::post('bacnotes',             [\App\Http\Controllers\BacnoteController::class, 'store']);
+    Route::get('bacnotes/{id}',         [\App\Http\Controllers\BacnoteController::class, 'show']);
+    Route::post('peremere',             [\App\Http\Controllers\PeremereController::class, 'store']);
+    Route::get('peremere/{id}',         [\App\Http\Controllers\PeremereController::class, 'show']);
+    Route::post('supinfo',              [\App\Http\Controllers\SupinfoController::class, 'store']);
+    Route::get('supinfo/{id}',          [\App\Http\Controllers\SupinfoController::class, 'getByEtudiantId']);
+});

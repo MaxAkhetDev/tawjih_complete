@@ -41,6 +41,9 @@ return new class extends Migration
             $table->string('email');
             $table->string('tel');
             
+            $table->string('statut')->default('en_attente');
+            $table->string('fournisseur_transaction_id')->nullable();
+            $table->timestamp('paye_le')->nullable();
             
             $table->timestamps();
             $table->softDeletes();

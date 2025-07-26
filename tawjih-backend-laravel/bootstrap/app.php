@@ -12,10 +12,22 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // Middleware de session (déjà présent)
         $middleware->append(
             \Illuminate\Session\Middleware\StartSession::class,
         );
         $middleware->statefulApi();
+
+        /* -------------------------------------------------
+           Enregistrement des alias de middleware
+        ------------------------------------------------- */
+        $middleware->alias([
+            'student'        => \App\Http\Middleware\EnsureStudent::class,
+            'employee'       => \App\Http\Middleware\EnsureEmployee::class,
+            'secretary'      => \App\Http\Middleware\EnsureSecretary::class,
+            'admin'          => \App\Http\Middleware\EnsureAdmin::class,
+            'abonnement.actif' => \App\Http\Middleware\AbonnementActif::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

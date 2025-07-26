@@ -23,6 +23,7 @@ class User extends Authenticatable
 
     protected $dates = ['deleted_at'];
 
+    
     protected $hidden = [
         'password',
         'remember_token',
@@ -51,5 +52,11 @@ class User extends Authenticatable
     public function etudiantsConseilles()
     {
         return $this->hasMany(Etudiant::class, 'conseiller_id');
+    }
+
+    // Tous les événements du calendrier liés à cet utilisateur
+    public function calendars()
+    {
+        return $this->hasMany(Calendar::class);
     }
 }
