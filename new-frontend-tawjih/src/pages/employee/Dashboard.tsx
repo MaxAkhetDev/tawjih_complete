@@ -20,10 +20,21 @@ const Dashboard = () => {
     dispatch(fetchEmployeeStats());
   }, [dispatch]);
 
+  // Defensive: fallback to 0 if any property is null/undefined
+  const totalEtudiants = stats && stats.totalEtudiants != null ? stats.totalEtudiants : 0;
+  const candidaturesEnAttente = stats && stats.candidaturesEnAttente != null ? stats.candidaturesEnAttente : 0;
+  const documentsAReviser = stats && stats.documentsAReviser != null ? stats.documentsAReviser : 0;
+  const messagesPendants = stats && stats.messagesPendants != null ? stats.messagesPendants : 0;
+
+  // Show loading if stats is null or undefined
+  if (!stats) {
+    return <div className="p-8 text-center text-gray-500">Chargement des statistiques...</div>;
+  }
+
   const statCards = [
     {
       title: 'Étudiants assignés',
-      value: stats.totalEtudiants,
+      value: totalEtudiants,
       icon: Users,
       color: 'text-blue-600',
       bgColor: 'bg-blue-100',
@@ -31,7 +42,7 @@ const Dashboard = () => {
     },
     {
       title: 'Candidatures en attente',
-      value: stats.candidaturesEnAttente,
+      value: candidaturesEnAttente,
       icon: Clock,
       color: 'text-yellow-600',
       bgColor: 'bg-yellow-100',
@@ -39,7 +50,7 @@ const Dashboard = () => {
     },
     {
       title: 'Documents à réviser',
-      value: stats.documentsAReviser,
+      value: documentsAReviser,
       icon: FileText,
       color: 'text-purple-600',
       bgColor: 'bg-purple-100',
@@ -47,7 +58,7 @@ const Dashboard = () => {
     },
     {
       title: 'Messages pendants',
-      value: stats.messagesPendants,
+      value: messagesPendants,
       icon: MessageSquare,
       color: 'text-green-600',
       bgColor: 'bg-green-100',
@@ -104,7 +115,7 @@ const Dashboard = () => {
           </div>
           
           <ResponsiveContainer width="100%" height={300}>
-            <LineChart data={stats.performanceStats}>
+            <LineChart data={Array.isArray(stats.performanceStats) ? stats.performanceStats : []}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="mois" />
               <YAxis />
@@ -136,7 +147,7 @@ const Dashboard = () => {
           </div>
           
           <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={stats.topUniversites}>
+            <BarChart data={Array.isArray(stats.topUniversites) ? stats.topUniversites : []}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="nom" />
               <YAxis />

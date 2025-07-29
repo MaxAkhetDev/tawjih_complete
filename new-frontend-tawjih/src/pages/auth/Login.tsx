@@ -30,11 +30,24 @@ const Login = () => {
     resolver: yupResolver(schema)
   });
 
-  const onSubmit = async (data) => {
+const onSubmit = async (data) => {
     try {
       const result = await dispatch(loginUser(data)).unwrap();
       
-      // Redirect based on role
+
+      // Vérifier si l'étudiant a complété son inscription
+      if (result.role === 'etudiant' && !result.hasCompletedInscriptions) {
+        navigate('/profil'); // Redirige vers la page de profil ou d'inscription à compléter
+        return;
+      }
+
+      // Vérifier si l'utilisateur a un abonnement actif si c'est un étudiant
+      if (result.role === 'etudiant' && !result.hasActiveSubscription) {
+        navigate('/abonnement');
+        return;
+      }
+
+      // Redirection basée sur le rôle
       switch (result.role) {
         case 'admin':
           navigate('/admin/dashboard');
@@ -45,10 +58,14 @@ const Login = () => {
         case 'secretaire':
           navigate('/secretaire/dashboard');
           break;
-        default:
+        case 'etudiant':
           navigate('/dashboard');
+          break;
+        default:
+          navigate('/');
       }
     } catch (error) {
+      // L'erreur est déjà gérée par le slice
       console.error('Login failed:', error);
     }
   };

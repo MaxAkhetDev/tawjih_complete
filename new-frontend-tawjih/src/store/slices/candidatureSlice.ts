@@ -1,108 +1,204 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import { mockApi } from '../../services/api';
+import { candidatureApi } from '../../services/candidatureApi';
+import type { Candidature } from '../../models/Candidature';
 
-const mockCandidatures = [
-  {
-    id: '1',
-    etudiantId: '1',
-    universiteId: '1',
-    optionId: '1',
-    statut: 'En attente',
-    dateCreation: '2024-01-15',
-    documents: ['CV', 'Lettre de motivation', 'Relevé de notes'],
-    commentaire: 'Candidature prometteuse'
-  },
-  {
-    id: '2',
-    etudiantId: '1',
-    universiteId: '2',
-    optionId: '2',
-    statut: 'Acceptée',
-    dateCreation: '2024-01-10',
-    documents: ['CV', 'Certificats'],
-    commentaire: 'Excellente candidature'
-  },
-  {
-    id: '3',
-    etudiantId: '2',
-    universiteId: '1',
-    optionId: '3',
-    statut: 'Refusée',
-    dateCreation: '2024-01-20',
-    documents: ['CV'],
-    commentaire: 'Dossier incomplet'
-  }
-];
-
-export const fetchCandidatures = createAsyncThunk('candidature/fetchAll', async () => {
-  await mockApi.fetchAll('candidatures');
-  return mockCandidatures;
-});
-
-export const createCandidature = createAsyncThunk('candidature/create', async (data) => {
-  await mockApi.create('candidatures', data);
-  return { 
-    ...data, 
-    id: Date.now().toString(),
-    statut: 'En attente',
-    dateCreation: new Date().toISOString().split('T')[0]
+interface CandidatureState {
+  items: Candidature[];
+  loading: boolean;
+  error: string | null;
+  currentCandidature: Candidature | null;
+  filters: {
+    statut: string;
+    universite: string;
+    etudiant: string;
   };
+}
+
+const initialState: CandidatureState = {
+  items: [],
+  loading: false,
+  error: null,
+  currentCandidature: null,
+  filters: {
+    statut: '',
+    universite: '',
+    etudiant: ''
+  }
+};
+
+export const fetchCandidatures = createAsyncThunk('candidature/fetchAll', async (_, { rejectWithValue }) => {
+  try {
+    return await candidatureApi.fetchAll();
+  } catch (error: any) {
+    return rejectWithValue(error.response?.data?.message || 'Erreur lors du chargement des candidatures');
+  }
 });
 
-export const updateCandidature = createAsyncThunk('candidature/update', async ({ id, data }) => {
-  await mockApi.update('candidatures', id, data);
-  return { ...data, id };
+export const createCandidature = createAsyncThunk('candidature/create', async (data: Partial<Candidature>, { rejectWithValue }) => {
+  try {
+    return await candidatureApi.create(data);
+  } catch (error: any) {
+    return rejectWithValue(error.response?.data?.message || 'Erreur lors de la création');
+  }
 });
 
-export const deleteCandidature = createAsyncThunk('candidature/delete', async (id) => {
-  await mockApi.delete('candidatures', id);
-  return id;
+export const updateCandidature = createAsyncThunk('candidature/update', async ({ id, data }: { id: string, data: Partial<Candidature> }, { rejectWithValue }) => {
+  try {
+    return await candidatureApi.update(id, data);
+  } catch (error: any) {
+    return rejectWithValue(error.response?.data?.message || 'Erreur lors de la modification');
+  }
 });
+
+export const deleteCandidature = createAsyncThunk('candidature/delete', async (id: string, { rejectWithValue }) => {
+  try {
+    await candidatureApi.delete(id);
+    return id;
+  } catch (error: any) {
+    return rejectWithValue(error.response?.data?.message || 'Erreur lors de la suppression');
+  }
+});
+
+export const fetchCandidatureById = createAsyncThunk('candidature/fetchById', async (id: string, { rejectWithValue }) => {
+  try {
+    return await candidatureApi.fetchById(id);
+  } catch (error: any) {
+    return rejectWithValue(error.response?.data?.message || 'Erreur lors du chargement de la candidature');
+  }
+});
+
+export const updateCandidatureStatut = createAsyncThunk('candidature/updateStatut', async ({ id, statut }: { id: string, statut: string }, { rejectWithValue }) => {
+  try {
+    // Assurez-vous que la méthode updateStatut existe dans candidatureApi.
+    // Si elle n'existe pas, utilisez candidatureApi.update avec le champ statut.
+    return await candidatureApi.update(id, { statut });
+  } catch (error: any) {
+    return rejectWithValue(error.response?.data?.message || 'Erreur lors de la mise à jour du statut');
+  }
+});
+
+// Alias pour compatibilité avec les imports existants
+export { updateCandidatureStatut as updateStatut };
 
 const candidatureSlice = createSlice({
   name: 'candidature',
-  initialState: {
-    items: mockCandidatures,
-    loading: false,
-    error: null,
-    filters: {
-      statut: '',
-      universite: '',
-      date: ''
-    }
-  },
+  initialState,
   reducers: {
+    setCurrentCandidature: (state, action) => {
+      state.currentCandidature = action.payload;
+    },
+    clearCurrentCandidature: (state) => {
+      state.currentCandidature = null;
+    },
     setFilters: (state, action) => {
       state.filters = { ...state.filters, ...action.payload };
     },
-    updateStatut: (state, action) => {
-      const { id, statut } = action.payload;
-      const candidature = state.items.find(item => item.id === id);
-      if (candidature) {
-        candidature.statut = statut;
-      }
+    clearFilters: (state) => {
+      state.filters = {
+        statut: '',
+        universite: '',
+        etudiant: ''
+      };
+    },
+    clearError: (state) => {
+      state.error = null;
     }
   },
   extraReducers: (builder) => {
     builder
+      // Fetch all candidatures
+      .addCase(fetchCandidatures.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
       .addCase(fetchCandidatures.fulfilled, (state, action) => {
-        state.items = action.payload;
+        state.items = action.payload as Candidature[];
         state.loading = false;
       })
+      .addCase(fetchCandidatures.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      })
+      // Create candidature
+      .addCase(createCandidature.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
       .addCase(createCandidature.fulfilled, (state, action) => {
-        state.items.push(action.payload);
+        state.items.push(action.payload as Candidature);
+        state.loading = false;
+      })
+      .addCase(createCandidature.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      })
+      // Update candidature
+      .addCase(updateCandidature.pending, (state) => {
+        state.loading = true;
+        state.error = null;
       })
       .addCase(updateCandidature.fulfilled, (state, action) => {
-        const index = state.items.findIndex(item => item.id === action.payload.id);
+        const updatedCandidature = action.payload as Candidature;
+        const index = state.items.findIndex(item => item.id === updatedCandidature.id);
         if (index !== -1) {
-          state.items[index] = action.payload;
+          state.items[index] = updatedCandidature;
         }
+        if (state.currentCandidature?.id === updatedCandidature.id) {
+          state.currentCandidature = updatedCandidature;
+        }
+        state.loading = false;
+      })
+      .addCase(updateCandidature.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      })
+      // Delete candidature
+      .addCase(deleteCandidature.pending, (state) => {
+        state.loading = true;
+        state.error = null;
       })
       .addCase(deleteCandidature.fulfilled, (state, action) => {
-        state.items = state.items.filter(item => item.id !== action.payload);
+        const deletedId = action.payload as string;
+        state.items = state.items.filter(item => item.id !== deletedId);
+        if (state.currentCandidature?.id === deletedId) {
+          state.currentCandidature = null;
+        }
+        state.loading = false;
+      })
+      .addCase(deleteCandidature.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      })
+      // Fetch candidature by ID
+      .addCase(fetchCandidatureById.fulfilled, (state, action) => {
+        state.currentCandidature = action.payload as Candidature;
+      })
+      .addCase(fetchCandidatureById.rejected, (state, action) => {
+        state.error = action.payload as string;
+      })
+      // Update candidature status
+      .addCase(updateCandidatureStatut.fulfilled, (state, action) => {
+        const updatedCandidature = action.payload as Candidature;
+        const index = state.items.findIndex(item => item.id === updatedCandidature.id);
+        if (index !== -1) {
+          state.items[index] = updatedCandidature;
+        }
+        if (state.currentCandidature?.id === updatedCandidature.id) {
+          state.currentCandidature = updatedCandidature;
+        }
+      })
+      .addCase(updateCandidatureStatut.rejected, (state, action) => {
+        state.error = action.payload as string;
       });
   }
 });
 
-export const { setFilters, updateStatut } = candidatureSlice.actions;
+export const { 
+  setCurrentCandidature, 
+  clearCurrentCandidature,
+  setFilters, 
+  clearFilters,
+  clearError 
+} = candidatureSlice.actions;
+
 export default candidatureSlice.reducer;

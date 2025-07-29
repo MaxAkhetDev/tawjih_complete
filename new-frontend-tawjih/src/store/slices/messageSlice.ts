@@ -1,113 +1,253 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import { mockApi } from '../../services/api';
-interface MessageData{
-  id: string;
-  expediteurId: string;
-  destinataireId: string;
-  expediteurNom: string;
-  destinataireNom: string;
-  sujet: string;
-  contenu: string;
-  date: string;
-  lu: boolean;
-  threadId: string;
+import { messageApi, Message } from '../../services/messageApi';
+
+interface MessageState {
+  messages: Message[];
+  inbox: Message[];
+  sent: Message[];
+  unread: Message[];
+  currentMessage: Message | null;
+  loading: boolean;
+  error: string | null;
+  unreadCount: number;
 }
 
-const mockMessages = [
-  {
-    id: '1',
-    expediteurId: '1',
-    destinataireId: '2',
-    expediteurNom: 'Ahmed Bennani',
-    destinataireNom: 'Conseiller Premium',
-    sujet: 'Question sur ma candidature',
-    contenu: 'Bonjour, j\'aimerais avoir des informations sur l\'état de ma candidature à l\'Université Mohammed V.',
-    date: '2024-01-20T10:30:00',
-    lu: false,
-    threadId: 'thread_1'
-  },
-  {
-    id: '2',
-    expediteurId: '2',
-    destinataireId: '1',
-    expediteurNom: 'Conseiller Premium',
-    destinataireNom: 'Ahmed Bennani',
-    sujet: 'Re: Question sur ma candidature',
-    contenu: 'Bonjour Ahmed, votre candidature est actuellement en cours d\'examen. Vous devriez recevoir une réponse dans les 5 jours ouvrables.',
-    date: '2024-01-20T14:15:00',
-    lu: false,
-    threadId: 'thread_1'
-  },
-  {
-    id: '3',
-    expediteurId: '1',
-    destinataireId: '2',
-    expediteurNom: 'Ahmed Bennani',
-    destinataireNom: 'Conseiller Premium',
-    sujet: 'Documents manquants',
-    contenu: 'J\'ai remarqué qu\'il me manque certains documents pour ma candidature. Pourriez-vous me dire lesquels exactement ?',
-    date: '2024-01-19T16:45:00',
-    lu: true,
-    threadId: 'thread_2'
+const initialState: MessageState = {
+  messages: [],
+  inbox: [],
+  sent: [],
+  unread: [],
+  currentMessage: null,
+  loading: false,
+  error: null,
+  unreadCount: 0
+};
+
+export const fetchMessages = createAsyncThunk('message/fetchAll', async (_, { rejectWithValue }) => {
+  try {
+    return await messageApi.fetchAll();
+  } catch (error: any) {
+    return rejectWithValue(error.response?.data?.message || 'Erreur lors du chargement des messages');
   }
-];
-
-export const fetchMessages = createAsyncThunk('message/fetchAll', async () => {
-  await mockApi.fetchAll('messages');
-  return mockMessages;
 });
 
-export const sendMessage = createAsyncThunk('message/send', async (data: MessageData) => {
-  await mockApi.create('messages', data);
-  return { 
-    ...data, 
-    id: Date.now().toString(),
-    date: new Date().toISOString(),
-    lu: false
-  };
+export const fetchInbox = createAsyncThunk('message/fetchInbox', async (_, { rejectWithValue }) => {
+  try {
+    return await messageApi.fetchInbox();
+  } catch (error: any) {
+    return rejectWithValue(error.response?.data?.message || 'Erreur lors du chargement de la boîte de réception');
+  }
 });
 
-export const markMessageAsRead = createAsyncThunk('message/markAsRead', async (id: string) => {
-  await mockApi.update('messages', id, { lu: true });
-  return id;
+export const fetchSent = createAsyncThunk('message/fetchSent', async (_, { rejectWithValue }) => {
+  try {
+    return await messageApi.fetchSent();
+  } catch (error: any) {
+    return rejectWithValue(error.response?.data?.message || 'Erreur lors du chargement des messages envoyés');
+  }
 });
 
+export const fetchUnreadMessages = createAsyncThunk('message/fetchUnread', async (_, { rejectWithValue }) => {
+  try {
+    return await messageApi.fetchUnread();
+  } catch (error: any) {
+    return rejectWithValue(error.response?.data?.message || 'Erreur lors du chargement des messages non lus');
+  }
+});
+
+export const fetchMessageById = createAsyncThunk('message/fetchById', async (id: string, { rejectWithValue }) => {
+  try {
+    return await messageApi.fetchById(id);
+  } catch (error: any) {
+    return rejectWithValue(error.response?.data?.message || 'Erreur lors du chargement du message');
+  }
+});
+
+export const sendMessage = createAsyncThunk('message/send', async (data: {
+  destinataire_id: string;
+  objet: string;
+  contenu: string;
+}, { rejectWithValue }) => {
+  try {
+    return await messageApi.send(data);
+  } catch (error: any) {
+    return rejectWithValue(error.response?.data?.message || 'Erreur lors de l\'envoi du message');
+  }
+});
+
+export const markAsRead = createAsyncThunk('message/markAsRead', async (id: string, { rejectWithValue }) => {
+  try {
+    return await messageApi.markAsRead(id);
+  } catch (error: any) {
+    return rejectWithValue(error.response?.data?.message || 'Erreur lors du marquage comme lu');
+  }
+});
+// Alias pour compatibilité avec les imports existants
+export { markAsRead as markMessageAsRead };
+
+export const markAsUnread = createAsyncThunk('message/markAsUnread', async (id: string, { rejectWithValue }) => {
+  try {
+    return await messageApi.markAsUnread(id);
+  } catch (error: any) {
+    return rejectWithValue(error.response?.data?.message || 'Erreur lors du marquage comme non lu');
+  }
+});
+
+export const deleteMessage = createAsyncThunk('message/delete', async (id: string, { rejectWithValue }) => {
+  try {
+    await messageApi.delete(id);
+    return id;
+  } catch (error: any) {
+    return rejectWithValue(error.response?.data?.message || 'Erreur lors de la suppression');
+  }
+});
+
+export const deleteMultipleMessages = createAsyncThunk('message/deleteMultiple', async (ids: string[], { rejectWithValue }) => {
+  try {
+    await messageApi.deleteMultiple(ids);
+    return ids;
+  } catch (error: any) {
+    return rejectWithValue(error.response?.data?.message || 'Erreur lors de la suppression multiple');
+  }
+});
 const messageSlice = createSlice({
   name: 'message',
-  initialState: {
-    items: mockMessages,
-    loading: false,
-    error: null,
-    selectedThread: null,
-    unreadCount: mockMessages.filter(m => !m.lu).length
-  },
+  initialState,
   reducers: {
-    setSelectedThread: (state, action) => {
-      state.selectedThread = action.payload;
+    setCurrentMessage: (state, action) => {
+      state.currentMessage = action.payload;
     },
-    clearSelectedThread: (state) => {
-      state.selectedThread = null;
+    clearCurrentMessage: (state) => {
+      state.currentMessage = null;
+    },
+    clearError: (state) => {
+      state.error = null;
+    },
+    updateUnreadCount: (state, action) => {
+      state.unreadCount = action.payload;
     }
   },
   extraReducers: (builder) => {
     builder
+      // Fetch all messages
+      .addCase(fetchMessages.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
       .addCase(fetchMessages.fulfilled, (state, action) => {
-        state.items = action.payload;
-        state.unreadCount = action.payload.filter(m => !m.lu).length;
+        state.messages = action.payload;
         state.loading = false;
       })
-      .addCase(sendMessage.fulfilled, (state, action) => {
-        state.items.push(action.payload);
+      .addCase(fetchMessages.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
       })
-      .addCase(markMessageAsRead.fulfilled, (state, action) => {
-        const message = state.items.find(item => item.id === action.payload);
-        if (message && !message.lu) {
-          message.lu = true;
-          state.unreadCount -= 1;
+      // Fetch inbox
+      .addCase(fetchInbox.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(fetchInbox.fulfilled, (state, action) => {
+        state.inbox = action.payload;
+        state.loading = false;
+      })
+      .addCase(fetchInbox.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      })
+      // Fetch sent messages
+      .addCase(fetchSent.fulfilled, (state, action) => {
+        state.sent = action.payload;
+      })
+      // Fetch unread messages
+      .addCase(fetchUnreadMessages.fulfilled, (state, action) => {
+        state.unread = action.payload;
+        state.unreadCount = action.payload.length;
+      })
+      // Fetch message by ID
+      .addCase(fetchMessageById.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(fetchMessageById.fulfilled, (state, action) => {
+        state.currentMessage = action.payload;
+        state.loading = false;
+      })
+      .addCase(fetchMessageById.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      })
+      // Send message
+      .addCase(sendMessage.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(sendMessage.fulfilled, (state, action) => {
+        state.sent.push(action.payload);
+        state.loading = false;
+      })
+      .addCase(sendMessage.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      })
+      // Mark as read
+      .addCase(markAsRead.fulfilled, (state, action) => {
+        const message = action.payload;
+        // Update in all relevant arrays
+        const updateMessage = (msg: Message) => msg.id === message.id ? message : msg;
+        state.messages = state.messages.map(updateMessage);
+        state.inbox = state.inbox.map(updateMessage);
+        state.unread = state.unread.filter(msg => msg.id !== message.id);
+        state.unreadCount = Math.max(0, state.unreadCount - 1);
+        if (state.currentMessage?.id === message.id) {
+          state.currentMessage = message;
+        }
+      })
+      // Mark as unread
+      .addCase(markAsUnread.fulfilled, (state, action) => {
+        const message = action.payload;
+        const updateMessage = (msg: Message) => msg.id === message.id ? message : msg;
+        state.messages = state.messages.map(updateMessage);
+        state.inbox = state.inbox.map(updateMessage);
+        if (!state.unread.find(msg => msg.id === message.id)) {
+          state.unread.push(message);
+          state.unreadCount += 1;
+        }
+        if (state.currentMessage?.id === message.id) {
+          state.currentMessage = message;
+        }
+      })
+      // Delete message
+      .addCase(deleteMessage.fulfilled, (state, action) => {
+        const messageId = action.payload;
+        state.messages = state.messages.filter(msg => msg.id !== messageId);
+        state.inbox = state.inbox.filter(msg => msg.id !== messageId);
+        state.sent = state.sent.filter(msg => msg.id !== messageId);
+        const wasUnread = state.unread.find(msg => msg.id === messageId);
+        state.unread = state.unread.filter(msg => msg.id !== messageId);
+        if (wasUnread) {
+          state.unreadCount = Math.max(0, state.unreadCount - 1);
+        }
+        if (state.currentMessage?.id === messageId) {
+          state.currentMessage = null;
+        }
+      })
+      // Delete multiple messages
+      .addCase(deleteMultipleMessages.fulfilled, (state, action) => {
+        const messageIds = action.payload;
+        const wasUnreadCount = state.unread.filter(msg => messageIds.includes(msg.id)).length;
+        
+        state.messages = state.messages.filter(msg => !messageIds.includes(msg.id));
+        state.inbox = state.inbox.filter(msg => !messageIds.includes(msg.id));
+        state.sent = state.sent.filter(msg => !messageIds.includes(msg.id));
+        state.unread = state.unread.filter(msg => !messageIds.includes(msg.id));
+        state.unreadCount = Math.max(0, state.unreadCount - wasUnreadCount);
+        
+        if (state.currentMessage && messageIds.includes(state.currentMessage.id)) {
+          state.currentMessage = null;
         }
       });
   }
 });
 
-export const { setSelectedThread, clearSelectedThread } = messageSlice.actions;
 export default messageSlice.reducer;

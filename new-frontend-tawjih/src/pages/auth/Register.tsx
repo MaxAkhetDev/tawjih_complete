@@ -39,8 +39,24 @@ const Register = () => {
 
   const onSubmit = async (data) => {
     try {
-      await dispatch(registerUser(data)).unwrap();
-      navigate('/dashboard');
+      // Préparer les données pour l'API
+      const userData = {
+        nom: data.nom,
+        prenom: data.prenom,
+        email: data.email,
+        telephone: data.telephone,
+        password: data.password,
+        password_confirmation: data.confirmPassword,
+      };
+
+      const result = await dispatch(registerUser(userData)).unwrap();
+      // Si l'inscription n'est pas complète, rediriger vers la page de profil
+      if (result.role === 'etudiant' && !result.hasCompletedInscriptions) {
+        navigate('/profil');
+        return;
+      }
+      // Sinon, rediriger vers la page d'abonnement
+      navigate('/abonnement');
     } catch (error) {
       console.error('Registration failed:', error);
     }

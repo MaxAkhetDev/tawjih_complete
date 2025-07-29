@@ -1,64 +1,135 @@
+
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import { mockApi } from '../../services/api';
+import api from '../../services/api';
 
-const mockAbonnements = [
-  {
-    id: '1',
-    etudiantId: '1',
-    offreId: '2',
-    dateDebut: '2024-01-01',
-    dateFin: '2024-12-31',
-    statut: 'Actif',
-    montant: 499,
-    methodePaiement: 'Carte bancaire'
-  }
-];
+interface Abonnement {
+  id: number | string;
+  etudiant_id: number | string;
+  offre_id: number | string;
+  date_debut: string;
+  date_fin: string;
+  statut: string;
+  montant?: number;
+  methode_paiement?: string;
+}
 
-export const fetchAbonnements = createAsyncThunk('abonnement/fetchAll', async () => {
-  await mockApi.fetchAll('abonnements');
-  return mockAbonnements;
+interface AbonnementState {
+  dbAbonnements: Abonnement[];
+  loading: boolean;
+  error: string | null;
+}
+
+const initialState: AbonnementState = {
+  dbAbonnements: [],
+  loading: false,
+  error: null,
+};
+
+export const getAbonnements = createAsyncThunk<Abonnement[]>('abonnement/getAbonnements', async () => {
+  const res = await api.get<Abonnement[]>('/api/v1/abonnements');
+  return res.data;
 });
 
-export const createAbonnement = createAsyncThunk('abonnement/create', async (data) => {
-  await mockApi.create('abonnements', data);
-  const dateDebut = new Date();
-  const dateFin = new Date(dateDebut);
-  dateFin.setFullYear(dateFin.getFullYear() + 1);
-  
-  return { 
-    ...data, 
-    id: Date.now().toString(),
-    dateDebut: dateDebut.toISOString().split('T')[0],
-    dateFin: dateFin.toISOString().split('T')[0],
-    statut: 'Actif'
-  };
+export const getAbonnementsByEtdId = createAsyncThunk<Abonnement[], number | string>(
+  'abonnement/getAbonnementsByEtdId',
+  async (etudiantId: number | string) => {
+    const res = await api.get<Abonnement[]>(`/api/v1/abonnements/etudiant/${etudiantId}`);
+    return res.data;
+  }
+);
+
+export const createAbonnement = createAsyncThunk('abonnement/createAbonnement', async (data: Partial<Abonnement>) => {
+  const res = await api.post('/api/v1/abonnements', data);
+  return res.data;
+});
+
+export const updateAbonnement = createAsyncThunk('abonnement/updateAbonnement', async ({ id, ...content }: any) => {
+  const res = await api.put(`/api/v1/abonnements/${id}`, content);
+  return res.data;
+});
+
+export const deleteAbonnement = createAsyncThunk('abonnement/deleteAbonnement', async (id: number | string) => {
+  const res = await api.delete(`/api/v1/abonnements/${id}`);
+  return { id };
 });
 
 const abonnementSlice = createSlice({
   name: 'abonnement',
-  initialState: {
-    items: mockAbonnements,
-    loading: false,
-    error: null,
-    currentAbonnement: mockAbonnements[0]
-  },
+  initialState,
   reducers: {
-    setCurrentAbonnement: (state, action) => {
-      state.currentAbonnement = action.payload;
-    }
+    viderListe: (state) => { state.dbAbonnements = []; },
   },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchAbonnements.fulfilled, (state, action) => {
-        state.items = action.payload;
+      .addCase(getAbonnements.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(getAbonnements.fulfilled, (state, action) => {
         state.loading = false;
+        state.dbAbonnements = action.payload;
+        state.error = null;
+      })
+      .addCase(getAbonnements.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.error.message || null;
+      })
+      .addCase(getAbonnementsByEtdId.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(getAbonnementsByEtdId.fulfilled, (state, action) => {
+        state.loading = false;
+        state.dbAbonnements = action.payload;
+        state.error = null;
+      })
+      .addCase(getAbonnementsByEtdId.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.error.message || null;
+      })
+      .addCase(createAbonnement.pending, (state) => {
+        state.loading = true;
+        state.error = null;
       })
       .addCase(createAbonnement.fulfilled, (state, action) => {
-        state.items.push(action.payload);
-        state.currentAbonnement = action.payload;
+        state.loading = false;
+        state.dbAbonnements.push(action.payload as Abonnement);
+        state.error = null;
+      })
+      .addCase(createAbonnement.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.error.message || null;
+      })
+      .addCase(updateAbonnement.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(updateAbonnement.fulfilled, (state, action) => {
+        state.loading = false;
+        const payload = action.payload as Abonnement;
+        const idx = state.dbAbonnements.findIndex(x => x.id === payload.id);
+        if (idx !== -1) state.dbAbonnements[idx] = payload;
+        state.error = null;
+      })
+      .addCase(updateAbonnement.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.error.message || null;
+      })
+      .addCase(deleteAbonnement.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(deleteAbonnement.fulfilled, (state, action) => {
+        state.loading = false;
+        state.dbAbonnements = state.dbAbonnements.filter(x => x.id !== action.payload.id);
+        state.error = null;
+      })
+      .addCase(deleteAbonnement.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.error.message || null;
       });
   }
 });
 
-export const { setCurrentAbonnement } = abonnementSlice.actions;
+export const { viderListe } = abonnementSlice.actions;
 export default abonnementSlice.reducer;

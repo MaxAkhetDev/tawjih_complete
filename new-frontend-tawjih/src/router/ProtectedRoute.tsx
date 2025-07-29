@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux';
 import { Navigate, useLocation } from 'react-router-dom';
 
 const ProtectedRoute = ({ children, requiredRole, requiresSubscription = false }) => {
-  const { isAuthenticated, role, hasActiveSubscription } = useSelector(state => state.auth);
+  const { isAuthenticated, role, hasActiveSubscription, hasCompletedInscriptions } = useSelector(state => state.auth);
   const location = useLocation();
 
   if (!isAuthenticated) {
@@ -13,6 +13,14 @@ const ProtectedRoute = ({ children, requiredRole, requiresSubscription = false }
 
   if (requiredRole && role !== requiredRole) {
     return <Navigate to="/unauthorized" replace />;
+  }
+
+  // Empêcher l'accès à l'abonnement si l'inscription n'est pas complète
+  if (role === 'etudiant' && !hasCompletedInscriptions) {
+    // Si l'utilisateur tente d'accéder à /abonnement, le rediriger vers /profil
+    if (location.pathname.startsWith('/abonnement')) {
+      return <Navigate to="/profil" replace />;
+    }
   }
 
   // For students without subscription, only allow certain routes

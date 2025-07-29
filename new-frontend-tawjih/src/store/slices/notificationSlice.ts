@@ -1,121 +1,156 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import { mockApi } from '../../services/api';
-interface NotificationData {
-  id: string;
-  userId: string;
-  titre: string;
-  message: string;
-  type: string;
-  lu: boolean;
-  date: string;
-  lien: string;
+import { notificationApi, Notification, SendNotificationData } from '../../services/notificationApi';
+
+interface NotificationState {
+  notifications: Notification[];
+  unreadNotifications: Notification[];
+  currentNotification: Notification | null;
+  unreadCount: number;
+  loading: boolean;
+  error: string | null;
 }
 
-const mockNotifications = [
-  {
-    id: '1',
-    userId: '1',
-    titre: 'Candidature acceptée',
-    message: 'Votre candidature à l\'Université Mohammed V a été acceptée !',
-    type: 'success',
-    lu: false,
-    date: '2024-01-20',
-    lien: '/candidatures/1'
-  },
-  {
-    id: '2',
-    userId: '1',
-    titre: 'Document à vérifier',
-    message: 'Votre CV nécessite une révision. Veuillez vérifier les commentaires.',
-    type: 'warning',
-    lu: false,
-    date: '2024-01-19',
-    lien: '/documents/1'
-  },
-  {
-    id: '3',
-    userId: '1',
-    titre: 'Nouveau message',
-    message: 'Vous avez reçu un nouveau message de votre conseiller.',
-    type: 'info',
-    lu: true,
-    date: '2024-01-18',
-    lien: '/messagerie'
-  },
-  {
-    id: '4',
-    userId: '1',
-    titre: 'Paiement confirmé',
-    message: 'Votre paiement de 499 DH a été confirmé avec succès.',
-    type: 'success',
-    lu: true,
-    date: '2024-01-01',
-    lien: '/paiements/1'
-  },
-  {
-    id: '5',
-    userId: '1',
-    titre: 'Profil incomplet',
-    message: 'Complétez votre profil pour améliorer vos chances d\'admission.',
-    type: 'warning',
-    lu: false,
-    date: '2024-01-15',
-    lien: '/profil'
+const initialState: NotificationState = {
+  notifications: [],
+  unreadNotifications: [],
+  currentNotification: null,
+  unreadCount: 0,
+  loading: false,
+  error: null
+};
+
+export const fetchNotifications = createAsyncThunk('notification/fetchAll', async (_, { rejectWithValue }) => {
+  try {
+    return await notificationApi.fetchAll();
+  } catch (error: any) {
+    return rejectWithValue(error.response?.data?.message || 'Erreur lors du chargement des notifications');
   }
-];
-
-export const fetchNotifications = createAsyncThunk('notification/fetchAll', async () => {
-  await mockApi.fetchAll('notifications');
-  return mockNotifications;
 });
 
-export const markAsRead = createAsyncThunk('notification/markAsRead', async (id: string) => {
-  await mockApi.update('notifications', id, { lu: true });
-  return id;
+export const fetchUnreadNotifications = createAsyncThunk('notification/fetchUnread', async (_, { rejectWithValue }) => {
+  try {
+    return await notificationApi.fetchUnread();
+  } catch (error: any) {
+    return rejectWithValue(error.response?.data?.message || 'Erreur lors du chargement des notifications non lues');
+  }
 });
 
-export const deleteNotification = createAsyncThunk('notification/delete', async (id: string) => {
-  await mockApi.delete('notifications', id);
-  return id;
+export const markAsRead = createAsyncThunk('notification/markAsRead', async (id: string, { rejectWithValue }) => {
+  try {
+    return await notificationApi.markAsRead(id);
+  } catch (error: any) {
+    return rejectWithValue(error.response?.data?.message || 'Erreur lors du marquage comme lu');
+  }
+});
+
+export const markAllAsRead = createAsyncThunk('notification/markAllAsRead', async (_, { rejectWithValue }) => {
+  try {
+    await notificationApi.markAllAsRead();
+    return true;
+  } catch (error: any) {
+    return rejectWithValue(error.response?.data?.message || 'Erreur lors du marquage de toutes les notifications');
+  }
+});
+
+export const deleteNotification = createAsyncThunk('notification/delete', async (id: string, { rejectWithValue }) => {
+  try {
+    await notificationApi.delete(id);
+    return id;
+  } catch (error: any) {
+    return rejectWithValue(error.response?.data?.message || 'Erreur lors de la suppression');
+  }
+});
+
+export const sendNotificationToUser = createAsyncThunk('notification/sendToUser', async (data: SendNotificationData, { rejectWithValue }) => {
+  try {
+    return await notificationApi.sendToUser(data);
+  } catch (error: any) {
+    return rejectWithValue(error.response?.data?.message || 'Erreur lors de l\'envoi de la notification');
+  }
+});
+
+export const sendNotificationToAll = createAsyncThunk('notification/sendToAll', async (data: {
+  titre: string;
+  message: string;
+  type: 'info' | 'success' | 'warning' | 'error';
+  url?: string;
+}, { rejectWithValue }) => {
+  try {
+    await notificationApi.sendToAllUsers(data);
+    return true;
+  } catch (error: any) {
+    return rejectWithValue(error.response?.data?.message || 'Erreur lors de l\'envoi de la notification à tous');
+  }
 });
 
 const notificationSlice = createSlice({
   name: 'notification',
-  initialState: {
-    items: mockNotifications,
-    loading: false,
-    error: null,
-    unreadCount: mockNotifications.filter(n => !n.lu).length
-  },
+  initialState,
   reducers: {
-    markAllAsRead: (state) => {
-      state.items.forEach(item => item.lu = true);
-      state.unreadCount = 0;
-    }
+    clearError: (state) => {
+      state.error = null;
+    },
+    clearCurrentNotification: (state) => {
+      state.currentNotification = null;
+    },
+    updateUnreadCount: (state, action) => {
+      state.unreadCount = action.payload;
+    },
+    addNotification: (state, action) => {
+      state.notifications.unshift(action.payload);
+      if (!action.payload.lu) {
+        state.unreadNotifications.unshift(action.payload);
+        state.unreadCount += 1;
+      }
+    },
   },
   extraReducers: (builder) => {
     builder
+      .addCase(fetchNotifications.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
       .addCase(fetchNotifications.fulfilled, (state, action) => {
-        state.items = action.payload;
-        state.unreadCount = action.payload.filter(n => !n.lu).length;
         state.loading = false;
+        state.notifications = action.payload;
+      })
+      .addCase(fetchNotifications.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      })
+      .addCase(fetchUnreadNotifications.fulfilled, (state, action) => {
+        state.unreadNotifications = action.payload;
+        state.unreadCount = action.payload.length;
       })
       .addCase(markAsRead.fulfilled, (state, action) => {
-        const notification = state.items.find(item => item.id === action.payload);
-        if (notification && !notification.lu) {
+        const notification = state.notifications.find(n => n.id === action.payload.id);
+        if (notification) {
           notification.lu = true;
-          state.unreadCount -= 1;
         }
+        state.unreadNotifications = state.unreadNotifications.filter(n => n.id !== action.payload.id);
+        state.unreadCount = Math.max(0, state.unreadCount - 1);
+      })
+      .addCase(markAllAsRead.fulfilled, (state) => {
+        state.notifications.forEach(n => n.lu = true);
+        state.unreadNotifications = [];
+        state.unreadCount = 0;
       })
       .addCase(deleteNotification.fulfilled, (state, action) => {
-        const notification = state.items.find(item => item.id === action.payload);
-        if (notification && !notification.lu) {
-          state.unreadCount -= 1;
-        }
-        state.items = state.items.filter(item => item.id !== action.payload);
+        state.notifications = state.notifications.filter(n => n.id !== action.payload);
+        state.unreadNotifications = state.unreadNotifications.filter(n => n.id !== action.payload);
+        state.unreadCount = state.unreadNotifications.length;
+      })
+      .addCase(sendNotificationToUser.fulfilled, (state, action) => {
+        state.notifications.unshift(action.payload);
       });
   }
 });
 
-export const { markAllAsRead } = notificationSlice.actions;
+export const { 
+  clearError, 
+  clearCurrentNotification, 
+  updateUnreadCount, 
+  addNotification 
+} = notificationSlice.actions;
+
 export default notificationSlice.reducer;

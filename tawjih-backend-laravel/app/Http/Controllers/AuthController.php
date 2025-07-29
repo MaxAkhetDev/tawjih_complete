@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Models\Abonnement;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
@@ -31,8 +32,24 @@ class AuthController extends Controller
 
         $token = $user->createToken('auth_token')->plainTextToken;
 
+        // Ajout des champs hasActiveSubscription et hasCompletedInscriptions si étudiant
+        $userArr = $user->toArray();
+        if ($user->role === 'etudiant') {
+            $etudiant = $user->etudiant;
+            $hasActive = false;
+            $hasCompleted = false;
+            if ($etudiant) {
+                $hasActive = Abonnement::where('etudiant_id', $etudiant->id)
+                    ->where('status', 'actif')
+                    ->exists();
+                // Vérification de la complétion de l'inscription (exemple: bac, releve, etc.)
+                $hasCompleted = !empty($etudiant->bac) && !empty($etudiant->releve);
+            }
+            $userArr['hasActiveSubscription'] = $hasActive;
+            $userArr['hasCompletedInscriptions'] = $hasCompleted;
+        }
         return response()->json([
-            'user' => $user,
+            'user' => $userArr,
             'token' => $token,
         ], 201);
     }
@@ -54,8 +71,23 @@ class AuthController extends Controller
 
         $token = $user->createToken('auth_token')->plainTextToken;
 
+        // Ajout des champs hasActiveSubscription et hasCompletedInscriptions si étudiant
+        $userArr = $user->toArray();
+        if ($user->role === 'etudiant') {
+            $etudiant = $user->etudiant;
+            $hasActive = false;
+            $hasCompleted = false;
+            if ($etudiant) {
+                $hasActive = Abonnement::where('etudiant_id', $etudiant->id)
+                    ->where('status', 'actif')
+                    ->exists();
+                $hasCompleted = !empty($etudiant->bac) && !empty($etudiant->releve);
+            }
+            $userArr['hasActiveSubscription'] = $hasActive;
+            $userArr['hasCompletedInscriptions'] = $hasCompleted;
+        }
         return response()->json([
-            'user' => $user,
+            'user' => $userArr,
             'token' => $token,
         ]);
     }
@@ -73,6 +105,21 @@ class AuthController extends Controller
     // Get authenticated user
     public function me(Request $req)
     {
-        return response()->json($req->user());
+        $user = $req->user();
+        $userArr = $user->toArray();
+        if ($user->role === 'etudiant') {
+            $etudiant = $user->etudiant;
+            $hasActive = false;
+            $hasCompleted = false;
+            if ($etudiant) {
+                $hasActive = Abonnement::where('etudiant_id', $etudiant->id)
+                    ->where('status', 'actif')
+                    ->exists();
+                $hasCompleted = !empty($etudiant->bac) && !empty($etudiant->releve);
+            }
+            $userArr['hasActiveSubscription'] = $hasActive;
+            $userArr['hasCompletedInscriptions'] = $hasCompleted;
+        }
+        return response()->json($userArr);
     }
 }

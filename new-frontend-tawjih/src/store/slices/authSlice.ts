@@ -1,152 +1,157 @@
-// 📁 src/store/slices/authSlice.ts
-
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import api from '../../services/api'; // <-- Notre instance Axios
-import { AxiosError } from 'axios';
+import { authApi } from '../../services/authApi';
 
-// Typage de l’utilisateur
-interface User {
-  id: number;
-  email: string;
-  role: string;
-  nom: string;
-  prenom: string;
-  telephone: string;
-}
-
-// Typage de l’état global auth
-interface AuthState {
-  user: User | null;
-  token: string | null;
-  isAuthenticated: boolean;
-  loading: boolean;
-  error: string | null;
-}
-
-// État initial
-const initialState: AuthState = {
-  user: null,
-  token: localStorage.getItem('auth_token'),
-  isAuthenticated: !!localStorage.getItem('auth_token'),
-  loading: false,
-  error: null,
-};
-
-// 🔐 Connexion
-export const login = createAsyncThunk(
-  'auth/login',
+// Async thunks
+export const loginUser = createAsyncThunk(
+  'auth/loginUser',
   async (credentials: { email: string; password: string }, { rejectWithValue }) => {
     try {
-      const response = await api.post('/login', credentials);
-      localStorage.setItem('auth_token', response.data.token);
-      return response.data; // => { user, token }
-    } catch (err) {
-      const error = err as AxiosError<{ message: string }>;
-      return rejectWithValue(error.response?.data.message || 'Erreur de connexion');
+      const response = await authApi.login(credentials);
+      const typedResponse = response as { token: string; user: any };
+      
+      // Stocker le token et les données utilisateur
+      localStorage.setItem('authToken', typedResponse.token);
+      localStorage.setItem('user', JSON.stringify(typedResponse.user));
+      
+      return typedResponse.user;
+    } catch (error: any) {
+      return rejectWithValue(error.response?.data?.message || 'Erreur de connexion');
     }
   }
 );
 
-// 📝 Inscription
-export const register = createAsyncThunk(
-  'auth/register',
-  async (data: any, { rejectWithValue }) => {
+export const registerUser = createAsyncThunk(
+  'auth/registerUser',
+  async (userData: any, { rejectWithValue }) => {
     try {
-      const response = await api.post('/register', data);
-      return response.data;
-    } catch (err) {
-      const error = err as AxiosError<{ message: string }>;
-      return rejectWithValue(error.response?.data.message || 'Erreur lors de l’inscription');
+      const response = await authApi.register(userData);
+      const typedResponse = response as { token: string; user: any };
+      
+      // Optionnel: connecter directement l'utilisateur après inscription
+      localStorage.setItem('authToken', typedResponse.token);
+      localStorage.setItem('user', JSON.stringify(typedResponse.user));
+      
+      return typedResponse.user;
+    } catch (error: any) {
+      return rejectWithValue(error.response?.data?.message || 'Erreur d\'inscription');
     }
   }
 );
 
-// 🔍 Vérifier l’authentification (appel /me)
-export const checkAuth = createAsyncThunk(
-  'auth/checkAuth',
+export const logoutUser = createAsyncThunk(
+  'auth/logoutUser',
   async (_, { rejectWithValue }) => {
     try {
-      const response = await api.get('/user');
-      return response.data;
-    } catch (err) {
-      return rejectWithValue('Session expirée ou invalide');
+      await authApi.logout();
+      localStorage.removeItem('authToken');
+      localStorage.removeItem('user');
+    } catch (error: any) {
+      return rejectWithValue(error.response?.data?.message || 'Erreur de déconnexion');
     }
   }
 );
 
-// 🚪 Déconnexion
-export const logout = createAsyncThunk(
-  'auth/logout',
-  async () => {
-    await api.post('/logout');
-    localStorage.removeItem('auth_token');
+export const checkAuthStatus = createAsyncThunk(
+  'auth/checkAuthStatus',
+  async (_, { rejectWithValue }) => {
+    try {
+      const user = await authApi.checkAuth();
+      return user;
+    } catch (error: any) {
+      localStorage.removeItem('authToken');
+      localStorage.removeItem('user');
+      return rejectWithValue(error.response?.data?.message || 'Session expirée');
+    }
   }
 );
 
-// 🔄 Slice Redux
+const initialState = {
+  user: null as any,
+  isAuthenticated: false,
+  loading: false,
+  error: null as string | null,
+  role: null as string | null,
+  hasActiveSubscription: false,
+  hasCompletedInscriptions: false,
+};
+
 const authSlice = createSlice({
   name: 'auth',
   initialState,
   reducers: {
-    clearError(state) {
+    clearError: (state) => {
       state.error = null;
+    },
+    updateUserProfile: (state, action) => {
+      if (state.user) {
+        state.user = { ...state.user, ...action.payload };
+        localStorage.setItem('user', JSON.stringify(state.user));
+      }
     }
   },
   extraReducers: (builder) => {
     builder
-      // Connexion
-      .addCase(login.pending, (state) => {
+      // Login
+      .addCase(loginUser.pending, (state) => {
         state.loading = true;
         state.error = null;
       })
-      .addCase(login.fulfilled, (state, action) => {
+      .addCase(loginUser.fulfilled, (state, action) => {
         state.loading = false;
-        state.user = action.payload.user;
-        state.token = action.payload.token;
         state.isAuthenticated = true;
-      })
-      .addCase(login.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.payload as string;
-        state.isAuthenticated = false;
-      })
-
-      // Inscription
-      .addCase(register.pending, (state) => {
-        state.loading = true;
-        state.error = null;
-      })
-      .addCase(register.fulfilled, (state) => {
-        state.loading = false;
-      })
-      .addCase(register.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.payload as string;
-      })
-
-      // Check Auth
-      .addCase(checkAuth.pending, (state) => {
-        state.loading = true;
-      })
-      .addCase(checkAuth.fulfilled, (state, action) => {
-        state.loading = false;
         state.user = action.payload;
-        state.isAuthenticated = true;
+        state.role = (action.payload as any).role;
+        state.hasActiveSubscription = !!(action.payload as any).hasActiveSubscription;
+        state.hasCompletedInscriptions = !!(action.payload as any).hasCompletedInscriptions;
+        state.error = null;
       })
-      .addCase(checkAuth.rejected, (state) => {
+      .addCase(loginUser.rejected, (state, action) => {
         state.loading = false;
-        state.user = null;
         state.isAuthenticated = false;
+        state.user = null;
+        state.role = null;
+        state.error = action.payload as string;
       })
-
+      // Register
+      .addCase(registerUser.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(registerUser.fulfilled, (state, action) => {
+        state.loading = false;
+        state.isAuthenticated = true;
+        state.user = action.payload;
+        state.role = (action.payload as any).role;
+        state.hasActiveSubscription = !!(action.payload as any).hasActiveSubscription;
+        state.hasCompletedInscriptions = !!(action.payload as any).hasCompletedInscriptions;
+        state.error = null;
+      })
+      .addCase(registerUser.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      })
       // Logout
-      .addCase(logout.fulfilled, (state) => {
-        state.user = null;
-        state.token = null;
+      .addCase(logoutUser.fulfilled, (state) => {
         state.isAuthenticated = false;
+        state.user = null;
+        state.role = null;
+        state.error = null;
+      })
+      // Check auth status
+      .addCase(checkAuthStatus.fulfilled, (state, action) => {
+        state.isAuthenticated = true;
+        state.user = action.payload;
+        state.role = (action.payload as any).role;
+        state.hasActiveSubscription = !!(action.payload as any).hasActiveSubscription;
+        state.hasCompletedInscriptions = !!(action.payload as any).hasCompletedInscriptions;
+      })
+      .addCase(checkAuthStatus.rejected, (state) => {
+        state.isAuthenticated = false;
+        state.user = null;
+        state.role = null;
       });
   }
 });
 
-export const { clearError } = authSlice.actions;
+export const { clearError, updateUserProfile } = authSlice.actions;
 export default authSlice.reducer;

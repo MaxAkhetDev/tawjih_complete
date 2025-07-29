@@ -1,100 +1,177 @@
+
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import { mockApi } from '../../services/api';
+import { articleApi, Article } from '../../services/articleApi';
 
-const mockArticles = [
-  {
-    id: '1',
-    titre: 'Guide complet pour votre candidature universitaire',
-    contenu: 'Les étapes essentielles pour une candidature réussie...',
-    auteur: 'Équipe TAWJIH',
-    datePublication: '2024-01-15',
-    statut: 'Publié',
-    categorie: 'Guide',
-    image: 'https://images.pexels.com/photos/159711/books-bookstore-book-reading-159711.jpeg?auto=compress&cs=tinysrgb&w=400'
-  },
-  {
-    id: '2',
-    titre: 'Les nouvelles formations disponibles en 2024',
-    contenu: 'Découvrez les dernières formations ajoutées...',
-    auteur: 'Dr. Amina Kadiri',
-    datePublication: '2024-01-10',
-    statut: 'Publié',
-    categorie: 'Actualités',
-    image: 'https://images.pexels.com/photos/1205651/pexels-photo-1205651.jpeg?auto=compress&cs=tinysrgb&w=400'
-  },
-  {
-    id: '3',
-    titre: 'Comment bien préparer son entretien d\'admission',
-    contenu: 'Conseils pratiques pour réussir vos entretiens...',
-    auteur: 'Prof. Hassan Benali',
-    datePublication: '2024-01-05',
-    statut: 'Brouillon',
-    categorie: 'Conseils',
-    image: 'https://images.pexels.com/photos/5212317/pexels-photo-5212317.jpeg?auto=compress&cs=tinysrgb&w=400'
+interface ArticleState {
+  dbArticles: Article[];
+  articleInfo: Article | null;
+  loading: boolean;
+  error: string | null;
+}
+
+const initialState: ArticleState = {
+  dbArticles: [],
+  articleInfo: null,
+  loading: false,
+  error: null,
+};
+
+
+export const getArticles = createAsyncThunk('article/getArticles', async (_, { rejectWithValue }) => {
+  try {
+    return await articleApi.fetchAll();
+  } catch (error: any) {
+    return rejectWithValue(error.response?.data?.message || 'Erreur lors du chargement des articles');
   }
-];
-
-export const fetchArticles = createAsyncThunk('article/fetchAll', async () => {
-  await mockApi.fetchAll('articles');
-  return mockArticles;
 });
 
-export const createArticle = createAsyncThunk('article/create', async (data) => {
-  await mockApi.create('articles', data);
-  return { 
-    ...data, 
-    id: Date.now().toString(),
-    datePublication: new Date().toISOString().split('T')[0],
-    statut: 'Brouillon'
-  };
+export const fetchPublishedArticles = createAsyncThunk('article/fetchPublished', async (_, { rejectWithValue }) => {
+  try {
+    return await articleApi.fetchPublished();
+  } catch (error: any) {
+    return rejectWithValue(error.response?.data?.message || 'Erreur lors du chargement des articles publiés');
+  }
 });
 
-export const updateArticle = createAsyncThunk('article/update', async ({ id, data }) => {
-  await mockApi.update('articles', id, data);
-  return { ...data, id };
+
+export const getArticle = createAsyncThunk('article/getArticle', async (id: string, { rejectWithValue }) => {
+  try {
+    return await articleApi.fetchById(id);
+  } catch (error: any) {
+    return rejectWithValue(error.response?.data?.message || 'Erreur lors du chargement de l\'article');
+  }
 });
 
-export const deleteArticle = createAsyncThunk('article/delete', async (id) => {
-  await mockApi.delete('articles', id);
-  return id;
+export const fetchArticlesByCategorie = createAsyncThunk('article/fetchByCategorie', async (categorie: string, { rejectWithValue }) => {
+  try {
+    return await articleApi.fetchByCategorie(categorie);
+  } catch (error: any) {
+    return rejectWithValue(error.response?.data?.message || 'Erreur lors du chargement des articles de la catégorie');
+  }
+});
+
+
+export const addArticle = createAsyncThunk('article/addArticle', async (data: Partial<Article>, { rejectWithValue }) => {
+  try {
+    return await articleApi.create(data);
+  } catch (error: any) {
+    return rejectWithValue(error.response?.data?.message || 'Erreur lors de la création');
+  }
+});
+
+
+export const updateArticle = createAsyncThunk('article/updateArticle', async ({ id, data }: { id: string, data: Partial<Article> }, { rejectWithValue }) => {
+  try {
+    return await articleApi.update(id, data);
+  } catch (error: any) {
+    return rejectWithValue(error.response?.data?.message || 'Erreur lors de la modification');
+  }
+});
+
+
+export const deleteArticle = createAsyncThunk('article/deleteArticle', async (id: string, { rejectWithValue }) => {
+  try {
+    await articleApi.delete(id);
+    return id;
+  } catch (error: any) {
+    return rejectWithValue(error.response?.data?.message || 'Erreur lors de la suppression');
+  }
+});
+
+export const publishArticle = createAsyncThunk('article/publish', async (id: string, { rejectWithValue }) => {
+  try {
+    return await articleApi.publish(id);
+  } catch (error: any) {
+    return rejectWithValue(error.response?.data?.message || 'Erreur lors de la publication');
+  }
+});
+
+export const archiveArticle = createAsyncThunk('article/archive', async (id: string, { rejectWithValue }) => {
+  try {
+    return await articleApi.archive(id);
+  } catch (error: any) {
+    return rejectWithValue(error.response?.data?.message || 'Erreur lors de l\'archivage');
+  }
 });
 
 const articleSlice = createSlice({
   name: 'article',
-  initialState: {
-    items: mockArticles,
-    loading: false,
-    error: null
-  },
+  initialState,
   reducers: {
-    updateStatut: (state, action) => {
-      const { id, statut } = action.payload;
-      const article = state.items.find(item => item.id === id);
-      if (article) {
-        article.statut = statut;
-      }
-    }
+    viderListe: (state) => { state.dbArticles = []; },
   },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchArticles.fulfilled, (state, action) => {
-        state.items = action.payload;
-        state.loading = false;
+      .addCase(getArticles.pending, (state) => {
+        state.loading = true;
+        state.error = null;
       })
-      .addCase(createArticle.fulfilled, (state, action) => {
-        state.items.push(action.payload);
+      .addCase(getArticles.fulfilled, (state, action) => {
+        state.loading = false;
+        state.dbArticles = action.payload;
+        state.error = null;
+      })
+      .addCase(getArticles.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      })
+      .addCase(getArticle.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(getArticle.fulfilled, (state, action) => {
+        state.loading = false;
+        state.articleInfo = action.payload;
+        state.error = null;
+      })
+      .addCase(getArticle.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      })
+      .addCase(addArticle.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(addArticle.fulfilled, (state, action) => {
+        state.loading = false;
+        state.dbArticles.push(action.payload);
+        state.error = null;
+      })
+      .addCase(addArticle.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      })
+      .addCase(updateArticle.pending, (state) => {
+        state.loading = true;
+        state.error = null;
       })
       .addCase(updateArticle.fulfilled, (state, action) => {
-        const index = state.items.findIndex(item => item.id === action.payload.id);
-        if (index !== -1) {
-          state.items[index] = action.payload;
-        }
+        state.loading = false;
+        const idx = state.dbArticles.findIndex(x => x.id === action.payload.id);
+        if (idx !== -1) state.dbArticles[idx] = action.payload;
+        if (state.articleInfo?.id === action.payload.id) state.articleInfo = action.payload;
+        state.error = null;
+      })
+      .addCase(updateArticle.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      })
+      .addCase(deleteArticle.pending, (state) => {
+        state.loading = true;
+        state.error = null;
       })
       .addCase(deleteArticle.fulfilled, (state, action) => {
-        state.items = state.items.filter(item => item.id !== action.payload);
+        state.loading = false;
+        state.dbArticles = state.dbArticles.filter(x => x.id !== action.payload);
+        if (state.articleInfo?.id === action.payload) state.articleInfo = null;
+        state.error = null;
+      })
+      .addCase(deleteArticle.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
       });
   }
 });
 
-export const { updateStatut } = articleSlice.actions;
+export const { viderListe } = articleSlice.actions;
 export default articleSlice.reducer;

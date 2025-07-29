@@ -29,6 +29,7 @@ Route::prefix('v1')->group(function () {
 -------------------------------------------*/
 Route::prefix('v1')->middleware(['auth:sanctum'])->group(function () {
 
+
     /* ---- ADMIN only -----------------------------------------------------*/
     Route::middleware('admin')->group(function () {
         Route::apiResource('users',        \App\Http\Controllers\UserController::class);
@@ -39,6 +40,10 @@ Route::prefix('v1')->middleware(['auth:sanctum'])->group(function () {
         Route::apiResource('tests',        \App\Http\Controllers\TestController::class);
         Route::apiResource('langues',      \App\Http\Controllers\LangueController::class);
         Route::apiResource('loisirs',      \App\Http\Controllers\LoisirController::class);
+        // Historique des assignations (admin)
+        Route::apiResource('assignations', \App\Http\Controllers\AssignationController::class);
+        // Endpoint pour l'assignation active d'un étudiant
+        Route::get('assignations/active/{etudiant_id}', [\App\Http\Controllers\AssignationController::class, 'activeByEtudiant']);
     });
 
     /* ---- EMPLOYEE + ADMIN ----------------------------------------------*/
@@ -55,7 +60,10 @@ Route::prefix('v1')->middleware(['auth:sanctum'])->group(function () {
         Route::post('etudiants/{id}/assign-conseiller', [\App\Http\Controllers\EtudiantController::class, 'assignConseiller']);
         Route::get('conseillers/{id}/etudiants', [\App\Http\Controllers\EtudiantController::class, 'etudiantsDuConseiller']);
         Route::get('etudiants/{id}/conseiller', [\App\Http\Controllers\EtudiantController::class, 'conseillerDeEtudiant']);
-        
+        // Historique des assignations (secrétaire)
+        Route::apiResource('assignations', \App\Http\Controllers\AssignationController::class);
+        // Endpoint pour l'assignation active d'un étudiant
+        Route::get('assignations/active/{etudiant_id}', [\App\Http\Controllers\AssignationController::class, 'activeByEtudiant']);
     });
 
     /* ---- STUDENT (+ abonnement actif) ----------------------------------*/

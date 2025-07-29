@@ -1,91 +1,49 @@
+
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import { mockApi } from '../../services/api';
-
-interface LoisirData {
-  id: string;
-  etudiantId: string;
-  nom: string;
-  type: string;
-  niveau: string;
-  duree: string;
-  description: string;
-}
-
-const mockLoisirs = [
-  {
-    id: '1',
-    etudiantId: '1',
-    nom: 'Football',
-    type: 'Sport',
-    niveau: 'Amateur',
-    duree: '8 ans',
-    description: 'Joueur dans l\'équipe locale'
-  },
-  {
-    id: '2',
-    etudiantId: '1',
-    nom: 'Guitare',
-    type: 'Musique',
-    niveau: 'Intermédiaire',
-    duree: '3 ans',
-    description: 'Cours particuliers et pratique en groupe'
-  },
-  {
-    id: '3',
-    etudiantId: '1',
-    nom: 'Photographie',
-    type: 'Art',
-    niveau: 'Débutant',
-    duree: '1 an',
-    description: 'Passion pour la photographie de nature'
-  }
-];
+import { pratiqueApi, Loisir } from '../../services/pratiqueApi';
 
 export const fetchLoisirs = createAsyncThunk('pratique/fetchAll', async () => {
-  await mockApi.fetchAll('loisirs');
-  return mockLoisirs;
+  return await pratiqueApi.fetchAll();
 });
 
-export const createLoisir = createAsyncThunk('pratique/create', async (data: LoisirData) => {
-  await mockApi.create('loisirs', data);
-  return { ...data, id: Date.now().toString() };
+export const createLoisir = createAsyncThunk('pratique/create', async (data: Partial<Loisir>) => {
+  return await pratiqueApi.create(data);
 });
 
-export const updateLoisir = createAsyncThunk('pratique/update', async ({ id, data }: { id: string; data: LoisirData }) => {
-  await mockApi.update('loisirs', id, data);
-  return { ...data, id };
+export const updateLoisir = createAsyncThunk('pratique/update', async ({ id, data }: { id: string; data: Partial<Loisir> }) => {
+  return await pratiqueApi.update(id, data);
 });
 
 export const deleteLoisir = createAsyncThunk('pratique/delete', async (id: string) => {
-  await mockApi.delete('loisirs', id);
-  return id;
+  return await pratiqueApi.delete(id);
 });
+
 
 const pratiqueSlice = createSlice({
   name: 'pratique',
   initialState: {
-    items: mockLoisirs,
+    items: [] as Loisir[],
     loading: false,
-    error: null
+    error: null as string | null
   },
   reducers: {},
   extraReducers: (builder) => {
     builder
       .addCase(fetchLoisirs.fulfilled, (state, action) => {
-        state.items = action.payload;
+        state.items = action.payload as Loisir[];
         state.loading = false;
       })
       .addCase(createLoisir.fulfilled, (state, action) => {
-        state.items.push(action.payload);
+        state.items.push(action.payload as Loisir);
       })
       .addCase(updateLoisir.fulfilled, (state, action) => {
-        const index = state.items.findIndex(item => item.id === action.payload.id);
+        const index = state.items.findIndex((item: Loisir) => item.id === action.payload.id);
         if (index !== -1) {
-          state.items[index] = action.payload;
+          state.items[index] = action.payload as Loisir;
         }
       })
       .addCase(deleteLoisir.fulfilled, (state, action) => {
-        state.items = state.items.filter(item => item.id !== action.payload);
+        state.items = state.items.filter((item: Loisir) => item.id !== action.payload);
       });
   }
 });

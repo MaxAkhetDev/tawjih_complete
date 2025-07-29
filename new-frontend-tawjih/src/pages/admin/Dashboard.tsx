@@ -18,10 +18,28 @@ const Dashboard = () => {
     dispatch(fetchStatistiques());
   }, [dispatch]);
 
+  // Handle loading and null data
+
+  // Handle loading and null data for all required stats
+  if (
+    !stats ||
+    !stats.generalStats ||
+    !stats.employeeStats ||
+    !stats.secretaireStats
+  ) {
+    return <div className="p-8 text-center text-gray-500">Chargement des statistiques...</div>;
+  }
+
+  // Defensive: fallback to 0 if any property is null/undefined
+  const totalEtudiants = stats.generalStats && stats.generalStats.totalEtudiants != null ? stats.generalStats.totalEtudiants : 0;
+  const totalCandidatures = stats.generalStats && stats.generalStats.totalCandidatures != null ? stats.generalStats.totalCandidatures : 0;
+  const totalInscriptions = stats.generalStats && stats.generalStats.totalInscriptions != null ? stats.generalStats.totalInscriptions : 0;
+  const tauxReussite = stats.generalStats && stats.generalStats.tauxReussite != null ? stats.generalStats.tauxReussite : 0;
+
   const statCards = [
     {
       title: 'Total étudiants',
-      value: stats.generalStats.totalEtudiants,
+      value: totalEtudiants,
       icon: Users,
       color: 'text-blue-600',
       bgColor: 'bg-blue-100',
@@ -29,7 +47,7 @@ const Dashboard = () => {
     },
     {
       title: 'Candidatures',
-      value: stats.generalStats.totalCandidatures,
+      value: totalCandidatures,
       icon: FileText,
       color: 'text-yellow-600',
       bgColor: 'bg-yellow-100',
@@ -37,7 +55,7 @@ const Dashboard = () => {
     },
     {
       title: 'Inscriptions',
-      value: stats.generalStats.totalInscriptions,
+      value: totalInscriptions,
       icon: School,
       color: 'text-green-600',
       bgColor: 'bg-green-100',
@@ -45,7 +63,7 @@ const Dashboard = () => {
     },
     {
       title: 'Taux de réussite',
-      value: `${stats.generalStats.tauxReussite}%`,
+      value: `${tauxReussite}%`,
       icon: TrendingUp,
       color: 'text-purple-600',
       bgColor: 'bg-purple-100',
@@ -104,7 +122,7 @@ const Dashboard = () => {
           </div>
           
           <ResponsiveContainer width="100%" height={300}>
-            <LineChart data={stats.monthlyStats}>
+            <LineChart data={stats.monthlyStats ?? []}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="mois" />
               <YAxis />
@@ -145,7 +163,7 @@ const Dashboard = () => {
           <ResponsiveContainer width="100%" height={300}>
             <PieChart>
               <Pie
-                data={stats.universiteStats}
+                data={stats.universiteStats ?? []}
                 cx="50%"
                 cy="50%"
                 labelLine={false}
@@ -154,7 +172,7 @@ const Dashboard = () => {
                 fill="#8884d8"
                 dataKey="etudiants"
               >
-                {stats.universiteStats.map((entry, index) => (
+                {(stats.universiteStats ?? []).map((entry, index) => (
                   <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                 ))}
               </Pie>
@@ -175,7 +193,7 @@ const Dashboard = () => {
           </div>
           
           <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={stats.revenueStats}>
+            <BarChart data={stats.revenueStats ?? []}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="mois" />
               <YAxis />

@@ -17,10 +17,22 @@ const Dashboard = () => {
     dispatch(fetchEmployeeStats());
   }, [dispatch]);
 
+  // Defensive: fallback to 0 if any property is null/undefined
+  const totalEtudiants = stats && stats.totalEtudiants != null ? stats.totalEtudiants : 0;
+  const candidaturesEnAttente = stats && stats.candidaturesEnAttente != null ? stats.candidaturesEnAttente : 0;
+  const documentsAReviser = stats && stats.documentsAReviser != null ? stats.documentsAReviser : 0;
+  // Affectations: fallback to 0 if you want dynamic, or keep '24' if static
+  const affectations = stats && stats.affectations != null ? stats.affectations : 0;
+
+  // Show loading if stats is null or undefined
+  if (!stats) {
+    return <div className="p-8 text-center text-gray-500">Chargement des statistiques...</div>;
+  }
+
   const statCards = [
     {
       title: 'Étudiants totaux',
-      value: stats.totalEtudiants,
+      value: totalEtudiants,
       icon: Users,
       color: 'text-blue-600',
       bgColor: 'bg-blue-100',
@@ -28,7 +40,7 @@ const Dashboard = () => {
     },
     {
       title: 'Candidatures en attente',
-      value: stats.candidaturesEnAttente,
+      value: candidaturesEnAttente,
       icon: Clock,
       color: 'text-yellow-600',
       bgColor: 'bg-yellow-100',
@@ -36,7 +48,7 @@ const Dashboard = () => {
     },
     {
       title: 'Documents à réviser',
-      value: stats.documentsAReviser,
+      value: documentsAReviser,
       icon: FileText,
       color: 'text-purple-600',
       bgColor: 'bg-purple-100',
@@ -44,7 +56,7 @@ const Dashboard = () => {
     },
     {
       title: 'Affectations',
-      value: '24',
+      value: affectations,
       icon: Settings,
       color: 'text-green-600',
       bgColor: 'bg-green-100',

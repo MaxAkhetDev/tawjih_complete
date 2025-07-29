@@ -15,45 +15,49 @@ const Dashboard = () => {
   const { t } = useTranslation();
   const dispatch = useDispatch();
   const { user } = useSelector(state => state.auth);
-  const { items: notifications } = useSelector(state => state.notification);
-  const { items: events } = useSelector(state => state.event);
-  const { items: candidatures } = useSelector(state => state.candidature);
+  const { items: notifications } = useSelector(state => state.notification) || { items: [] };
+  const { items: events } = useSelector(state => state.event) || { items: [] };
+  const { items: candidatures } = useSelector(state => state.candidature) || { items: [] };
 
   useEffect(() => {
     dispatch(fetchNotifications());
     dispatch(fetchEvents());
   }, [dispatch]);
 
-  const recentNotifications = notifications.slice(0, 5);
-  const upcomingEvents = events
+  const safeCandidatures = Array.isArray(candidatures) ? candidatures : [];
+  const safeNotifications = Array.isArray(notifications) ? notifications : [];
+  const safeEvents = Array.isArray(events) ? events : [];
+
+  const recentNotifications = safeNotifications.slice(0, 5);
+  const upcomingEvents = safeEvents
     .filter(event => new Date(event.dateDebut) > new Date())
     .slice(0, 3);
 
   const stats = [
     {
       title: 'Candidatures soumises',
-      value: candidatures.length,
+      value: safeCandidatures.length,
       icon: TrendingUp,
       color: 'text-blue-600',
       bgColor: 'bg-blue-100'
     },
     {
       title: 'Candidatures acceptées',
-      value: candidatures.filter(c => c.statut === 'Acceptée').length,
+      value: safeCandidatures.filter(c => c.statut === 'Acceptée').length,
       icon: CheckCircle,
       color: 'text-green-600',
       bgColor: 'bg-green-100'
     },
     {
       title: 'En attente',
-      value: candidatures.filter(c => c.statut === 'En attente').length,
+      value: safeCandidatures.filter(c => c.statut === 'En attente').length,
       icon: Clock,
       color: 'text-yellow-600',
       bgColor: 'bg-yellow-100'
     },
     {
       title: 'Notifications non lues',
-      value: notifications.filter(n => !n.lu).length,
+      value: safeNotifications.filter(n => !n.lu).length,
       icon: Bell,
       color: 'text-red-600',
       bgColor: 'bg-red-100'
