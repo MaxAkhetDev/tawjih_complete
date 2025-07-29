@@ -1,7 +1,6 @@
-// @ts-nocheck
-import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
+import { RootState } from '../store';
 
 // Layout
 import Layout from '../components/layout/Layout.tsx';
@@ -9,6 +8,10 @@ import Layout from '../components/layout/Layout.tsx';
 // Auth components
 import Login from '../pages/auth/Login.tsx';
 import Register from '../pages/auth/Register.tsx';
+
+// Inscription
+import InscriptionPage from '../pages/InscriptionPage.tsx';
+import Inscription from '../pages/Inscription.tsx';
 
 // Protected route components
 import ProtectedRoute, { StudentRoute, EmployeeRoute, SecretaireRoute, AdminRoute } from './ProtectedRoute.tsx';
@@ -47,19 +50,20 @@ import SecretaireAffectations from '../pages/secretaire/affectations/Affectation
 // Admin pages
 import AdminDashboard from '../pages/admin/Dashboard.tsx';
 import AdminUsers from '../pages/admin/utilisateurs/UsersList.tsx';
-import AdminUniversites from '../pages/admin/universites/UniversitesList';
-import AdminVilles from '../pages/admin/villes/VillesList';
-import AdminBranches from '../pages/admin/branches/BranchesList';
-import AdminOptions from '../pages/admin/options/OptionsList';
-import AdminOffres from '../pages/admin/offres/OffresList';
-import AdminArticles from '../pages/admin/articles/ArticlesList';
-import AdminCandidatures from '../pages/admin/candidatures/CandidaturesList';
-import AdminTransactions from '../pages/admin/transactions/TransactionsList';
-import AdminStatistiques from '../pages/admin/statistiques/StatistiquesView';
+// Imports commentés car routes non utilisées
+// import AdminUniversites from '../pages/admin/universites/UniversitesList';
+// import AdminVilles from '../pages/admin/villes/VillesList';
+// import AdminBranches from '../pages/admin/branches/BranchesList';
+// import AdminOptions from '../pages/admin/options/OptionsList';
+// import AdminOffres from '../pages/admin/offres/OffresList';
+// import AdminArticles from '../pages/admin/articles/ArticlesList';
+// import AdminCandidatures from '../pages/admin/candidatures/CandidaturesList';
+// import AdminTransactions from '../pages/admin/transactions/TransactionsList';
+// import AdminStatistiques from '../pages/admin/statistiques/StatistiquesView';
 
 
 const AppRouter = () => {
-  const { isAuthenticated, role } = useSelector(state => state.auth);
+  const { isAuthenticated, role } = useSelector((state: RootState) => state.auth);
 
   const getDashboardRoute = () => {
     switch (role) {
@@ -88,6 +92,10 @@ const AppRouter = () => {
           path="/register" 
           element={!isAuthenticated ? <Register /> : <Navigate to={getDashboardRoute()} replace />} 
         />
+        <Route 
+          path="/inscription-complete" 
+          element={<InscriptionPage />} 
+        />
         
         {/* Root redirect */}
         <Route 
@@ -114,6 +122,11 @@ const AppRouter = () => {
           <Route path="profil/*" element={
             <StudentRoute requiresSubscription={false}>
               <StudentProfile />
+            </StudentRoute>
+          } />
+          <Route path="inscription" element={
+            <StudentRoute requiresSubscription={false}>
+              <Inscription />
             </StudentRoute>
           } />
           <Route path="famille" element={

@@ -37,7 +37,7 @@ const onSubmit = async (data) => {
 
       // Vérifier si l'étudiant a complété son inscription
       if (result.role === 'etudiant' && !result.hasCompletedInscriptions) {
-        navigate('/profil'); // Redirige vers la page de profil ou d'inscription à compléter
+        navigate('/inscription'); // Redirige vers la page d'inscription à compléter
         return;
       }
 
@@ -164,33 +164,6 @@ const onSubmit = async (data) => {
                 {t('auth.signUp')}
               </Link>
             </p>
-          </div>
-
-          {/* Demo Credentials */}
-          <div className="mt-6 p-4 bg-gray-50 rounded-md">
-            <p className="text-xs text-gray-600 mb-2">Comptes de démonstration :</p>
-            <div className="space-y-1 text-xs">
-              <code>
-                  email: 'student@tawjih.ma',
-                  password: 'password123',
-                  role: 'etudiant',
-                  hasActiveSubscription: true
-
-                  id: 2,
-                  email: 'employee@tawjih.ma',
-                  password: 'password123',
-                  role: 'employe',
-                 
-                  email: 'secretary@tawjih.ma',
-                  password: 'password123',
-                  role: 'secretaire',
-                 
-                  email: 'admin@tawjih.ma',
-                  password: 'password123',
-                  role: 'admin',
-                 
-              </code>
-            </div>
           </div>
         </div>
       </div>

@@ -11,12 +11,12 @@ import { registerUser } from '../../store/slices/authSlice';
 import LangSwitcher from '../../components/layout/LangSwitcher';
 
 const schema = yup.object({
-  nom: yup.string().required('Last name is required'),
-  prenom: yup.string().required('First name is required'),
+  first_name: yup.string().required('First name is required'),
+  last_name: yup.string().required('Last name is required'),
   email: yup.string().email('Invalid email').required('Email is required'),
-  telephone: yup.string().required('Phone number is required'),
+  tel: yup.string().required('Phone number is required'),
   password: yup.string().min(6, 'Password must be at least 6 characters').required('Password is required'),
-  confirmPassword: yup.string()
+  password_confirmation: yup.string()
     .oneOf([yup.ref('password')], 'Passwords must match')
     .required('Password confirmation is required')
 });
@@ -41,22 +41,24 @@ const Register = () => {
     try {
       // Préparer les données pour l'API
       const userData = {
-        nom: data.nom,
-        prenom: data.prenom,
+        first_name: data.first_name,
+        last_name: data.last_name,
         email: data.email,
-        telephone: data.telephone,
+        tel: data.tel,
         password: data.password,
-        password_confirmation: data.confirmPassword,
+        password_confirmation: data.password_confirmation,
+        role: 'etudiant' // Ajout du rôle requis par le backend
       };
 
       const result = await dispatch(registerUser(userData)).unwrap();
-      // Si l'inscription n'est pas complète, rediriger vers la page de profil
-      if (result.role === 'etudiant' && !result.hasCompletedInscriptions) {
-        navigate('/profil');
+      // Après inscription, rediriger vers la page de debug pour tester
+      // puis vers l'inscription complète car un nouvel utilisateur étudiant n'a jamais d'inscription complète
+      if (result.role === 'etudiant') {
+        navigate('/debug-inscription');
         return;
       }
-      // Sinon, rediriger vers la page d'abonnement
-      navigate('/abonnement');
+      // Pour les autres rôles, rediriger vers le dashboard
+      navigate('/dashboard');
     } catch (error) {
       console.error('Registration failed:', error);
     }
@@ -101,16 +103,16 @@ const Register = () => {
                 <div className="relative">
                   <User className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                   <input
-                    {...register('prenom')}
+                    {...register('first_name')}
                     type="text"
                     className={`w-full pl-10 pr-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent ${
-                      errors.prenom ? 'border-red-500' : 'border-gray-300'
+                      errors.first_name ? 'border-red-500' : 'border-gray-300'
                     }`}
                     placeholder="Ahmed"
                   />
                 </div>
-                {errors.prenom && (
-                  <p className="mt-1 text-xs text-red-600">{errors.prenom.message}</p>
+                {errors.first_name && (
+                  <p className="mt-1 text-xs text-red-600">{errors.first_name.message}</p>
                 )}
               </div>
 
@@ -121,16 +123,16 @@ const Register = () => {
                 <div className="relative">
                   <User className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                   <input
-                    {...register('nom')}
+                    {...register('last_name')}
                     type="text"
                     className={`w-full pl-10 pr-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent ${
-                      errors.nom ? 'border-red-500' : 'border-gray-300'
+                      errors.last_name ? 'border-red-500' : 'border-gray-300'
                     }`}
                     placeholder="Bennani"
                   />
                 </div>
-                {errors.nom && (
-                  <p className="mt-1 text-xs text-red-600">{errors.nom.message}</p>
+                {errors.last_name && (
+                  <p className="mt-1 text-xs text-red-600">{errors.last_name.message}</p>
                 )}
               </div>
             </div>
@@ -162,16 +164,16 @@ const Register = () => {
               <div className="relative">
                 <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                 <input
-                  {...register('telephone')}
+                  {...register('tel')}
                   type="tel"
                   className={`w-full pl-10 pr-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent ${
-                    errors.telephone ? 'border-red-500' : 'border-gray-300'
+                    errors.tel ? 'border-red-500' : 'border-gray-300'
                   }`}
                   placeholder="0612345678"
                 />
               </div>
-              {errors.telephone && (
-                <p className="mt-1 text-xs text-red-600">{errors.telephone.message}</p>
+              {errors.tel && (
+                <p className="mt-1 text-xs text-red-600">{errors.tel.message}</p>
               )}
             </div>
 
@@ -209,10 +211,10 @@ const Register = () => {
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                 <input
-                  {...register('confirmPassword')}
+                  {...register('password_confirmation')}
                   type={showConfirmPassword ? 'text' : 'password'}
                   className={`w-full pl-10 pr-12 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent ${
-                    errors.confirmPassword ? 'border-red-500' : 'border-gray-300'
+                    errors.password_confirmation ? 'border-red-500' : 'border-gray-300'
                   }`}
                   placeholder="••••••••"
                 />
@@ -224,8 +226,8 @@ const Register = () => {
                   {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
-              {errors.confirmPassword && (
-                <p className="mt-1 text-xs text-red-600">{errors.confirmPassword.message}</p>
+              {errors.password_confirmation && (
+                <p className="mt-1 text-xs text-red-600">{errors.password_confirmation.message}</p>
               )}
             </div>
 

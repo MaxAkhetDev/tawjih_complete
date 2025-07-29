@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
 import { Check, Crown, Star, CreditCard } from 'lucide-react';
 import { fetchOffres, selectOffre } from '../../../store/slices/offreSlice';
 import { createAbonnement } from '../../../store/slices/abonnementSlice';
@@ -61,13 +62,23 @@ const OfferCard = ({ offer, isSelected, onSelect, isPopular }) => (
 const AbonnementPage = () => {
   const { t } = useTranslation();
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const { items: offers } = useSelector(state => state.offre);
   const { selectedOffre } = useSelector(state => state.offre);
   const { currentAbonnement } = useSelector(state => state.abonnement);
+  const { user } = useSelector(state => state.auth);
+  const { userOverride } = useSelector(state => state.test);
   const [showPayment, setShowPayment] = useState(false);
+
+  // Utiliser l'override de test si disponible, sinon l'utilisateur réel
+  const currentUser = userOverride || user;
 
   useEffect(() => {
     dispatch(fetchOffres());
+    
+    // Stocker l'intention d'abonnement quand l'utilisateur accède à cette page
+    // Cela permettra de revenir ici après l'inscription si elle est incomplète
+    sessionStorage.setItem('subscription_intent', 'true');
   }, [dispatch]);
 
   const handleSelectOffer = (offer) => {

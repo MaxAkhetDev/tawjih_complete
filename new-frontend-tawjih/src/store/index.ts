@@ -26,11 +26,14 @@ import articleSlice from './slices/articleSlice';
 import statistiqueSlice from './slices/statistiqueSlice';
 import eventSlice from './slices/eventSlice';
 import transactionSlice from './slices/transactionSlice';
+import inscriptionSlice from './slices/inscriptionSlice';
+import testSlice from './slices/testSlice';
 
 export const store = configureStore({
   reducer: {
     auth: authSlice,
     etudiant: etudiantSlice,
+    inscription: inscriptionSlice,
     parentmp: parentmpSlice,
     tuteur: tuteurSlice,
     baccalaureat: baccalaureatSlice,
@@ -55,9 +58,11 @@ export const store = configureStore({
     article: articleSlice,
     statistique: statistiqueSlice,
     event: eventSlice,
-    transaction: transactionSlice
+    transaction: transactionSlice,
+    test: testSlice
   },
 });
+
 
 export type RootState = ReturnType<typeof store.getState>;
 export type AppDispatch = typeof store.dispatch;

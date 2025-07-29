@@ -1,118 +1,135 @@
-// @ts-nocheck
-import React, { useState } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
-import StepperForm from '../../../components/ui/StepperForm.tsx';
+import React, { useEffect } from 'react';
+import { useSelector } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
+import { RootState } from '../../../store';
+import { AlertCircle, User, Settings } from 'lucide-react';
 
-// Profile step components (mock implementations)
-const PersonalInfoStep = () => (
-  <div className="bg-white p-6 rounded-lg border border-gray-200">
-    <h3 className="text-lg font-semibold mb-4">Informations personnelles</h3>
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Prénom</label>
-        <input type="text" className="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="Ahmed" />
-      </div>
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Nom</label>
-        <input type="text" className="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="Bennani" />
-      </div>
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Date de naissance</label>
-        <input type="date" className="w-full px-3 py-2 border border-gray-300 rounded-md" />
-      </div>
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">CIN</label>
-        <input type="text" className="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="AB123456" />
-      </div>
-    </div>
-  </div>
-);
+const ProfileContainer: React.FC = () => {
+  const navigate = useNavigate();
+  const user = useSelector((state: RootState) => state.auth.user);
+  const { userOverride } = useSelector((state: RootState) => state.test);
 
-const FamilyStep = () => (
-  <div className="bg-white p-6 rounded-lg border border-gray-200">
-    <h3 className="text-lg font-semibold mb-4">Informations familiales</h3>
-    <div className="space-y-4">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Nom du père</label>
-          <input type="text" className="w-full px-3 py-2 border border-gray-300 rounded-md" />
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Profession du père</label>
-          <input type="text" className="w-full px-3 py-2 border border-gray-300 rounded-md" />
-        </div>
-      </div>
-    </div>
-  </div>
-);
+  // Utiliser l'override de test si disponible, sinon l'utilisateur réel
+  const currentUser = userOverride || user;
 
-const EducationStep = () => (
-  <div className="bg-white p-6 rounded-lg border border-gray-200">
-    <h3 className="text-lg font-semibold mb-4">Formation académique</h3>
-    <div className="space-y-4">
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Série du baccalauréat</label>
-        <select className="w-full px-3 py-2 border border-gray-300 rounded-md">
-          <option>Sciences Mathématiques</option>
-          <option>Sciences Physiques</option>
-          <option>Sciences SVT</option>
-        </select>
-      </div>
-    </div>
-  </div>
-);
-
-const ProfileContainer = () => {
-  const [currentStep, setCurrentStep] = useState(0);
-
-  const steps = [
-    { title: 'Informations personnelles', description: 'Vos données de base' },
-    { title: 'Famille', description: 'Informations familiales' },
-    { title: 'Tuteur', description: 'Informations du tuteur légal' },
-    { title: 'Baccalauréat', description: 'Informations sur votre bac' },
-    { title: 'Notes', description: 'Relevé de notes' },
-    { title: 'Certificats', description: 'Diplômes et certificats' },
-    { title: 'Langues', description: 'Compétences linguistiques' },
-    { title: 'Loisirs', description: 'Activités extrascolaires' },
-    { title: 'Révision', description: 'Vérification finale' }
-  ];
-
-  const renderStepContent = () => {
-    switch (currentStep) {
-      case 0:
-        return <PersonalInfoStep />;
-      case 1:
-        return <FamilyStep />;
-      case 2:
-        return <EducationStep />;
-      default:
-        return (
-          <div className="bg-white p-6 rounded-lg border border-gray-200">
-            <h3 className="text-lg font-semibold mb-4">{steps[currentStep]?.title}</h3>
-            <p className="text-gray-600">Contenu de l'étape {currentStep + 1}</p>
-          </div>
-        );
-    }
+  const handleCompleteInscription = () => {
+    navigate('/inscription');
   };
 
-  return (
-    <div className="max-w-4xl mx-auto">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900 mb-2">
-          Compléter votre profil
-        </h1>
-        <p className="text-gray-600">
-          Complétez toutes les étapes pour finaliser votre profil étudiant
-        </p>
-      </div>
+  // Vérifier si l'inscription est complète
+  const isInscriptionComplete = currentUser ? (
+    currentUser.informations_personnelles_completees &&
+    currentUser.informations_parents_completees &&
+    currentUser.informations_tuteur_completees &&
+    currentUser.informations_baccalaureat_completees &&
+    currentUser.informations_supplementaires_completees &&
+    currentUser.offres_formation_completees
+  ) : false;
 
-      <StepperForm
-        steps={steps}
-        currentStep={currentStep}
-        onStepChange={setCurrentStep}
-      >
-        {renderStepContent()}
-      </StepperForm>
+  // Si l'inscription n'est pas complète, cela sera géré par ProtectedRoute
+  // Pas besoin d'afficher un message temporaire car l'utilisateur sera automatiquement redirigé
+
+  return (
+    <div className="max-w-4xl mx-auto p-6">
+      <div className="bg-white rounded-lg shadow-md">
+        <div className="p-6 border-b border-gray-200">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center">
+              <User className="h-8 w-8 text-primary mr-3" />
+              <div>
+                <h1 className="text-2xl font-bold text-gray-900">
+                  Profil Étudiant
+                </h1>
+                <p className="text-gray-600 mt-1">
+                  Consultez et gérez vos informations personnelles
+                </p>
+              </div>
+            </div>
+            
+            <div className="flex items-center space-x-2">
+              <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                ✓ Inscription complète
+              </span>
+            </div>
+          </div>
+        </div>
+        
+        <div className="p-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <h2 className="text-lg font-semibold text-gray-900 mb-4">
+                Informations personnelles
+              </h2>
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">
+                    Nom d'utilisateur
+                  </label>
+                  <p className="text-sm text-gray-900">
+                    {user?.username || 'Non défini'}
+                  </p>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">
+                    Email
+                  </label>
+                  <p className="text-sm text-gray-900">
+                    {user?.email || 'Non défini'}
+                  </p>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">
+                    Rôle
+                  </label>
+                  <p className="text-sm text-gray-900">
+                    {user?.role || 'Non défini'}
+                  </p>
+                </div>
+              </div>
+            </div>
+            
+            <div>
+              <h2 className="text-lg font-semibold text-gray-900 mb-4">
+                Statut du compte
+              </h2>
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">
+                    Statut
+                  </label>
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                    Actif
+                  </span>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">
+                    Date d'inscription
+                  </label>
+                  <p className="text-sm text-gray-900">
+                    {user?.created_at ? new Date(user.created_at).toLocaleDateString('fr-FR') : 'Non définie'}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <div className="mt-6 pt-6 border-t border-gray-200">
+            <div className="flex space-x-4">
+              <button className="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 transition-colors flex items-center">
+                <Settings className="h-4 w-4 mr-2" />
+                Modifier le profil
+              </button>
+              
+              <button 
+                onClick={handleCompleteInscription}
+                className="bg-green-600 text-white px-6 py-2 rounded-md hover:bg-green-700 transition-colors"
+              >
+                Compléter l'inscription
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };
