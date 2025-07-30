@@ -12,7 +12,7 @@ class PratiqueController extends Controller
      */
     public function index()
     {
-        return Pratique::all();
+        return response()->json(Pratique::all());
     }
 
 
@@ -27,11 +27,8 @@ class PratiqueController extends Controller
             'ordre_loisir' => 'required',
             'loisir_personalise' => 'required',
         ]);
-
-        Pratique::create($pr);
-
-        return $pr;
-
+        $created = Pratique::create($pr);
+        return response()->json($created);
     }
 
     /**
@@ -39,7 +36,7 @@ class PratiqueController extends Controller
      */
     public function show(Pratique $pratique)
     {
-        return $pratique;
+        return response()->json($pratique);
     }
 
 
@@ -54,10 +51,8 @@ class PratiqueController extends Controller
             'ordre_loisir' => 'required',
             'loisir_personalise' => 'required',
         ]);
-
         $pratique->update($pr);
-
-        return $pr;
+        return response()->json($pratique);
     }
 
     /**
@@ -66,6 +61,6 @@ class PratiqueController extends Controller
     public function destroy(Pratique $pratique)
     {
         $pratique->delete();
-        return ['message' => "pratique supprimé"];
+        return response()->json(['message' => "pratique supprimé"]);
     }
 }

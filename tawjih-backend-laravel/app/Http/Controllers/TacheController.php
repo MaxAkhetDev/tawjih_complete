@@ -12,7 +12,7 @@ class TacheController extends Controller
      */
     public function index()
     {
-        return Tache::all();
+        return response()->json(Tache::all());
     }
 
 
@@ -31,7 +31,6 @@ class TacheController extends Controller
             'user_id' => 'required',
         ]);
         $tach = new Tache();
-
         $tach->titre = $request->titre;
         $tach->categorie = $request->categorie;
         $tach->date_debut = $request->date_debut;
@@ -39,11 +38,8 @@ class TacheController extends Controller
         $tach->className = $request->className;
         $tach->description = $request->description;
         $tach->user_id = 1;
-
         $tach->save();
-
-        return $tach;
-
+        return response()->json($tach);
     }
 
     /**
@@ -51,7 +47,7 @@ class TacheController extends Controller
      */
     public function show(Tache $tach)
     {
-        return $tach;
+        return response()->json($tach);
     }
 
 
@@ -70,10 +66,8 @@ class TacheController extends Controller
             'description' => 'required',
             'user_id' => 'required',
         ]);
-
         $tach->update($tc);
-
-        return $tach;
+        return response()->json($tach);
     }
 
     /**
@@ -82,6 +76,6 @@ class TacheController extends Controller
     public function destroy( Tache $tach)
     {
         $tach->delete();
-        return $tach;
+        return response()->json(['message' => 'tache supprimé']);
     }
 }

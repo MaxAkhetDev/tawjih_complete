@@ -12,7 +12,7 @@ class VilleController extends Controller
      */
     public function index()
     {
-        return Ville::all();
+        return response()->json(Ville::all());
     }
 
 
@@ -29,11 +29,8 @@ class VilleController extends Controller
             'pays_ar' => 'required',
             'pays_fr' => 'required',
         ]);
-
-        Ville::create($vl);
-
-        return $vl;
-
+        $ville = Ville::create($vl);
+        return response()->json($ville);
     }
 
     /**
@@ -41,7 +38,7 @@ class VilleController extends Controller
      */
     public function show(Ville $ville)
     {
-        return $ville;
+        return response()->json($ville);
     }
 
     
@@ -59,10 +56,8 @@ class VilleController extends Controller
             'pays_ar' => 'required',
             'pays_fr' => 'required',
         ]);
-
         $ville->update($vl);
-
-        return $vl;
+        return response()->json($ville);
     }
 
     /**
@@ -71,6 +66,6 @@ class VilleController extends Controller
     public function destroy(Ville $ville)
     {
         $ville->delete();
-        return ['message' => "ville supprimé"];
+        return response()->json(['message' => "ville supprimé"]);
     }
 }

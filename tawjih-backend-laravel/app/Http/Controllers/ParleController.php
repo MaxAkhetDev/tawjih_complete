@@ -12,7 +12,7 @@ class ParleController extends Controller
      */
     public function index()
     {
-        return Parle::all();
+        return response()->json(Parle::all());
     }
 
 
@@ -27,10 +27,8 @@ class ParleController extends Controller
             'langue_id' => 'required',
             'ordre_lang' => 'required',
         ]);
-
-        Parle::create($prl);
-
-        return $prl;
+        $created = Parle::create($prl);
+        return response()->json($created);
     }
 
     /**
@@ -38,7 +36,7 @@ class ParleController extends Controller
      */
     public function show(Parle $parle)
     {
-        return $parle;
+        return response()->json($parle);
     }
 
 
@@ -52,10 +50,8 @@ class ParleController extends Controller
             'langue_id' => 'required',
             'ordre_lang' => 'required',
         ]);
-
         $parle->update($prl);
-
-        return $prl;
+        return response()->json($parle);
     }
 
     /**
@@ -64,6 +60,6 @@ class ParleController extends Controller
     public function destroy(Parle $parle)
     {
         $parle->delete();
-        return ['message' => "parle supprimé"];
+        return response()->json(['message' => "parle supprimé"]);
     }
 }

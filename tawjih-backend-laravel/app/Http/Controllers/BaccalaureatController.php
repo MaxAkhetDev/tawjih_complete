@@ -12,7 +12,7 @@ class BaccalaureatController extends Controller
      */
     public function index()
     {
-        Baccalaureat::all();
+        return response()->json(Baccalaureat::all());
     }
 
     /**
@@ -63,7 +63,7 @@ class BaccalaureatController extends Controller
      */
     public function show(Baccalaureat $baccalaureat)
     {
-        return $baccalaureat;
+        return response()->json($baccalaureat);
     }
 
     /**
@@ -72,7 +72,6 @@ class BaccalaureatController extends Controller
     public function update(Request $request, Baccalaureat $baccalaureat)
     {
         $bac = $request->validate([
-
             'etab_nom_1bac' => "required",
             'etab_adresse' => "required",
             'etab_nom_2bac' => "required",
@@ -85,10 +84,8 @@ class BaccalaureatController extends Controller
             'annee_sc_2bac' => "required",
             'etudiant_id' => "required",
         ]);
-
         $baccalaureat->update($bac);
-
-        return $bac;
+        return response()->json($baccalaureat);
     }
 
     /**
@@ -97,6 +94,6 @@ class BaccalaureatController extends Controller
     public function destroy(Baccalaureat $baccalaureat)
     {
         $baccalaureat->delete();
-        return ['message' => "bacalauriat supprimé"];
+        return response()->json(['message' => "bacalauriat supprimé"]);
     }
 }

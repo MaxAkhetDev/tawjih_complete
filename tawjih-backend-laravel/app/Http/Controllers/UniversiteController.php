@@ -66,7 +66,7 @@ class UniversiteController extends Controller
      */
     public function show(Universite $universite)
     {
-        return $universite;
+        return response()->json($universite);
     }
 
 
@@ -80,7 +80,6 @@ class UniversiteController extends Controller
             'abr' => 'required',
             'nom_ar' => 'required',
             'nom_fr' => 'required',
-          
             'tel' => 'required',
             'email' => 'required',
             'duree_formation' => 'required',
@@ -88,10 +87,8 @@ class UniversiteController extends Controller
             'internat' => 'required',
             'status' => 'required',
         ]);
-
         $universite->update($uni);
-
-        return $uni;
+        return response()->json($universite);
     }
 
     /**
@@ -100,6 +97,6 @@ class UniversiteController extends Controller
     public function destroy(Universite $universite)
     {
         $universite->delete();
-        return ['message' => "universite supprimé"];
+        return response()->json(['message' => "universite supprimé"]);
     }
 }

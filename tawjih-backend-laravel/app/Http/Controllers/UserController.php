@@ -19,7 +19,7 @@ class UserController extends Controller
      */
     public function index()
     {
-        return User::all();
+        return response()->json(User::all());
     }
 
     /**
@@ -44,7 +44,6 @@ class UserController extends Controller
     public function update(Request $request, string $id)
     {
         $user = User::find($id);
-
         $us = $request->validate([
             'first_name'=>'bail|required',
             'last_name'=>'bail|required',
@@ -53,10 +52,8 @@ class UserController extends Controller
             'role'=>'bail|required',
             'password'=>'bail|required|confirmed',
         ]);
-
         $user->update($us);
-
-        return $user;
+        return response()->json($user);
     }
 
     /**
@@ -65,10 +62,8 @@ class UserController extends Controller
     public function destroy(string $id)
     {
         $user = User::find($id);
-
         $user->delete();
-
-        return $user;
+        return response()->json(['message' => 'User deleted']);
     }
    
 }

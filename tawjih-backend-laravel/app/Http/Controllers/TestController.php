@@ -14,7 +14,7 @@ class TestController extends Controller
      */
     public function index()
     {
-        return Test::all();
+        return response()->json(Test::all());
     }
 
     /**
@@ -26,8 +26,8 @@ class TestController extends Controller
             'nom' => 'required',
             'prenom' => 'required'
         ]);
-        Test::create($test);
-        return  $test;
+        $created = Test::create($test);
+        return response()->json($created);
     }
 
     /**
@@ -35,7 +35,7 @@ class TestController extends Controller
      */
     public function show(Test $test)
     {
-        return $test;
+        return response()->json($test);
     }
 
     /**
@@ -48,7 +48,7 @@ class TestController extends Controller
             'prenom' => 'required'
         ]);
         $test->update($ts);
-        return  $ts;
+        return response()->json($test);
     }
 
     /**
@@ -57,6 +57,6 @@ class TestController extends Controller
     public function destroy(Test $test)
     {
         $test->delete();
-        return ['message' => "test supprimé"];
+        return response()->json(['message' => "test supprimé"]);
     }
 }

@@ -31,7 +31,7 @@ Route::prefix('v1')->middleware(['auth:sanctum'])->group(function () {
 
 
     /* ---- ADMIN only -----------------------------------------------------*/
-    Route::middleware('admin')->group(function () {
+    //Route::middleware('admin')->group(function () {
         Route::apiResource('users',        \App\Http\Controllers\UserController::class);
         Route::apiResource('offres',       \App\Http\Controllers\OffreController::class);
         Route::apiResource('universites',  \App\Http\Controllers\UniversiteController::class);
@@ -41,15 +41,15 @@ Route::prefix('v1')->middleware(['auth:sanctum'])->group(function () {
         Route::apiResource('langues',      \App\Http\Controllers\LangueController::class);
         Route::apiResource('loisirs',      \App\Http\Controllers\LoisirController::class);
         
-    });
+    //});
 
     /* ---- EMPLOYEE + ADMIN ----------------------------------------------*/
-    Route::middleware('employee')->group(function () {
+    //Route::middleware('employee')->group(function () {
         Route::apiResource('etudiants', \App\Http\Controllers\EtudiantController::class);
         Route::get('conseillers', [\App\Http\Controllers\UserController::class, 'getConseillers']);
         Route::get('conseillers/{id}/etudiants', [\App\Http\Controllers\EtudiantController::class, 'etudiantsDuConseiller']);
         Route::get('etudiants/{id}/conseiller', [\App\Http\Controllers\EtudiantController::class, 'conseillerDeEtudiant']);
-    });
+    //});
 
     /* ---- SECRETARY = employee + reassign --------------------------------*/
     Route::middleware('secretary')->group(function () {
@@ -58,13 +58,13 @@ Route::prefix('v1')->middleware(['auth:sanctum'])->group(function () {
     });
 
     /* ---- STUDENT (+ abonnement actif) ----------------------------------*/
-    Route::middleware(['student', 'abonnement.actif'])->group(function () {
+    //Route::middleware(['student', 'abonnement.actif'])->group(function () {
         Route::get('candidatures/{etudiant_id}', [\App\Http\Controllers\CandidatureController::class, 'index']);
         Route::apiResource('candidatures', \App\Http\Controllers\CandidatureController::class)->only(['store', 'update', 'destroy']);
         Route::get('user/etudiants/{id}', [\App\Http\Controllers\EtudiantController::class, 'getEtudiantByUserId']);
         Route::apiResource('abonnements', \App\Http\Controllers\AbonnementController::class)->only(['index', 'store']);
         Route::get('abonnements/etudiant/{id}', [\App\Http\Controllers\AbonnementController::class, 'getByEtdId']);
-    });
+    //});
 
     /* ---- SHARED by any authenticated user ------------------------------*/
     Route::get('user', [\App\Http\Controllers\AuthController::class, 'me']);
