@@ -24,7 +24,7 @@ const registerUser = createAsyncThunk("auth/registerUser", async (data, { reject
 // === Login ===
 const loginUser = createAsyncThunk("auth/loginUser", async (data, { rejectWithValue }) => {
   try {
-    const res = await Axios.post("/api/login", data, {
+    const res = await Axios.post("/api/v1/login", data, {
       headers: { "Content-Type": "application/json" }
     });
 

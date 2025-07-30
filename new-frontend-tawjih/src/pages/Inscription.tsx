@@ -2,8 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { RootState, AppDispatch } from '../store';
-import { setCurrentStep, setPersonalInfo } from '../store/slices/inscriptionSlice';
+import { setCurrentStep, setPersonalInfo, setParentInfo, setTuteurInfo, setBaccalaureatInfo, setSupplementaryInfo } from '../store/slices/inscriptionSlice';
 import PersonalInfoStep from '../components/inscription/PersonalInfoStep';
+import ParentInfoStep from '../components/inscription/ParentInfoStep';
+import TuteurInfoStep from '../components/inscription/TuteurInfoStep';
+import BaccalaureatInfoStep from '../components/inscription/BaccalaureatInfoStep';
+import SupplementaryInfoStep from '../components/inscription/SupplementaryInfoStep';
+import ConfirmationStep from '../components/inscription/ConfirmationStep';
 import { Etudiant } from '../models/Etudiant';
 import { CheckCircle, Circle, AlertCircle, ArrowLeft } from 'lucide-react';
 
@@ -12,7 +17,7 @@ const Inscription: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   
-  const { currentStep, etudiantId, personalInfo } = useSelector((state: RootState) => state.inscription);
+  const { currentStep, etudiantId, personalInfo, parentInfo, tuteurInfo, baccalaureatInfo, supplementaryInfo } = useSelector((state: RootState) => state.inscription);
 
   const [formData, setFormData] = useState<Partial<Etudiant>>(personalInfo || {});
   
@@ -72,6 +77,110 @@ const Inscription: React.FC = () => {
     dispatch(setPersonalInfo(data));
   };
 
+  const handleParentDataChange = (data: any) => {
+    dispatch(setParentInfo(data));
+  };
+
+  const handleTuteurDataChange = (data: any) => {
+    dispatch(setTuteurInfo(data));
+  };
+
+  const handleBaccalaureatDataChange = (data: any) => {
+    dispatch(setBaccalaureatInfo(data));
+  };
+
+  const handleSupplementaryDataChange = (data: any) => {
+    dispatch(setSupplementaryInfo(data));
+  };
+
+  // Fonctions pour obtenir les données par défaut
+  const getDefaultParentData = () => ({
+    pere_vivant: parentInfo?.pere_vivant ?? false,
+    mere_vivant: parentInfo?.mere_vivant ?? false,
+    pere_nom: parentInfo?.pere_nom ?? '',
+    mere_nom: parentInfo?.mere_nom ?? '',
+    pere_prenom: parentInfo?.pere_prenom ?? '',
+    mere_prenom: parentInfo?.mere_prenom ?? '',
+    pere_nom_ar: parentInfo?.pere_nom_ar ?? '',
+    mere_nom_ar: parentInfo?.mere_nom_ar ?? '',
+    pere_prenom_ar: parentInfo?.pere_prenom_ar ?? '',
+    mere_prenom_ar: parentInfo?.mere_prenom_ar ?? '',
+    pere_cin: parentInfo?.pere_cin ?? '',
+    mere_cin: parentInfo?.mere_cin ?? '',
+    pere_date_naissance: parentInfo?.pere_date_naissance ?? '',
+    mere_date_naissance: parentInfo?.mere_date_naissance ?? '',
+    pere_lieu_naissance: parentInfo?.pere_lieu_naissance ?? '',
+    mere_lieu_naissance: parentInfo?.mere_lieu_naissance ?? '',
+    pere_statut_travail: parentInfo?.pere_statut_travail ?? '',
+    mere_statut_travail: parentInfo?.mere_statut_travail ?? '',
+    pere_profession: parentInfo?.pere_profession ?? '',
+    mere_profession: parentInfo?.mere_profession ?? '',
+    pere_salaire: parentInfo?.pere_salaire ?? 0,
+    mere_salaire: parentInfo?.mere_salaire ?? 0,
+    pere_tel: parentInfo?.pere_tel ?? '',
+    mere_tel: parentInfo?.mere_tel ?? '',
+    pere_email: parentInfo?.pere_email ?? '',
+    mere_email: parentInfo?.mere_email ?? '',
+    nombre_freres: parentInfo?.nombre_freres ?? 0,
+    nombre_soeurs: parentInfo?.nombre_soeurs ?? 0,
+    nombre_freres_etudient: parentInfo?.nombre_freres_etudient ?? 0,
+    nombre_soeurs_etudient: parentInfo?.nombre_soeurs_etudient ?? 0
+  });
+
+  const getDefaultTuteurData = () => ({
+    tuteur_nom: tuteurInfo?.tuteur_nom ?? '',
+    tuteur_prenom: tuteurInfo?.tuteur_prenom ?? '',
+    tuteur_nom_ar: tuteurInfo?.tuteur_nom_ar ?? '',
+    tuteur_prenom_ar: tuteurInfo?.tuteur_prenom_ar ?? '',
+    tuteur_cin: tuteurInfo?.tuteur_cin ?? '',
+    tuteur_tel: tuteurInfo?.tuteur_tel ?? '',
+    tuteur_profession: tuteurInfo?.tuteur_profession ?? '',
+    tuteur_profession_ar: tuteurInfo?.tuteur_profession_ar ?? '',
+    tuteur_lieu_travail: tuteurInfo?.tuteur_lieu_travail ?? '',
+    tuteur_lieu_travail_ar: tuteurInfo?.tuteur_lieu_travail_ar ?? '',
+    tuteur_date_naissance: tuteurInfo?.tuteur_date_naissance ?? '',
+    tuteur_relation: tuteurInfo?.tuteur_relation ?? '',
+    tuteur_email: tuteurInfo?.tuteur_email ?? ''
+  });
+
+  const getDefaultBaccalaureatData = () => ({
+    serie_bac: baccalaureatInfo?.serie_bac ?? '',
+    annee_bac: baccalaureatInfo?.annee_bac ?? new Date().getFullYear(),
+    mention_bac: baccalaureatInfo?.mention_bac ?? '',
+    moyenne_bac: baccalaureatInfo?.moyenne_bac ?? 0,
+    etablissement_bac: baccalaureatInfo?.etablissement_bac ?? '',
+    ville_bac: baccalaureatInfo?.ville_bac ?? '',
+    province_bac: baccalaureatInfo?.province_bac ?? '',
+    numero_inscription_bac: baccalaureatInfo?.numero_inscription_bac ?? '',
+    note_maths: baccalaureatInfo?.note_maths ?? 0,
+    note_physique: baccalaureatInfo?.note_physique ?? 0,
+    note_svt: baccalaureatInfo?.note_svt ?? 0,
+    note_francais: baccalaureatInfo?.note_francais ?? 0,
+    note_arabe: baccalaureatInfo?.note_arabe ?? 0,
+    note_anglais: baccalaureatInfo?.note_anglais ?? 0,
+    note_philosophie: baccalaureatInfo?.note_philosophie ?? 0,
+    note_histoire_geo: baccalaureatInfo?.note_histoire_geo ?? 0,
+    note_education_islamique: baccalaureatInfo?.note_education_islamique ?? 0
+  });
+
+  const getDefaultSupplementaryData = () => ({
+    motivation: supplementaryInfo?.motivation ?? '',
+    type_logement: supplementaryInfo?.type_logement ?? '',
+    handicap: supplementaryInfo?.handicap ?? false,
+    type_handicap: supplementaryInfo?.type_handicap ?? '',
+    boursier: supplementaryInfo?.boursier ?? false,
+    type_bourse: supplementaryInfo?.type_bourse ?? '',
+    pratique_sport: supplementaryInfo?.pratique_sport ?? false,
+    type_sport: supplementaryInfo?.type_sport ?? '',
+    niveau_sport: supplementaryInfo?.niveau_sport ?? '',
+    activites_extrascolaires: supplementaryInfo?.activites_extrascolaires ?? '',
+    besoin_transport: supplementaryInfo?.besoin_transport ?? false,
+    type_transport: supplementaryInfo?.type_transport ?? '',
+    projet_professionnel: supplementaryInfo?.projet_professionnel ?? '',
+    secteur_activite: supplementaryInfo?.secteur_activite ?? '',
+    commentaires: supplementaryInfo?.commentaires ?? ''
+  });
+
   const handleNext = () => {
     if (currentStep < steps.length) {
       dispatch(setCurrentStep(currentStep + 1));
@@ -99,39 +208,18 @@ const Inscription: React.FC = () => {
     navigate('/dashboard');
   };
 
-  const handleComplete = () => {
-    // Marquer l'inscription comme complète
-    // TODO: Mettre à jour le statut dans l'API
-    
-    // Vérifier si l'utilisateur venait d'un processus d'abonnement
-    const subscriptionIntent = sessionStorage.getItem('subscription_intent');
-    
-    if (subscriptionIntent === 'true') {
-      // Nettoyer le sessionStorage
-      sessionStorage.removeItem('subscription_intent');
-      // Rediriger vers la page d'abonnement
-      navigate('/abonnement', { 
-        state: { 
-          message: 'Félicitations ! Votre inscription est maintenant complète. Vous pouvez choisir votre abonnement.',
-          type: 'success'
-        }
-      });
-    } else {
-      // Afficher un message de félicitations et rediriger vers le dashboard
-      alert('Félicitations ! Vous avez finalisé toutes vos informations.');
-      navigate('/dashboard');
-    }
-  };
-
   const isStepCompleted = (stepNumber: number): boolean => {
     switch (stepNumber) {
       case 1:
         return Boolean(etudiantId && personalInfo?.nom && personalInfo?.prenom);
       case 2:
+        return Boolean(parentInfo?.pere_nom && parentInfo?.mere_nom);
       case 3:
+        return Boolean(tuteurInfo?.tuteur_nom && tuteurInfo?.tuteur_prenom);
       case 4:
+        return Boolean(baccalaureatInfo?.etablissement_bac && baccalaureatInfo?.annee_bac);
       case 5:
-        return false; // À implémenter avec les vraies données
+        return Boolean(supplementaryInfo?.motivation);
       default:
         return false;
     }
@@ -165,149 +253,53 @@ const Inscription: React.FC = () => {
         );
       case 2:
         return (
-          <div className="bg-white p-6 rounded-lg border border-gray-200">
-            <h3 className="text-lg font-semibold mb-4">Informations des parents</h3>
-            <p className="text-gray-600 mb-6">Cette étape sera bientôt disponible.</p>
-            <div className="flex justify-between">
-              <button
-                onClick={handlePrevious}
-                className="px-6 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600 flex items-center"
-              >
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Précédent
-              </button>
-              <button
-                onClick={handleNext}
-                className="px-6 py-2 bg-primary text-white rounded-md hover:bg-primary-600"
-              >
-                Suivant
-              </button>
-            </div>
-          </div>
+          <ParentInfoStep
+            data={getDefaultParentData()}
+            onDataChange={handleParentDataChange}
+            onNext={handleNext}
+            onPrevious={handlePrevious}
+            errors={{}}
+          />
         );
       case 3:
         return (
-          <div className="bg-white p-6 rounded-lg border border-gray-200">
-            <h3 className="text-lg font-semibold mb-4">Informations du tuteur</h3>
-            <p className="text-gray-600 mb-6">Cette étape sera bientôt disponible.</p>
-            <div className="flex justify-between">
-              <button
-                onClick={handlePrevious}
-                className="px-6 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600 flex items-center"
-              >
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Précédent
-              </button>
-              <button
-                onClick={handleNext}
-                className="px-6 py-2 bg-primary text-white rounded-md hover:bg-primary-600"
-              >
-                Suivant
-              </button>
-            </div>
-          </div>
+          <TuteurInfoStep
+            data={getDefaultTuteurData()}
+            onDataChange={handleTuteurDataChange}
+            onNext={handleNext}
+            onPrevious={handlePrevious}
+            errors={{}}
+          />
         );
       case 4:
         return (
-          <div className="bg-white p-6 rounded-lg border border-gray-200">
-            <h3 className="text-lg font-semibold mb-4">Informations baccalauréat</h3>
-            <p className="text-gray-600 mb-6">Cette étape sera bientôt disponible.</p>
-            <div className="flex justify-between">
-              <button
-                onClick={handlePrevious}
-                className="px-6 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600 flex items-center"
-              >
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Précédent
-              </button>
-              <button
-                onClick={handleNext}
-                className="px-6 py-2 bg-primary text-white rounded-md hover:bg-primary-600"
-              >
-                Suivant
-              </button>
-            </div>
-          </div>
+          <BaccalaureatInfoStep
+            data={getDefaultBaccalaureatData()}
+            onDataChange={handleBaccalaureatDataChange}
+            onNext={handleNext}
+            onPrevious={handlePrevious}
+            errors={{}}
+          />
         );
       case 5:
         return (
-          <div className="bg-white p-6 rounded-lg border border-gray-200">
-            <h3 className="text-lg font-semibold mb-4">Informations supplémentaires</h3>
-            <p className="text-gray-600 mb-6">Cette étape sera bientôt disponible.</p>
-            <div className="flex justify-between">
-              <button
-                onClick={handlePrevious}
-                className="px-6 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600 flex items-center"
-              >
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Précédent
-              </button>
-              <button
-                onClick={handleNext}
-                className="px-6 py-2 bg-primary text-white rounded-md hover:bg-primary-600"
-              >
-                Suivant
-              </button>
-            </div>
-          </div>
+          <SupplementaryInfoStep
+            data={getDefaultSupplementaryData()}
+            onDataChange={handleSupplementaryDataChange}
+            onNext={handleNext}
+            onPrevious={handlePrevious}
+            errors={{}}
+          />
         );
       case 6:
         return (
-          <div className="bg-white p-6 rounded-lg border border-gray-200">
-            <h3 className="text-lg font-semibold mb-4">Confirmation de votre inscription</h3>
-            
-            <div className="bg-green-50 border border-green-200 rounded-lg p-6 mb-6">
-              <div className="flex items-center mb-4">
-                <CheckCircle className="h-8 w-8 text-green-500 mr-3" />
-                <div>
-                  <h4 className="text-lg font-semibold text-green-800">Inscription complétée !</h4>
-                  <p className="text-green-700">Toutes vos informations ont été enregistrées avec succès.</p>
-                </div>
-              </div>
-              
-              {etudiantId && (
-                <p className="text-sm text-green-600">
-                  <strong>ID d'inscription :</strong> {etudiantId}
-                </p>
-              )}
-            </div>
-
-            {fromAbonnement ? (
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
-                <div className="flex items-center">
-                  <AlertCircle className="h-5 w-5 text-blue-500 mr-2" />
-                  <p className="text-blue-800 text-sm">
-                    Vous allez être redirigé vers la page d'abonnement pour choisir votre forfait.
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
-                <div className="flex items-center">
-                  <AlertCircle className="h-5 w-5 text-blue-500 mr-2" />
-                  <p className="text-blue-800 text-sm">
-                    Vos informations d'inscription sont maintenant complètes !
-                  </p>
-                </div>
-              </div>
-            )}
-
-            <div className="flex justify-between">
-              <button
-                onClick={handlePrevious}
-                className="px-6 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600 flex items-center"
-              >
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Précédent
-              </button>
-              <button
-                onClick={handleComplete}
-                className="px-6 py-2 bg-green-600 text-white rounded-md hover:bg-green-700"
-              >
-                {fromAbonnement ? 'Continuer vers l\'abonnement' : 'Terminer'}
-              </button>
-            </div>
-          </div>
+          <ConfirmationStep
+            data={{}}
+            onDataChange={() => {}}
+            onNext={() => {}}
+            onPrevious={handlePrevious}
+            errors={{}}
+          />
         );
       default:
         return null;

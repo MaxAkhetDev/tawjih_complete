@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import { createBaccalaureatInfo, setBaccalaureatInfo } from '../../store/slices/inscriptionSlice';
 import { BaccalaureatFormInfo, FormStepProps, FileUpload } from '../../models/Etudiant';
 import { RootState, AppDispatch } from '../../store';
+import DatePicker from 'react-datepicker';
+import 'react-datepicker/dist/react-datepicker.css';
 
 interface BaccalaureatInfoStepProps extends FormStepProps {
   data: BaccalaureatFormInfo;
@@ -29,7 +31,8 @@ const BaccalaureatInfoStep: React.FC<BaccalaureatInfoStepProps> = ({
     handleSubmit,
     formState: { errors },
     watch,
-    reset
+    reset,
+    control
   } = useForm<BaccalaureatFormInfo>({
     defaultValues: data
   });
@@ -37,12 +40,6 @@ const BaccalaureatInfoStep: React.FC<BaccalaureatInfoStepProps> = ({
   useEffect(() => {
     reset(data);
   }, [data, reset]);
-
-  const handleInputChange = (field: keyof BaccalaureatFormInfo, value: any) => {
-    const updatedData = { ...data, [field]: value };
-    onDataChange(updatedData);
-    dispatch(setBaccalaureatInfo(updatedData));
-  };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0 && selectedFileType) {
@@ -108,321 +105,208 @@ const BaccalaureatInfoStep: React.FC<BaccalaureatInfoStepProps> = ({
       <h3 className="text-lg font-semibold mb-6">Informations du Baccalauréat</h3>
       
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-        {/* Informations générales du Baccalauréat */}
-        <div className="border border-gray-200 rounded-lg p-4">
-          <h4 className="text-md font-medium text-gray-700 mb-4">Informations générales</h4>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Série du Baccalauréat *
-              </label>
-              <select
-                {...register('serie_bac', { required: 'Ce champ est obligatoire' })}
-                onChange={(e) => handleInputChange('serie_bac', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              >
-                <option value="">Sélectionner...</option>
-                <option value="sciences_maths">Sciences Mathématiques</option>
-                <option value="sciences_physiques">Sciences Physiques</option>
-                <option value="sciences_vie_terre">Sciences de la Vie et de la Terre</option>
-                <option value="sciences_economiques">Sciences Économiques</option>
-                <option value="lettres_modernes">Lettres Modernes</option>
-                <option value="lettres_originales">Lettres Originales</option>
-                <option value="sciences_humaines">Sciences Humaines</option>
-                <option value="arts_appliques">Arts Appliqués</option>
-                <option value="technique">Technique</option>
-                <option value="autre">Autre</option>
-              </select>
-              {errors.serie_bac && (
-                <p className="text-red-500 text-xs mt-1">{errors.serie_bac.message}</p>
+        {/* Informations sur les années et filières */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Année scolaire 1er bac *</label>
+            <Controller
+              name="annee_1bac"
+              control={control}
+              rules={{ required: 'Ce champ est obligatoire' }}
+              render={({ field }) => (
+                <DatePicker
+                  selected={field.value ? new Date(field.value, 0, 1) : null}
+                  onChange={(date) => field.onChange(date ? date.getFullYear() : null)}
+                  dateFormat="yyyy"
+                  showYearPicker
+                  yearItemNumber={15}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
+                />
               )}
-            </div>
+            />
+            {errors.annee_1bac && <p className="text-red-500 text-xs mt-1">{errors.annee_1bac.message}</p>}
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Année scolaire 2ème bac *</label>
+            <Controller
+              name="annee_2bac"
+              control={control}
+              rules={{ required: 'Ce champ est obligatoire' }}
+              render={({ field }) => (
+                <DatePicker
+                  selected={field.value ? new Date(field.value, 0, 1) : null}
+                  onChange={(date) => field.onChange(date ? date.getFullYear() : null)}
+                  dateFormat="yyyy"
+                  showYearPicker
+                  yearItemNumber={15}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
+                />
+              )}
+            />
+            {errors.annee_2bac && <p className="text-red-500 text-xs mt-1">{errors.annee_2bac.message}</p>}
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Filière 1er bac *</label>
+            <input
+              type="text"
+              {...register('filiere_1bac', { required: 'Ce champ est obligatoire' })}
+              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
+            />
+            {errors.filiere_1bac && <p className="text-red-500 text-xs mt-1">{errors.filiere_1bac.message}</p>}
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Filière 2ème bac *</label>
+            <input
+              type="text"
+              {...register('filiere_2bac', { required: 'Ce champ est obligatoire' })}
+              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
+            />
+            {errors.filiere_2bac && <p className="text-red-500 text-xs mt-1">{errors.filiere_2bac.message}</p>}
+          </div>
+        </div>
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Année d'obtention *
+        {/* Informations sur les établissements */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Établissement 1er bac *</label>
+            <input
+              type="text"
+              {...register('etab_nom_1bac', { required: 'Ce champ est obligatoire' })}
+              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
+            />
+            {errors.etab_nom_1bac && <p className="text-red-500 text-xs mt-1">{errors.etab_nom_1bac.message}</p>}
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Établissement 2ème bac *</label>
+            <input
+              type="text"
+              {...register('etab_nom_2bac', { required: 'Ce champ est obligatoire' })}
+              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
+            />
+            {errors.etab_nom_2bac && <p className="text-red-500 text-xs mt-1">{errors.etab_nom_2bac.message}</p>}
+          </div>
+        </div>
+
+        {/* Adresse et type d'établissement */}
+        <div className="mt-4">
+          <label className="block text-sm font-medium text-gray-700 mb-1">Adresse d'établissement du 2ème bac *</label>
+          <input
+            type="text"
+            {...register('etab_adresse', { required: 'Ce champ est obligatoire' })}
+            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
+          />
+          {errors.etab_adresse && <p className="text-red-500 text-xs mt-1">{errors.etab_adresse.message}</p>}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Type d'établissement *</label>
+            <div className="flex items-center space-x-4">
+              <label className="flex items-center">
+                <input type="radio" {...register('etab_type', { required: true })} value="public" className="form-radio" />
+                <span className="ml-2">Public</span>
               </label>
-              <input
-                type="number"
-                min="1990"
-                max={new Date().getFullYear()}
-                {...register('annee_bac', { 
-                  required: 'Ce champ est obligatoire',
-                  min: { value: 1990, message: 'L\'année doit être supérieure à 1990' },
-                  max: { value: new Date().getFullYear(), message: `L'année ne peut pas dépasser ${new Date().getFullYear()}` }
-                })}
-                onChange={(e) => handleInputChange('annee_bac', parseInt(e.target.value))}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              />
-              {errors.annee_bac && (
-                <p className="text-red-500 text-xs mt-1">{errors.annee_bac.message}</p>
-              )}
+              <label className="flex items-center">
+                <input type="radio" {...register('etab_type', { required: true })} value="privé" className="form-radio" />
+                <span className="ml-2">Privé</span>
+              </label>
             </div>
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Mention *
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Option du baccalauréat *</label>
+            <div className="flex items-center space-x-4">
+              <label className="flex items-center">
+                <input type="radio" {...register('option', { required: true })} value="arabe" className="form-radio" />
+                <span className="ml-2">Arabe</span>
               </label>
-              <select
-                {...register('mention_bac', { required: 'Ce champ est obligatoire' })}
-                onChange={(e) => handleInputChange('mention_bac', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              >
-                <option value="">Sélectionner...</option>
-                <option value="passable">Passable</option>
-                <option value="assez_bien">Assez Bien</option>
-                <option value="bien">Bien</option>
-                <option value="tres_bien">Très Bien</option>
-                <option value="excellent">Excellent</option>
-              </select>
-              {errors.mention_bac && (
-                <p className="text-red-500 text-xs mt-1">{errors.mention_bac.message}</p>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Moyenne générale *
+              <label className="flex items-center">
+                <input type="radio" {...register('option', { required: true })} value="français" className="form-radio" />
+                <span className="ml-2">Français</span>
               </label>
-              <input
-                type="number"
-                step="0.01"
-                min="10"
-                max="20"
-                {...register('moyenne_bac', { 
-                  required: 'Ce champ est obligatoire',
-                  min: { value: 10, message: 'La moyenne doit être d\'au moins 10' },
-                  max: { value: 20, message: 'La moyenne ne peut pas dépasser 20' }
-                })}
-                onChange={(e) => handleInputChange('moyenne_bac', parseFloat(e.target.value))}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              />
-              {errors.moyenne_bac && (
-                <p className="text-red-500 text-xs mt-1">{errors.moyenne_bac.message}</p>
-              )}
+              <label className="flex items-center">
+                <input type="radio" {...register('option', { required: true })} value="anglais" className="form-radio" />
+                <span className="ml-2">Anglais</span>
+              </label>
             </div>
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Établissement d'obtention *
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Type du baccalauréat *</label>
+            <div className="flex items-center space-x-4">
+              <label className="flex items-center">
+                <input type="radio" {...register('bac_type', { required: true })} value="normal" className="form-radio" />
+                <span className="ml-2">Normal</span>
               </label>
-              <input
-                type="text"
-                {...register('etablissement_bac', { required: 'Ce champ est obligatoire' })}
-                onChange={(e) => handleInputChange('etablissement_bac', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              />
-              {errors.etablissement_bac && (
-                <p className="text-red-500 text-xs mt-1">{errors.etablissement_bac.message}</p>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Ville d'obtention *
+              <label className="flex items-center">
+                <input type="radio" {...register('bac_type', { required: true })} value="libre" className="form-radio" />
+                <span className="ml-2">Libre</span>
               </label>
-              <input
-                type="text"
-                {...register('ville_bac', { required: 'Ce champ est obligatoire' })}
-                onChange={(e) => handleInputChange('ville_bac', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              />
-              {errors.ville_bac && (
-                <p className="text-red-500 text-xs mt-1">{errors.ville_bac.message}</p>
-              )}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Province d'obtention *
-              </label>
-              <input
-                type="text"
-                {...register('province_bac', { required: 'Ce champ est obligatoire' })}
-                onChange={(e) => handleInputChange('province_bac', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              />
-              {errors.province_bac && (
-                <p className="text-red-500 text-xs mt-1">{errors.province_bac.message}</p>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Numéro d'inscription au Bac
-              </label>
-              <input
-                type="text"
-                {...register('numero_inscription_bac')}
-                onChange={(e) => handleInputChange('numero_inscription_bac', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              />
             </div>
           </div>
         </div>
 
-        {/* Notes par matière (optionnel) */}
-        <div className="border border-gray-200 rounded-lg p-4">
-          <h4 className="text-md font-medium text-gray-700 mb-4">Notes par matière (optionnel)</h4>
-          
+        {/* Notes et moyennes */}
+        <div className="border-t border-gray-200 mt-6 pt-6">
+          <h4 className="text-md font-medium text-gray-700 mb-4">Notes et Moyennes</h4>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Mathématiques
-              </label>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                max="20"
-                {...register('note_maths')}
-                onChange={(e) => handleInputChange('note_maths', e.target.value ? parseFloat(e.target.value) : null)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              />
+              <label className="block text-sm font-medium text-gray-700 mb-1">Moyenne examen régional *</label>
+              <input type="number" step="0.01" {...register('moy_regional', { required: 'Ce champ est obligatoire' })} className="w-full px-3 py-2 border border-gray-300 rounded-md" />
+              {errors.moy_regional && <p className="text-red-500 text-xs mt-1">{errors.moy_regional.message}</p>}
             </div>
-
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Physique-Chimie
-              </label>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                max="20"
-                {...register('note_physique')}
-                onChange={(e) => handleInputChange('note_physique', e.target.value ? parseFloat(e.target.value) : null)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              />
+              <label className="block text-sm font-medium text-gray-700 mb-1">Moyenne générale CC 1er bac *</label>
+              <input type="number" step="0.01" {...register('moy_general_cc_1bac', { required: 'Ce champ est obligatoire' })} className="w-full px-3 py-2 border border-gray-300 rounded-md" />
+              {errors.moy_general_cc_1bac && <p className="text-red-500 text-xs mt-1">{errors.moy_general_cc_1bac.message}</p>}
             </div>
-
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                SVT
-              </label>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                max="20"
-                {...register('note_svt')}
-                onChange={(e) => handleInputChange('note_svt', e.target.value ? parseFloat(e.target.value) : null)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              />
+              <label className="block text-sm font-medium text-gray-700 mb-1">Moyenne CC S1/2ème bac *</label>
+              <input type="number" step="0.01" {...register('moy_cc_s1_2bac', { required: 'Ce champ est obligatoire' })} className="w-full px-3 py-2 border border-gray-300 rounded-md" />
+              {errors.moy_cc_s1_2bac && <p className="text-red-500 text-xs mt-1">{errors.moy_cc_s1_2bac.message}</p>}
             </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Français
-              </label>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                max="20"
-                {...register('note_francais')}
-                onChange={(e) => handleInputChange('note_francais', e.target.value ? parseFloat(e.target.value) : null)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              />
+              <label className="block text-sm font-medium text-gray-700 mb-1">Note régional de l'arabe *</label>
+              <input type="number" step="0.01" {...register('note_ar_regional', { required: 'Ce champ est obligatoire' })} className="w-full px-3 py-2 border border-gray-300 rounded-md" />
+              {errors.note_ar_regional && <p className="text-red-500 text-xs mt-1">{errors.note_ar_regional.message}</p>}
             </div>
-
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Arabe
-              </label>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                max="20"
-                {...register('note_arabe')}
-                onChange={(e) => handleInputChange('note_arabe', e.target.value ? parseFloat(e.target.value) : null)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              />
+              <label className="block text-sm font-medium text-gray-700 mb-1">Note régional du français *</label>
+              <input type="number" step="0.01" {...register('note_fr_regional', { required: 'Ce champ est obligatoire' })} className="w-full px-3 py-2 border border-gray-300 rounded-md" />
+              {errors.note_fr_regional && <p className="text-red-500 text-xs mt-1">{errors.note_fr_regional.message}</p>}
             </div>
-
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Anglais
-              </label>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                max="20"
-                {...register('note_anglais')}
-                onChange={(e) => handleInputChange('note_anglais', e.target.value ? parseFloat(e.target.value) : null)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              />
+              <label className="block text-sm font-medium text-gray-700 mb-1">Moyenne CC du math *</label>
+              <input type="number" step="0.01" {...register('note_cc_math', { required: 'Ce champ est obligatoire' })} className="w-full px-3 py-2 border border-gray-300 rounded-md" />
+              {errors.note_cc_math && <p className="text-red-500 text-xs mt-1">{errors.note_cc_math.message}</p>}
             </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Philosophie
-              </label>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                max="20"
-                {...register('note_philosophie')}
-                onChange={(e) => handleInputChange('note_philosophie', e.target.value ? parseFloat(e.target.value) : null)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              />
+              <label className="block text-sm font-medium text-gray-700 mb-1">Moyenne CC du physique-chimie *</label>
+              <input type="number" step="0.01" {...register('note_cc_pc', { required: 'Ce champ est obligatoire' })} className="w-full px-3 py-2 border border-gray-300 rounded-md" />
+              {errors.note_cc_pc && <p className="text-red-500 text-xs mt-1">{errors.note_cc_pc.message}</p>}
             </div>
-
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Histoire-Géographie
-              </label>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                max="20"
-                {...register('note_histoire_geo')}
-                onChange={(e) => handleInputChange('note_histoire_geo', e.target.value ? parseFloat(e.target.value) : null)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              />
+              <label className="block text-sm font-medium text-gray-700 mb-1">Moyenne CC du français *</label>
+              <input type="number" step="0.01" {...register('note_cc_fr', { required: 'Ce champ est obligatoire' })} className="w-full px-3 py-2 border border-gray-300 rounded-md" />
+              {errors.note_cc_fr && <p className="text-red-500 text-xs mt-1">{errors.note_cc_fr.message}</p>}
             </div>
-
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Éducation Islamique
-              </label>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                max="20"
-                {...register('note_education_islamique')}
-                onChange={(e) => handleInputChange('note_education_islamique', e.target.value ? parseFloat(e.target.value) : null)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              />
+              <label className="block text-sm font-medium text-gray-700 mb-1">Moyenne CC de l'anglais *</label>
+              <input type="number" step="0.01" {...register('note_cc_ang', { required: 'Ce champ est obligatoire' })} className="w-full px-3 py-2 border border-gray-300 rounded-md" />
+              {errors.note_cc_ang && <p className="text-red-500 text-xs mt-1">{errors.note_cc_ang.message}</p>}
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Moyenne CC de l'éducation physique *</label>
+              <input type="number" step="0.01" {...register('note_cc_sp', { required: 'Ce champ est obligatoire' })} className="w-full px-3 py-2 border border-gray-300 rounded-md" />
+              {errors.note_cc_sp && <p className="text-red-500 text-xs mt-1">{errors.note_cc_sp.message}</p>}
             </div>
           </div>
         </div>
 
         {/* Documents */}
-        <div>
+        <div className="border-t border-gray-200 mt-6 pt-6">
           <h4 className="text-md font-medium text-gray-700 mb-4">Documents du Baccalauréat</h4>
-          
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Type de document
-              </label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Type de document</label>
               <select
                 value={selectedFileType}
                 onChange={(e) => setSelectedFileType(e.target.value)}
@@ -436,11 +320,8 @@ const BaccalaureatInfoStep: React.FC<BaccalaureatInfoStepProps> = ({
                 ))}
               </select>
             </div>
-
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Fichier
-              </label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Fichier</label>
               <input
                 type="file"
                 accept=".pdf,.jpg,.jpeg,.png"
@@ -450,8 +331,6 @@ const BaccalaureatInfoStep: React.FC<BaccalaureatInfoStepProps> = ({
               />
             </div>
           </div>
-
-          {/* Fichiers ajoutés */}
           {files.length > 0 && (
             <div className="space-y-2">
               <h5 className="text-sm font-medium text-gray-700">Documents ajoutés :</h5>
@@ -474,7 +353,7 @@ const BaccalaureatInfoStep: React.FC<BaccalaureatInfoStepProps> = ({
         </div>
 
         {/* Boutons de navigation */}
-        <div className="flex justify-between">
+        <div className="flex justify-between mt-6">
           <button
             type="button"
             onClick={onPrevious}
@@ -482,7 +361,6 @@ const BaccalaureatInfoStep: React.FC<BaccalaureatInfoStepProps> = ({
           >
             Précédent
           </button>
-          
           <button
             type="submit"
             disabled={isLoading}

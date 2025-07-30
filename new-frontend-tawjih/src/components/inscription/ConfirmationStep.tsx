@@ -95,24 +95,40 @@ const ConfirmationStep: React.FC<ConfirmationStepProps> = ({
               <span className="ml-2">{personalInfo?.nom} {personalInfo?.prenom}</span>
             </div>
             <div>
-              <span className="font-medium">Date de naissance :</span>
-              <span className="ml-2">{formatDate(personalInfo?.date_naissance || '')}</span>
+              <span className="font-medium">Nom complet (arabe) :</span>
+              <span className="ml-2">{personalInfo?.nom_ar} {personalInfo?.prenom_ar}</span>
+            </div>
+            <div>
+              <span className="font-medium">CNE :</span>
+              <span className="ml-2">{personalInfo?.cne}</span>
             </div>
             <div>
               <span className="font-medium">CIN :</span>
               <span className="ml-2">{personalInfo?.cin}</span>
             </div>
             <div>
-              <span className="font-medium">Téléphone :</span>
-              <span className="ml-2">{personalInfo?.tel}</span>
+              <span className="font-medium">Date de naissance :</span>
+              <span className="ml-2">{formatDate(personalInfo?.date_naissance || '')}</span>
+            </div>
+            <div>
+              <span className="font-medium">Genre :</span>
+              <span className="ml-2">{personalInfo?.genre}</span>
+            </div>
+            <div>
+              <span className="font-medium">Lieu de naissance :</span>
+              <span className="ml-2">{personalInfo?.lieu_naissance_fr}</span>
+            </div>
+            <div>
+              <span className="font-medium">Ville :</span>
+              <span className="ml-2">{personalInfo?.ville_fr}</span>
             </div>
             <div>
               <span className="font-medium">Email :</span>
               <span className="ml-2">{personalInfo?.email}</span>
             </div>
             <div>
-              <span className="font-medium">Nationalité :</span>
-              <span className="ml-2">{personalInfo?.nationalite || 'Non spécifiée'}</span>
+              <span className="font-medium">Téléphone :</span>
+              <span className="ml-2">{personalInfo?.tel}</span>
             </div>
           </div>
         </div>
@@ -127,19 +143,19 @@ const ConfirmationStep: React.FC<ConfirmationStepProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
             <div>
               <span className="font-medium">Père :</span>
-              <span className="ml-2">{parentInfo?.pere_nom} {parentInfo?.pere_prenom}</span>
+              <span className="ml-2">{parentInfo?.nom_pere} {parentInfo?.prenom_pere}</span>
             </div>
             <div>
               <span className="font-medium">Profession du père :</span>
-              <span className="ml-2">{parentInfo?.pere_profession}</span>
+              <span className="ml-2">{parentInfo?.profession_pere}</span>
             </div>
             <div>
               <span className="font-medium">Mère :</span>
-              <span className="ml-2">{parentInfo?.mere_nom} {parentInfo?.mere_prenom}</span>
+              <span className="ml-2">{parentInfo?.nom_mere} {parentInfo?.prenom_mere}</span>
             </div>
             <div>
               <span className="font-medium">Profession de la mère :</span>
-              <span className="ml-2">{parentInfo?.mere_profession}</span>
+              <span className="ml-2">{parentInfo?.profession_mere}</span>
             </div>
           </div>
         </div>
@@ -181,30 +197,78 @@ const ConfirmationStep: React.FC<ConfirmationStepProps> = ({
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-            <div>
-              <span className="font-medium">Série :</span>
-              <span className="ml-2">{baccalaureatInfo?.serie_bac}</span>
-            </div>
-            <div>
-              <span className="font-medium">Année :</span>
-              <span className="ml-2">{baccalaureatInfo?.annee_bac}</span>
-            </div>
-            <div>
-              <span className="font-medium">Mention :</span>
-              <span className="ml-2">{baccalaureatInfo?.mention_bac}</span>
-            </div>
-            <div>
-              <span className="font-medium">Moyenne :</span>
-              <span className="ml-2">{baccalaureatInfo?.moyenne_bac}/20</span>
-            </div>
-            <div>
-              <span className="font-medium">Établissement :</span>
-              <span className="ml-2">{baccalaureatInfo?.etablissement_bac}</span>
-            </div>
-            <div>
-              <span className="font-medium">Ville :</span>
-              <span className="ml-2">{baccalaureatInfo?.ville_bac}</span>
-            </div>
+            {/* Mention: show if exists in baccalaureatInfo, fallback to mention_bac */}
+            {typeof (baccalaureatInfo as any).mention === 'string' && (baccalaureatInfo as any).mention.trim() !== '' ? (
+              <div>
+                <span className="font-medium">Mention :</span>
+                <span className="ml-2">{(baccalaureatInfo as any).mention}</span>
+              </div>
+            ) : typeof (baccalaureatInfo as any).mention_bac === 'string' && (baccalaureatInfo as any).mention_bac.trim() !== '' ? (
+              <div>
+                <span className="font-medium">Mention :</span>
+                <span className="ml-2">{(baccalaureatInfo as any).mention_bac}</span>
+              </div>
+            ) : null}
+            {typeof (baccalaureatInfo as any).annee_1bac === 'string' || typeof (baccalaureatInfo as any).annee_1bac === 'number' ? (
+              <div>
+                <span className="font-medium">Année 1ère Bac :</span>
+                <span className="ml-2">{(baccalaureatInfo as any).annee_1bac}</span>
+              </div>
+            ) : null}
+            {typeof (baccalaureatInfo as any).annee_2bac === 'string' || typeof (baccalaureatInfo as any).annee_2bac === 'number' ? (
+              <div>
+                <span className="font-medium">Année 2ème Bac :</span>
+                <span className="ml-2">{(baccalaureatInfo as any).annee_2bac}</span>
+              </div>
+            ) : null}
+            {typeof (baccalaureatInfo as any).filiere_1bac === 'string' && (baccalaureatInfo as any).filiere_1bac.trim() !== '' ? (
+              <div>
+                <span className="font-medium">Filière 1ère Bac :</span>
+                <span className="ml-2">{(baccalaureatInfo as any).filiere_1bac}</span>
+              </div>
+            ) : null}
+            {typeof (baccalaureatInfo as any).filiere_2bac === 'string' && (baccalaureatInfo as any).filiere_2bac.trim() !== '' ? (
+              <div>
+                <span className="font-medium">Filière 2ème Bac :</span>
+                <span className="ml-2">{(baccalaureatInfo as any).filiere_2bac}</span>
+              </div>
+            ) : null}
+            {typeof (baccalaureatInfo as any).etab_nom_1bac === 'string' && (baccalaureatInfo as any).etab_nom_1bac.trim() !== '' ? (
+              <div>
+                <span className="font-medium">Établissement 1ère Bac :</span>
+                <span className="ml-2">{(baccalaureatInfo as any).etab_nom_1bac}</span>
+              </div>
+            ) : null}
+            {typeof (baccalaureatInfo as any).etab_nom_2bac === 'string' && (baccalaureatInfo as any).etab_nom_2bac.trim() !== '' ? (
+              <div>
+                <span className="font-medium">Établissement 2ème Bac :</span>
+                <span className="ml-2">{(baccalaureatInfo as any).etab_nom_2bac}</span>
+              </div>
+            ) : null}
+            {typeof (baccalaureatInfo as any).etab_adresse === 'string' && (baccalaureatInfo as any).etab_adresse.trim() !== '' ? (
+              <div>
+                <span className="font-medium">Adresse établissement :</span>
+                <span className="ml-2">{(baccalaureatInfo as any).etab_adresse}</span>
+              </div>
+            ) : null}
+            {typeof (baccalaureatInfo as any).bac_type === 'string' && (baccalaureatInfo as any).bac_type.trim() !== '' ? (
+              <div>
+                <span className="font-medium">Type Bac :</span>
+                <span className="ml-2">{(baccalaureatInfo as any).bac_type}</span>
+              </div>
+            ) : null}
+            {typeof (baccalaureatInfo as any).moy_regional === 'number' && (baccalaureatInfo as any).moy_regional !== null ? (
+              <div>
+                <span className="font-medium">Moyenne régionale :</span>
+                <span className="ml-2">{(baccalaureatInfo as any).moy_regional}</span>
+              </div>
+            ) : null}
+            {typeof (baccalaureatInfo as any).moy_bac === 'number' && (baccalaureatInfo as any).moy_bac !== null ? (
+              <div>
+                <span className="font-medium">Moyenne Bac :</span>
+                <span className="ml-2">{(baccalaureatInfo as any).moy_bac}</span>
+              </div>
+            ) : null}
           </div>
         </div>
 
@@ -223,13 +287,13 @@ const ConfirmationStep: React.FC<ConfirmationStepProps> = ({
             {supplementaryInfo?.handicap && (
               <div>
                 <span className="font-medium">Situation de handicap :</span>
-                <span className="ml-2">Oui - {supplementaryInfo.type_handicap}</span>
+                <span className="ml-2">{supplementaryInfo.type_handicap}</span>
               </div>
             )}
             {supplementaryInfo?.boursier && (
               <div>
                 <span className="font-medium">Bénéficiaire de bourse :</span>
-                <span className="ml-2">Oui - {supplementaryInfo.type_bourse}</span>
+                <span className="ml-2">{supplementaryInfo.type_bourse}</span>
               </div>
             )}
             {supplementaryInfo?.pratique_sport && (

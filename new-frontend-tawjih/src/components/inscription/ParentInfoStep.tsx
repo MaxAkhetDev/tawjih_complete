@@ -23,6 +23,9 @@ const ParentInfoStep: React.FC<ParentInfoStepProps> = ({
 
   const [files, setFiles] = useState<FileUpload[]>([]);
   const [selectedFileType, setSelectedFileType] = useState('');
+  // Champs vivant
+  const [pereVivant, setPereVivant] = useState(true);
+  const [mereVivant, setMereVivant] = useState(true);
 
   const {
     register,
@@ -31,7 +34,15 @@ const ParentInfoStep: React.FC<ParentInfoStepProps> = ({
     watch,
     reset
   } = useForm<ParentInfo>({
-    defaultValues: data
+    defaultValues: {
+      ...data,
+      pere_vivant: data.pere_vivant ?? true,
+      mere_vivant: data.mere_vivant ?? true,
+      profession_pere: data.profession_pere ?? '',
+      profession_mere: data.profession_mere ?? '',
+      lieu_travail_pere: data.lieu_travail_pere ?? '',
+      lieu_travail_mere: data.lieu_travail_mere ?? '',
+    }
   });
 
   const watchPereStatutTravail = watch('pere_statut_travail');
@@ -45,6 +56,14 @@ const ParentInfoStep: React.FC<ParentInfoStepProps> = ({
 
   const handleInputChange = (field: keyof ParentInfo, value: any) => {
     const updatedData = { ...data, [field]: value };
+    if (field === 'pere_vivant') {
+      setPereVivant(value);
+      updatedData.pere_statut_travail = value ? updatedData.pere_statut_travail : 'decede';
+    }
+    if (field === 'mere_vivant') {
+      setMereVivant(value);
+      updatedData.mere_statut_travail = value ? updatedData.mere_statut_travail : 'decede';
+    }
     onDataChange(updatedData);
     dispatch(setParentInfo(updatedData));
   };
@@ -111,490 +130,138 @@ const ParentInfoStep: React.FC<ParentInfoStepProps> = ({
 
   const isLoading = stepLoading[1] || false;
 
-  return (
-    <div className="bg-white p-6 rounded-lg border border-gray-200">
-      <h3 className="text-lg font-semibold mb-6">{t('profile.parent_info')}</h3>
-      
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-        {/* Informations du père */}
-        <div className="border border-gray-200 rounded-lg p-4">
-          <h4 className="text-md font-medium text-gray-700 mb-4">Informations du père</h4>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Nom du père *
-              </label>
-              <input
-                type="text"
-                {...register('pere_nom', { required: 'Ce champ est obligatoire' })}
-                onChange={(e) => handleInputChange('pere_nom', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              />
-              {errors.pere_nom && (
-                <p className="text-red-500 text-xs mt-1">{errors.pere_nom.message}</p>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Prénom du père *
-              </label>
-              <input
-                type="text"
-                {...register('pere_prenom', { required: 'Ce champ est obligatoire' })}
-                onChange={(e) => handleInputChange('pere_prenom', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              />
-              {errors.pere_prenom && (
-                <p className="text-red-500 text-xs mt-1">{errors.pere_prenom.message}</p>
-              )}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Nom du père en arabe *
-              </label>
-              <input
-                type="text"
-                dir="rtl"
-                {...register('pere_nom_ar', { required: 'هذا الحقل إلزامي' })}
-                onChange={(e) => handleInputChange('pere_nom_ar', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              />
-              {errors.pere_nom_ar && (
-                <p className="text-red-500 text-xs mt-1">{errors.pere_nom_ar.message}</p>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Prénom du père en arabe *
-              </label>
-              <input
-                type="text"
-                dir="rtl"
-                {...register('pere_prenom_ar', { required: 'هذا الحقل إلزامي' })}
-                onChange={(e) => handleInputChange('pere_prenom_ar', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              />
-              {errors.pere_prenom_ar && (
-                <p className="text-red-500 text-xs mt-1">{errors.pere_prenom_ar.message}</p>
-              )}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                CIN du père *
-              </label>
-              <input
-                type="text"
-                {...register('pere_cin', { required: 'Ce champ est obligatoire' })}
-                onChange={(e) => handleInputChange('pere_cin', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              />
-              {errors.pere_cin && (
-                <p className="text-red-500 text-xs mt-1">{errors.pere_cin.message}</p>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Date de naissance du père *
-              </label>
-              <input
-                type="date"
-                {...register('pere_date_naissance', { required: 'Ce champ est obligatoire' })}
-                onChange={(e) => handleInputChange('pere_date_naissance', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              />
-              {errors.pere_date_naissance && (
-                <p className="text-red-500 text-xs mt-1">{errors.pere_date_naissance.message}</p>
-              )}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Lieu de naissance du père *
-              </label>
-              <input
-                type="text"
-                {...register('pere_lieu_naissance', { required: 'Ce champ est obligatoire' })}
-                onChange={(e) => handleInputChange('pere_lieu_naissance', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              />
-              {errors.pere_lieu_naissance && (
-                <p className="text-red-500 text-xs mt-1">{errors.pere_lieu_naissance.message}</p>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Statut de travail du père *
-              </label>
-              <select
-                {...register('pere_statut_travail', { required: 'Ce champ est obligatoire' })}
-                onChange={(e) => handleInputChange('pere_statut_travail', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              >
-                <option value="">Sélectionner...</option>
-                <option value="fonctionnaire">Fonctionnaire</option>
-                <option value="secteur_prive">Secteur privé</option>
-                <option value="chomeur">Chômeur</option>
-                <option value="retraite">Retraité</option>
-                <option value="decede">Décédé</option>
-                <option value="autre">Autre</option>
-              </select>
-              {errors.pere_statut_travail && (
-                <p className="text-red-500 text-xs mt-1">{errors.pere_statut_travail.message}</p>
-              )}
-            </div>
-          </div>
-
-          {watchPereStatutTravail && !['chomeur', 'decede'].includes(watchPereStatutTravail) && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Profession du père *
-                </label>
-                <input
-                  type="text"
-                  {...register('pere_profession', { 
-                    required: watchPereStatutTravail !== 'chomeur' && watchPereStatutTravail !== 'decede' ? 'Ce champ est obligatoire' : false 
-                  })}
-                  onChange={(e) => handleInputChange('pere_profession', e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-                />
-                {errors.pere_profession && (
-                  <p className="text-red-500 text-xs mt-1">{errors.pere_profession.message}</p>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Salaire du père (DH) *
-                </label>
-                <input
-                  type="number"
-                  step="0.01"
-                  {...register('pere_salaire', { 
-                    required: watchPereStatutTravail !== 'chomeur' && watchPereStatutTravail !== 'decede' ? 'Ce champ est obligatoire' : false 
-                  })}
-                  onChange={(e) => handleInputChange('pere_salaire', parseFloat(e.target.value))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-                />
-                {errors.pere_salaire && (
-                  <p className="text-red-500 text-xs mt-1">{errors.pere_salaire.message}</p>
-                )}
+      return (
+        <div className="bg-white p-6 rounded-lg border border-gray-200">
+          <h3 className="text-lg font-semibold mb-6">{t('profile.parent_info')}</h3>
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+            {/* Informations du père */}
+            <div className="border border-gray-200 rounded-lg p-4">
+              <h4 className="text-md font-medium text-gray-700 mb-4">Informations du père</h4>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Nom du père *</label>
+                  <input type="text" {...register('nom_pere', { required: 'Ce champ est obligatoire' })} onChange={(e) => handleInputChange('nom_pere', e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary" />
+                  {errors.nom_pere && (<p className="text-red-500 text-xs mt-1">{errors.nom_pere.message}</p>)}
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">الإسم العائلي *</label>
+                  <input type="text" dir="rtl" {...register('nom_ar_pere', { required: 'هذا الحقل إلزامي' })} onChange={(e) => handleInputChange('nom_ar_pere', e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary" />
+                  {errors.nom_ar_pere && (<p className="text-red-500 text-xs mt-1">{errors.nom_ar_pere.message}</p>)}
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Prénom du père *</label>
+                  <input type="text" {...register('prenom_pere', { required: 'Ce champ est obligatoire' })} onChange={(e) => handleInputChange('prenom_pere', e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary" />
+                  {errors.prenom_pere && (<p className="text-red-500 text-xs mt-1">{errors.prenom_pere.message}</p>)}
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">الإسم الشخصي *</label>
+                  <input type="text" dir="rtl" {...register('prenom_ar_pere', { required: 'هذا الحقل إلزامي' })} onChange={(e) => handleInputChange('prenom_ar_pere', e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary" />
+                  {errors.prenom_ar_pere && (<p className="text-red-500 text-xs mt-1">{errors.prenom_ar_pere.message}</p>)}
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Profession *</label>
+                  <input type="text" {...register('profession_pere', { required: 'Ce champ est obligatoire' })} onChange={(e) => handleInputChange('profession_pere', e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary" />
+                  {errors.profession_pere && (<p className="text-red-500 text-xs mt-1">{errors.profession_pere.message}</p>)}
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Lieu de travail *</label>
+                  <input type="text" {...register('lieu_travail_pere', { required: 'Ce champ est obligatoire' })} onChange={(e) => handleInputChange('lieu_travail_pere', e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary" />
+                  {errors.lieu_travail_pere && (<p className="text-red-500 text-xs mt-1">{errors.lieu_travail_pere.message}</p>)}
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Date de naissance *</label>
+                  <input type="date" {...register('date_naiss_pere', { required: 'Ce champ est obligatoire' })} onChange={(e) => handleInputChange('date_naiss_pere', e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary" />
+                  {errors.date_naiss_pere && (<p className="text-red-500 text-xs mt-1">{errors.date_naiss_pere.message}</p>)}
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">CIN *</label>
+                  <input type="text" {...register('cin_pere', { required: 'Ce champ est obligatoire' })} onChange={(e) => handleInputChange('cin_pere', e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary" />
+                  {errors.cin_pere && (<p className="text-red-500 text-xs mt-1">{errors.cin_pere.message}</p>)}
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Téléphone *</label>
+                  <input type="number" {...register('tel_pere', { required: 'Ce champ est obligatoire' })} onChange={(e) => handleInputChange('tel_pere', e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary" />
+                  {errors.tel_pere && (<p className="text-red-500 text-xs mt-1">{errors.tel_pere.message}</p>)}
+                </div>
+                <div>
+                  <label className="form-label">Vivant</label>
+                  <ul className="flex flex-wrap gap-2">
+                    <li>
+                      <input type="radio" name="pere_vivant" checked={pereVivant === true} onChange={() => handleInputChange('pere_vivant', true)} /> Oui
+                    </li>
+                    <li>
+                      <input type="radio" name="pere_vivant" checked={pereVivant === false} onChange={() => handleInputChange('pere_vivant', false)} /> Non
+                    </li>
+                  </ul>
+                </div>
               </div>
             </div>
-          )}
-
-          <div className="mt-4">
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Téléphone du père *
-            </label>
-            <input
-              type="tel"
-              {...register('pere_tel', { required: 'Ce champ est obligatoire' })}
-              onChange={(e) => handleInputChange('pere_tel', e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-            />
-            {errors.pere_tel && (
-              <p className="text-red-500 text-xs mt-1">{errors.pere_tel.message}</p>
-            )}
-          </div>
-        </div>
+            {/* ...existing code... */}
 
         {/* Informations de la mère */}
         <div className="border border-gray-200 rounded-lg p-4">
           <h4 className="text-md font-medium text-gray-700 mb-4">Informations de la mère</h4>
-          
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Nom de la mère *
-              </label>
-              <input
-                type="text"
-                {...register('mere_nom', { required: 'Ce champ est obligatoire' })}
-                onChange={(e) => handleInputChange('mere_nom', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              />
-              {errors.mere_nom && (
-                <p className="text-red-500 text-xs mt-1">{errors.mere_nom.message}</p>
-              )}
+              <label className="block text-sm font-medium text-gray-700 mb-1">Nom de la mère *</label>
+              <input type="text" {...register('nom_mere', { required: 'Ce champ est obligatoire' })} onChange={(e) => handleInputChange('nom_mere', e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary" />
+              {errors.nom_mere && (<p className="text-red-500 text-xs mt-1">{errors.nom_mere.message}</p>)}
             </div>
-
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Prénom de la mère *
-              </label>
-              <input
-                type="text"
-                {...register('mere_prenom', { required: 'Ce champ est obligatoire' })}
-                onChange={(e) => handleInputChange('mere_prenom', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              />
-              {errors.mere_prenom && (
-                <p className="text-red-500 text-xs mt-1">{errors.mere_prenom.message}</p>
-              )}
+              <label className="block text-sm font-medium text-gray-700 mb-1">الإسم العائلي *</label>
+              <input type="text" dir="rtl" {...register('nom_ar_mere', { required: 'هذا الحقل إلزامي' })} onChange={(e) => handleInputChange('nom_ar_mere', e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary" />
+              {errors.nom_ar_mere && (<p className="text-red-500 text-xs mt-1">{errors.nom_ar_mere.message}</p>)}
             </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Nom de la mère en arabe *
-              </label>
-              <input
-                type="text"
-                dir="rtl"
-                {...register('mere_nom_ar', { required: 'هذا الحقل إلزامي' })}
-                onChange={(e) => handleInputChange('mere_nom_ar', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              />
-              {errors.mere_nom_ar && (
-                <p className="text-red-500 text-xs mt-1">{errors.mere_nom_ar.message}</p>
-              )}
+              <label className="block text-sm font-medium text-gray-700 mb-1">Prénom de la mère *</label>
+              <input type="text" {...register('prenom_mere', { required: 'Ce champ est obligatoire' })} onChange={(e) => handleInputChange('prenom_mere', e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary" />
+              {errors.prenom_mere && (<p className="text-red-500 text-xs mt-1">{errors.prenom_mere.message}</p>)}
             </div>
-
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Prénom de la mère en arabe *
-              </label>
-              <input
-                type="text"
-                dir="rtl"
-                {...register('mere_prenom_ar', { required: 'هذا الحقل إلزامي' })}
-                onChange={(e) => handleInputChange('mere_prenom_ar', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              />
-              {errors.mere_prenom_ar && (
-                <p className="text-red-500 text-xs mt-1">{errors.mere_prenom_ar.message}</p>
-              )}
+              <label className="block text-sm font-medium text-gray-700 mb-1">الإسم الشخصي *</label>
+              <input type="text" dir="rtl" {...register('prenom_ar_mere', { required: 'هذا الحقل إلزامي' })} onChange={(e) => handleInputChange('prenom_ar_mere', e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary" />
+              {errors.prenom_ar_mere && (<p className="text-red-500 text-xs mt-1">{errors.prenom_ar_mere.message}</p>)}
             </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                CIN de la mère *
-              </label>
-              <input
-                type="text"
-                {...register('mere_cin', { required: 'Ce champ est obligatoire' })}
-                onChange={(e) => handleInputChange('mere_cin', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              />
-              {errors.mere_cin && (
-                <p className="text-red-500 text-xs mt-1">{errors.mere_cin.message}</p>
-              )}
+              <label className="block text-sm font-medium text-gray-700 mb-1">Profession *</label>
+              <input type="text" {...register('profession_mere', { required: 'Ce champ est obligatoire' })} onChange={(e) => handleInputChange('profession_mere', e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary" />
+              {errors.profession_mere && (<p className="text-red-500 text-xs mt-1">{errors.profession_mere.message}</p>)}
             </div>
-
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Date de naissance de la mère *
-              </label>
-              <input
-                type="date"
-                {...register('mere_date_naissance', { required: 'Ce champ est obligatoire' })}
-                onChange={(e) => handleInputChange('mere_date_naissance', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              />
-              {errors.mere_date_naissance && (
-                <p className="text-red-500 text-xs mt-1">{errors.mere_date_naissance.message}</p>
-              )}
+              <label className="block text-sm font-medium text-gray-700 mb-1">Lieu de travail *</label>
+              <input type="text" {...register('lieu_travail_mere', { required: 'Ce champ est obligatoire' })} onChange={(e) => handleInputChange('lieu_travail_mere', e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary" />
+              {errors.lieu_travail_mere && (<p className="text-red-500 text-xs mt-1">{errors.lieu_travail_mere.message}</p>)}
             </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Lieu de naissance de la mère *
-              </label>
-              <input
-                type="text"
-                {...register('mere_lieu_naissance', { required: 'Ce champ est obligatoire' })}
-                onChange={(e) => handleInputChange('mere_lieu_naissance', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              />
-              {errors.mere_lieu_naissance && (
-                <p className="text-red-500 text-xs mt-1">{errors.mere_lieu_naissance.message}</p>
-              )}
+              <label className="block text-sm font-medium text-gray-700 mb-1">Date de naissance *</label>
+              <input type="date" {...register('date_naiss_mere', { required: 'Ce champ est obligatoire' })} onChange={(e) => handleInputChange('date_naiss_mere', e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary" />
+              {errors.date_naiss_mere && (<p className="text-red-500 text-xs mt-1">{errors.date_naiss_mere.message}</p>)}
             </div>
-
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Statut de travail de la mère *
-              </label>
-              <select
-                {...register('mere_statut_travail', { required: 'Ce champ est obligatoire' })}
-                onChange={(e) => handleInputChange('mere_statut_travail', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              >
-                <option value="">Sélectionner...</option>
-                <option value="fonctionnaire">Fonctionnaire</option>
-                <option value="secteur_prive">Secteur privé</option>
-                <option value="femme_au_foyer">Femme au foyer</option>
-                <option value="chomeur">Chômeuse</option>
-                <option value="retraite">Retraitée</option>
-                <option value="decede">Décédée</option>
-                <option value="autre">Autre</option>
-              </select>
-              {errors.mere_statut_travail && (
-                <p className="text-red-500 text-xs mt-1">{errors.mere_statut_travail.message}</p>
-              )}
+              <label className="block text-sm font-medium text-gray-700 mb-1">CIN *</label>
+              <input type="text" {...register('cin_mere', { required: 'Ce champ est obligatoire' })} onChange={(e) => handleInputChange('cin_mere', e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary" />
+              {errors.cin_mere && (<p className="text-red-500 text-xs mt-1">{errors.cin_mere.message}</p>)}
             </div>
-          </div>
-
-          {watchMereStatutTravail && !['femme_au_foyer', 'chomeur', 'decede'].includes(watchMereStatutTravail) && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Profession de la mère *
-                </label>
-                <input
-                  type="text"
-                  {...register('mere_profession', { 
-                    required: !['femme_au_foyer', 'chomeur', 'decede'].includes(watchMereStatutTravail) ? 'Ce champ est obligatoire' : false 
-                  })}
-                  onChange={(e) => handleInputChange('mere_profession', e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-                />
-                {errors.mere_profession && (
-                  <p className="text-red-500 text-xs mt-1">{errors.mere_profession.message}</p>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Salaire de la mère (DH) *
-                </label>
-                <input
-                  type="number"
-                  step="0.01"
-                  {...register('mere_salaire', { 
-                    required: !['femme_au_foyer', 'chomeur', 'decede'].includes(watchMereStatutTravail) ? 'Ce champ est obligatoire' : false 
-                  })}
-                  onChange={(e) => handleInputChange('mere_salaire', parseFloat(e.target.value))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-                />
-                {errors.mere_salaire && (
-                  <p className="text-red-500 text-xs mt-1">{errors.mere_salaire.message}</p>
-                )}
-              </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Téléphone *</label>
+              <input type="number" {...register('tel_mere', { required: 'Ce champ est obligatoire' })} onChange={(e) => handleInputChange('tel_mere', e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary" />
+              {errors.tel_mere && (<p className="text-red-500 text-xs mt-1">{errors.tel_mere.message}</p>)}
             </div>
-          )}
-
-          <div className="mt-4">
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Téléphone de la mère *
-            </label>
-            <input
-              type="tel"
-              {...register('mere_tel', { required: 'Ce champ est obligatoire' })}
-              onChange={(e) => handleInputChange('mere_tel', e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-            />
-            {errors.mere_tel && (
-              <p className="text-red-500 text-xs mt-1">{errors.mere_tel.message}</p>
-            )}
+            <div>
+              <label className="form-label">Vivant</label>
+              <ul className="flex flex-wrap gap-2">
+                <li>
+                  <input type="radio" name="mere_vivant" checked={mereVivant === true} onChange={() => handleInputChange('mere_vivant', true)} /> Oui
+                </li>
+                <li>
+                  <input type="radio" name="mere_vivant" checked={mereVivant === false} onChange={() => handleInputChange('mere_vivant', false)} /> Non
+                </li>
+              </ul>
+            </div>
           </div>
         </div>
 
-        {/* Informations famille */}
-        <div className="border border-gray-200 rounded-lg p-4">
-          <h4 className="text-md font-medium text-gray-700 mb-4">Informations sur la famille</h4>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Nombre de frères *
-              </label>
-              <input
-                type="number"
-                min="0"
-                {...register('nombre_freres', { required: 'Ce champ est obligatoire' })}
-                onChange={(e) => handleInputChange('nombre_freres', parseInt(e.target.value))}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              />
-              {errors.nombre_freres && (
-                <p className="text-red-500 text-xs mt-1">{errors.nombre_freres.message}</p>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Nombre de sœurs *
-              </label>
-              <input
-                type="number"
-                min="0"
-                {...register('nombre_soeurs', { required: 'Ce champ est obligatoire' })}
-                onChange={(e) => handleInputChange('nombre_soeurs', parseInt(e.target.value))}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              />
-              {errors.nombre_soeurs && (
-                <p className="text-red-500 text-xs mt-1">{errors.nombre_soeurs.message}</p>
-              )}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Nombre de frères qui étudient *
-              </label>
-              <input
-                type="number"
-                min="0"
-                max={watchNombreFrères || 0}
-                {...register('nombre_freres_etudient', { 
-                  required: 'Ce champ est obligatoire',
-                  max: {
-                    value: watchNombreFrères || 0,
-                    message: 'Ne peut pas dépasser le nombre total de frères'
-                  }
-                })}
-                onChange={(e) => handleInputChange('nombre_freres_etudient', parseInt(e.target.value))}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              />
-              {errors.nombre_freres_etudient && (
-                <p className="text-red-500 text-xs mt-1">{errors.nombre_freres_etudient.message}</p>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Nombre de sœurs qui étudient *
-              </label>
-              <input
-                type="number"
-                min="0"
-                max={watchNombreSœurs || 0}
-                {...register('nombre_soeurs_etudient', { 
-                  required: 'Ce champ est obligatoire',
-                  max: {
-                    value: watchNombreSœurs || 0,
-                    message: 'Ne peut pas dépasser le nombre total de sœurs'
-                  }
-                })}
-                onChange={(e) => handleInputChange('nombre_soeurs_etudient', parseInt(e.target.value))}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              />
-              {errors.nombre_soeurs_etudient && (
-                <p className="text-red-500 text-xs mt-1">{errors.nombre_soeurs_etudient.message}</p>
-              )}
-            </div>
-          </div>
-        </div>
+        {/* ...section famille supprimée... */}
 
         {/* Documents optionnels */}
         <div>

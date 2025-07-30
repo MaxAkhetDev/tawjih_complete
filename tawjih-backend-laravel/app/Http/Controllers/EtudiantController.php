@@ -12,7 +12,7 @@ class EtudiantController extends Controller{
     public function assignConseiller(Request $request, $etudiant_id)
     {
         $user = $request->user();
-        if (!$user || $user->role !== 'secretary') {
+        if (!$user || $user->role !== 'secretaire') {
             return response()->json([
                 'status' => false,
                 'message' => 'Seul un secrétaire peut assigner un conseiller à un étudiant.'
@@ -31,7 +31,7 @@ class EtudiantController extends Controller{
     public function etudiantsDuConseiller(Request $request, $conseiller_id)
     {
         $user = $request->user();
-        $allowedRoles = ['admin', 'employee', 'secretary', 'conseiller'];
+        $allowedRoles = ['admin', 'employee', 'secretaire'];
         if (!$user || !in_array($user->role, $allowedRoles)) {
             return response()->json([
                 'status' => false,
@@ -46,7 +46,7 @@ class EtudiantController extends Controller{
     public function conseillerDeEtudiant(Request $request, $etudiant_id)
     {
         $user = $request->user();
-        $allowedRoles = ['admin', 'employee', 'secretary', 'conseiller'];
+        $allowedRoles = ['admin', 'employee', 'secretaire'];
         if (!$user || !in_array($user->role, $allowedRoles)) {
             return response()->json([
                 'status' => false,

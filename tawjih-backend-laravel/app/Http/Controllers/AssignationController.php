@@ -14,33 +14,76 @@ class AssignationController extends Controller
 
     public function store(Request $request)
     {
-    $data = $request->validate([
-        'etudiant_id' => 'required|exists:etudiants,id',
-        'conseiller_id' => 'required|exists:users,id',
-        'date_debut_assignation' => 'required|date',
-        'date_fin_assignation' => 'nullable|date',
-    ]);
+        $data = $request->validate([
+            'etudiant_id' => 'required|exists:etudiants,id',
+            'conseiller_id' => 'required|exists:users,id',
+            'date_fin_assignation' => 'nullable|date',
+        ]);
 
-    $data['etat'] = true;
-    $assignation = Assignation::create($data);
-    return response()->json($assignation->load(['etudiant', 'conseiller']), 201);
-}
+        // Mettre la date du jour pour date_debut_assignation
+        $data['date_debut_assignation'] = now();
+        $data['etat'] = true;
 
-/**
- * Retourne l'assignation active d'un étudiant
- */
-public function activeByEtudiant($etudiant_id)
-{
-    $assignation = Assignation::where('etudiant_id', $etudiant_id)
-        ->where('etat', true)
-        ->with(['etudiant', 'conseiller'])
-        ->first();
-    if (!$assignation) {
-        return response()->json(['message' => 'Aucune assignation active'], 404);
+        // Mettre à jour le conseiller_id de l'étudiant
+        $etudiant = \App\Models\Etudiant::findOrFail($data['etudiant_id']);
+        $etudiant->conseiller_id = $data['conseiller_id'];
+        $etudiant->save();
+
+        // Désactiver l'ancienne assignation active (si elle existe)
+        $ancienneAssignation = Assignation::where('etudiant_id', $data['etudiant_id'])
+            ->where('etat', true)
+            ->orderByDesc('date_debut_assignation')
+            ->first();
+        if ($ancienneAssignation) {
+            $ancienneAssignation->date_fin_assignation = now();
+            $ancienneAssignation->etat = false;
+            $ancienneAssignation->save();
+        }
+
+        $assignation = Assignation::create($data);
+        return response()->json($assignation->load(['etudiant', 'conseiller']), 201);
     }
-    return response()->json($assignation);
-}
 
+    /**
+     * Retourne l'assignation active d'un étudiant
+     */
+    public function activeByEtudiant($etudiant_id)
+    {
+        $assignation = Assignation::where('etudiant_id', $etudiant_id)
+            ->where('etat', true)
+            ->with(['etudiant', 'conseiller'])
+            ->first();
+        if (!$assignation) {
+            return response()->json(['message' => 'Aucune assignation active'], 404);
+        }
+        return response()->json($assignation);
+    }
+
+    // Récupérer le conseiller actuel d'un étudiant
+    public function conseillerActuel($etudiant_id)
+    {
+        $assignation = Assignation::where('etudiant_id', $etudiant_id)
+            ->where('etat', true)
+            ->with('conseiller')
+            ->first();
+
+        if (!$assignation) {
+            return response()->json(['message' => 'Aucun conseiller assigné'], 404);
+        }
+        return response()->json($assignation->conseiller);
+    }
+
+    // Récupérer tous les étudiants d'un conseiller
+    public function etudiantsDuConseiller($conseiller_id)
+    {
+        $assignations = Assignation::where('conseiller_id', $conseiller_id)
+            ->where('etat', true)
+            ->with('etudiant')
+            ->get();
+
+        $etudiants = $assignations->pluck('etudiant');
+        return response()->json($etudiants);
+    }
 
     public function show($id)
     {

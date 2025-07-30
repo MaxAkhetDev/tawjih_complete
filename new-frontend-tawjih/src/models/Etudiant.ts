@@ -23,15 +23,16 @@ export interface Etudiant {
   tel_verf: string;
   adresse_fr: string;
   adresse_ar: string;
-  nationalite?: string;
-  taille_poids: number;
-  taille_longueure: number;
-  code_postale: number;
+  taille_poids: number | string;
+  taille_longueure: number | string;
+  code_postale: number | string;
   couverture_medicale: string;
-  carte_postal: boolean;
-  compte_bancaire: boolean;
-  handicap?: string;
+  carte_postal: number; // 1 or 0
+  compte_bancaire: number; // 1 or 0
+  handicap: string | null;
   identifiant_digitale_cs: string;
+  display1?: 'none' | 'block';
+  display2?: 'none' | 'block';
   user_id?: string;
   date_creation?: string;
   photo?: string;
@@ -47,33 +48,33 @@ export interface ParentInfo {
   etudiant_id?: string;
   // Père
   pere_vivant: boolean;
-  pere_nom: string;
-  pere_nom_ar: string;
-  pere_prenom: string;
-  pere_prenom_ar: string;
-  pere_cin: string;
-  pere_date_naissance: string;
-  pere_lieu_naissance: string;
+  nom_pere: string;
+  nom_ar_pere: string;
+  prenom_pere: string;
+  prenom_ar_pere: string;
+  cin_pere: string;
+  date_naiss_pere: string;
+  lieu_travail_pere: string;
   pere_statut_travail: string;
-  pere_profession?: string;
+  profession_pere?: string;
   pere_salaire?: number;
-  pere_tel: string;
-  pere_email?: string;
+  tel_pere: string;
+  email_pere?: string;
   
   // Mère
   mere_vivant: boolean;
-  mere_nom: string;
-  mere_nom_ar: string;
-  mere_prenom: string;
-  mere_prenom_ar: string;
-  mere_cin: string;
-  mere_date_naissance: string;
-  mere_lieu_naissance: string;
+  nom_mere: string;
+  nom_ar_mere: string;
+  prenom_mere: string;
+  prenom_ar_mere: string;
+  cin_mere: string;
+  date_naiss_mere: string;
+  lieu_travail_mere: string;
   mere_statut_travail: string;
-  mere_profession?: string;
+  profession_mere?: string;
   mere_salaire?: number;
-  mere_tel: string;
-  mere_email?: string;
+  tel_mere: string;
+  email_mere?: string;
   
   // Informations famille
   nombre_freres: number;
@@ -183,23 +184,26 @@ export interface EtudiantFormData {
 
 // Interface simplifiée pour le formulaire du Baccalauréat
 export interface BaccalaureatFormInfo {
-  serie_bac: string;
-  annee_bac: number;
-  mention_bac: string;
-  moyenne_bac: number;
-  etablissement_bac: string;
-  ville_bac: string;
-  province_bac: string;
-  numero_inscription_bac?: string;
-  note_maths?: number;
-  note_physique?: number;
-  note_svt?: number;
-  note_francais?: number;
-  note_arabe?: number;
-  note_anglais?: number;
-  note_philosophie?: number;
-  note_histoire_geo?: number;
-  note_education_islamique?: number;
+  annee_1bac: number | null;
+  annee_2bac: number | null;
+  filiere_1bac: string;
+  filiere_2bac: string;
+  etab_nom_1bac: string;
+  etab_nom_2bac: string;
+  etab_adresse: string;
+  etab_type: 'public' | 'privé';
+  option: 'arabe' | 'français' | 'anglais';
+  bac_type: 'normal' | 'libre';
+  moy_regional: number | null;
+  moy_general_cc_1bac: number | null;
+  moy_cc_s1_2bac: number | null;
+  note_ar_regional: number | null;
+  note_fr_regional: number | null;
+  note_cc_math: number | null;
+  note_cc_pc: number | null;
+  note_cc_fr: number | null;
+  note_cc_ang: number | null;
+  note_cc_sp: number | null;
 }
 
 // Interface pour les informations supplémentaires 

@@ -65,15 +65,43 @@ export const checkAuthStatus = createAsyncThunk(
   }
 );
 
-const initialState = {
-  user: null as any,
-  isAuthenticated: false,
-  loading: false,
-  error: null as string | null,
-  role: null as string | null,
-  hasActiveSubscription: false,
-  hasCompletedInscriptions: false,
+// Fonction pour récupérer l'état initial depuis localStorage
+const getInitialState = () => {
+  const token = localStorage.getItem('authToken');
+  const userString = localStorage.getItem('user');
+  
+  if (token && userString) {
+    try {
+      const user = JSON.parse(userString);
+      return {
+        user,
+        isAuthenticated: true,
+        loading: false,
+        error: null as string | null,
+        role: user.role || null,
+        hasActiveSubscription: user.hasActiveSubscription || false,
+        hasCompletedInscriptions: user.hasCompletedInscriptions || false,
+      };
+    } catch (error) {
+      console.error('Erreur lors de la désérialisation de l\'utilisateur:', error);
+      // Si erreur, nettoyer localStorage
+      localStorage.removeItem('authToken');
+      localStorage.removeItem('user');
+    }
+  }
+  
+  return {
+    user: null as any,
+    isAuthenticated: false,
+    loading: false,
+    error: null as string | null,
+    role: null as string | null,
+    hasActiveSubscription: false,
+    hasCompletedInscriptions: false,
+  };
 };
+
+const initialState = getInitialState();
 
 const authSlice = createSlice({
   name: 'auth',

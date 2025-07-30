@@ -25,6 +25,8 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
   const [selectedFileType, setSelectedFileType] = useState('');
   const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [statusMessage, setStatusMessage] = useState('');
+  const [display1, setDisplay1] = useState<'none' | 'block'>('none');
+  const [display2, setDisplay2] = useState<'none' | 'block'>('none');
 
   const {
     register,
@@ -33,7 +35,42 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
     watch,
     reset
   } = useForm<Etudiant>({
-    defaultValues: data as Etudiant
+    defaultValues: {
+      nom: '',
+      prenom: '',
+      nom_ar: '',
+      prenom_ar: '',
+      cne: '',
+      cin: '',
+      dfv_cin: '',
+      date_naissance: '',
+      genre: 'masculin',
+      lieu_naissance_fr: '',
+      lieu_naissance_ar: '',
+      ville_ar: '',
+      ville_fr: '',
+      email: '',
+      email_mdp: '',
+      email_aca: '',
+      email_aca_mdp: '',
+      tel: '',
+      tel_fixe: '',
+      tel_sec: '',
+      tel_verf: '',
+      adresse_fr: '',
+      adresse_ar: '',
+      taille_poids: '',
+      taille_longueure: '',
+      code_postale: '',
+      couverture_medicale: 'cnops',
+      carte_postal: 1,
+      compte_bancaire: 1,
+      handicap: null,
+      identifiant_digitale_cs: '',
+      display1: 'none',
+      display2: 'none',
+      ...data
+    }
   });
 
   const watchCouvertureMedicale = watch('couverture_medicale');
@@ -46,8 +83,31 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
   }, [data, reset]);
 
   const handleInputChange = (field: keyof Etudiant, value: any) => {
-    console.log(`Changing ${field} to:`, value, typeof value); // Debug
     const updatedData = { ...data, [field]: value };
+    if (field === 'couverture_medicale') {
+      if (['cnops', 'cnss', 'amo cnss', 'aucun'].includes(value)) {
+        setDisplay1('none');
+        updatedData.display1 = 'none';
+      } else {
+        setDisplay1('block');
+        updatedData.display1 = 'block';
+      }
+    }
+    if (field === 'handicap') {
+      if (value === '' || value === null || value === 'non') {
+        setDisplay2('none');
+        updatedData.display2 = 'none';
+      } else {
+        setDisplay2('block');
+        updatedData.display2 = 'block';
+      }
+    }
+    if (field === 'carte_postal') {
+      updatedData.carte_postal = value;
+    }
+    if (field === 'compte_bancaire') {
+      updatedData.compte_bancaire = value;
+    }
     onDataChange(updatedData);
     dispatch(setPersonalInfo(updatedData));
   };
@@ -71,60 +131,45 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
     try {
       setSubmitStatus('idle');
       setStatusMessage('');
-      
-      // Mettre à jour les données localement d'abord
+      if (files.length < 3) {
+        setSubmitStatus('error');
+        setStatusMessage('Veuillez télécharger tous les documents requis (Photo, CIN recto, CIN verso)');
+        return;
+      }
       const updatedData = { ...data, ...formData };
       onDataChange(updatedData);
       dispatch(setPersonalInfo(updatedData));
-
-      // Préparer les données pour l'API
       const dataToSend = new FormData();
-      
-      // Ajouter les données du formulaire
       Object.keys(formData).forEach(key => {
         const value = formData[key as keyof Etudiant];
         if (value !== null && value !== undefined && value !== '') {
           dataToSend.append(key, value.toString());
         }
       });
-
-      // Ajouter l'ID utilisateur et la date de création
       if (user?.id) {
         dataToSend.append('user_id', user.id);
       }
       dataToSend.append('date_creation', Date.now().toString());
-
-      // Ajouter les fichiers s'ils existent
       files.forEach(fileUpload => {
         dataToSend.append(fileUpload.type, fileUpload.file);
       });
-
-      // Essayer de sauvegarder sur le serveur (mais ne pas bloquer si ça échoue)
       try {
         const result = await dispatch(createPersonalInfo(dataToSend)).unwrap();
-        console.log('Données sauvegardées avec succès:', result);
         setSubmitStatus('success');
         setStatusMessage('Informations sauvegardées avec succès !');
       } catch (apiError) {
-        console.warn('Erreur API (continuons quand même):', apiError);
         setSubmitStatus('error');
         setStatusMessage('Données sauvegardées localement. Connexion serveur indisponible.');
-        // Marquer l'étape comme complétée localement même si l'API échoue
         dispatch(setPersonalInfo(updatedData));
       }
-
-      // Attendre un peu pour que l'utilisateur voie le message
       setTimeout(() => {
         setSubmitStatus('idle');
         setStatusMessage('');
         onNext();
       }, 1500);
-      
     } catch (error) {
-      console.error('Erreur lors de l\'enregistrement:', error);
       setSubmitStatus('error');
       setStatusMessage('Erreur lors de l\'enregistrement. Continuons quand même.');
-      // Même en cas d'erreur, permettre de continuer après 2 secondes
       setTimeout(() => {
         setSubmitStatus('idle');
         setStatusMessage('');
@@ -492,19 +537,18 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
         </div>
 
         {/* Autre couverture médicale */}
-        {watchCouvertureMedicale && 
-         !['cnops', 'cnss', 'amo cnss', 'aucun'].includes(watchCouvertureMedicale) && (
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Préciser la couverture médicale *
-            </label>
-            <input
-              type="text"
-              placeholder="Autre type de couverture médicale"
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-            />
-          </div>
-        )}
+        <div style={{ display: display1 }}>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Préciser la couverture médicale *
+          </label>
+          <input
+            type="text"
+            placeholder="Autre type de couverture médicale"
+            {...register('couverture_medicale', { required: display1 === 'block' })}
+            onChange={(e) => handleInputChange('couverture_medicale', e.target.value)}
+            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
+          />
+        </div>
 
         {/* Téléphones */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -682,9 +726,9 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
                 <input
                   type="radio"
                   name="carte_postal"
-                  value="true"
-                  checked={watchCartePostal === true}
-                  onChange={() => handleInputChange('carte_postal', true)}
+                  value={1}
+                  checked={watchCartePostal === 1}
+                  onChange={() => handleInputChange('carte_postal', 1)}
                   className="mr-2"
                 />
                 Oui
@@ -693,16 +737,15 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
                 <input
                   type="radio"
                   name="carte_postal"
-                  value="false"
-                  checked={watchCartePostal === false}
-                  onChange={() => handleInputChange('carte_postal', false)}
+                  value={0}
+                  checked={watchCartePostal === 0}
+                  onChange={() => handleInputChange('carte_postal', 0)}
                   className="mr-2"
                 />
                 Non
               </label>
             </div>
           </div>
-
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Avez-vous un compte bancaire ?
@@ -712,9 +755,9 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
                 <input
                   type="radio"
                   name="compte_bancaire"
-                  value="true"
-                  checked={watchCompteBancaire === true}
-                  onChange={() => handleInputChange('compte_bancaire', true)}
+                  value={1}
+                  checked={watchCompteBancaire === 1}
+                  onChange={() => handleInputChange('compte_bancaire', 1)}
                   className="mr-2"
                 />
                 Oui
@@ -723,9 +766,9 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
                 <input
                   type="radio"
                   name="compte_bancaire"
-                  value="false"
-                  checked={watchCompteBancaire === false}
-                  onChange={() => handleInputChange('compte_bancaire', false)}
+                  value={0}
+                  checked={watchCompteBancaire === 0}
+                  onChange={() => handleInputChange('compte_bancaire', 0)}
                   className="mr-2"
                 />
                 Non
@@ -743,39 +786,35 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
             <label className="flex items-center">
               <input
                 type="radio"
-                value="oui"
-                name="has_handicap"
-                checked={Boolean(watchHandicap && watchHandicap !== '' && watchHandicap !== 'non')}
-                onChange={() => {
-                  handleInputChange('handicap', 'Veuillez préciser...');
-                }}
-                className="mr-2"
-              />
-              Oui
-            </label>
-            <label className="flex items-center">
-              <input
-                type="radio"
                 value="non"
-                name="has_handicap"
-                checked={Boolean(!watchHandicap || watchHandicap === '' || watchHandicap === 'non')}
-                onChange={() => {
-                  handleInputChange('handicap', '');
-                }}
+                name="handicap"
+                checked={display2 === 'none'}
+                onChange={() => handleInputChange('handicap', '')}
                 className="mr-2"
               />
               Non
             </label>
+            <label className="flex items-center">
+              <input
+                type="radio"
+                value="oui"
+                name="handicap"
+                checked={display2 === 'block'}
+                onChange={() => handleInputChange('handicap', 'Veuillez préciser...')}
+                className="mr-2"
+              />
+              Oui
+            </label>
           </div>
-          {watchHandicap && watchHandicap !== '' && watchHandicap !== 'non' && (
+          <div style={{ display: display2 }}>
             <input
               type="text"
-              value={watchHandicap === 'Veuillez préciser...' ? '' : watchHandicap}
+              value={watchHandicap === 'Veuillez préciser...' ? '' : (watchHandicap ?? '')}
               placeholder="Type d'handicap"
               onChange={(e) => handleInputChange('handicap', e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
             />
-          )}
+          </div>
         </div>
 
         {/* Documents */}

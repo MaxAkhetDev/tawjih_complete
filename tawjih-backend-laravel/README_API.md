@@ -90,34 +90,40 @@ Exemple de payload pour la création :
   > Voir ou supprimer ses notifications. Utilise le système natif Laravel.
 
 ### Other Resources
-- `GET/POST/PUT/DELETE` pour :
-  - offres : Gestion des offres d'orientation (admin)
-  - universites : Gestion des universités (admin)
-  - branches : Gestion des branches (admin)
-  - villes : Gestion des villes (admin)
-  - tests : Gestion des tests (admin)
-  - langues : Gestion des langues (admin)
-  - loisirs : Gestion des loisirs (admin)
-  - articles : Gestion des articles (tout utilisateur connecté)
-  - baccalaureats : Gestion des baccalauréats (tout utilisateur connecté)
-  - fichiers : Gestion des fichiers/documents (tout utilisateur connecté)
-  - notes : Gestion des notes (tout utilisateur connecté)
-  - options : Gestion des options (tout utilisateur connecté)
-  - parentmps : Gestion des parents (tout utilisateur connecté)
-  - tuteurs : Gestion des tuteurs (tout utilisateur connecté)
-  - taches : Gestion des tâches/calendrier (tout utilisateur connecté)
-  - parles : Gestion des langues parlées (tout utilisateur connecté)
-  - pratiques : Gestion des pratiques (tout utilisateur connecté)
+CRUD complet pour chaque ressource selon le rôle :
+- `/v1/offres` (admin)
+- `/v1/universites` (admin)
+- `/v1/branches` (admin)
+- `/v1/villes` (admin)
+- `/v1/tests` (admin)
+- `/v1/langues` (admin)
+- `/v1/loisirs` (admin)
+- `/v1/articles` (authentifié)
+- `/v1/baccalaureats` (authentifié)
+- `/v1/fichiers` (authentifié)
+- `/v1/notes` (authentifié)
+- `/v1/options` (authentifié)
+- `/v1/parentmps` (authentifié)
+- `/v1/tuteurs` (authentifié)
+- `/v1/taches` (authentifié)
+- `/v1/parles` (authentifié)
+- `/v1/pratiques` (authentifié)
 
 ### Custom Endpoints
-- `GET /v1/options` (tout utilisateur connecté)
+`GET /v1/options` (authentifié)
   > Obtenir les options de candidature disponibles.
-- `POST/GET /v1/bacnotes` (tout utilisateur connecté)
-  > Ajouter ou consulter les notes de bac.
-- `POST/GET /v1/peremere` (tout utilisateur connecté)
-  > Ajouter ou consulter les informations parentales.
-- `POST/GET /v1/supinfo` (tout utilisateur connecté)
-  > Ajouter ou consulter les informations supplémentaires.
+`POST /v1/bacnotes` (authentifié)
+  > Ajouter des notes de bac.
+`GET /v1/bacnotes/{id}` (authentifié)
+  > Consulter les notes de bac.
+`POST /v1/peremere` (authentifié)
+  > Ajouter des informations parentales.
+`GET /v1/peremere/{id}` (authentifié)
+  > Consulter les informations parentales.
+`POST /v1/supinfo` (authentifié)
+  > Ajouter des informations supplémentaires.
+`GET /v1/supinfo/{id}` (authentifié)
+  > Consulter les informations supplémentaires.
 
 ---
 

@@ -1,3 +1,4 @@
+// Composant principal du formulaire d'inscription multi-étapes
 import React, { useState, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { useTranslation } from 'react-i18next';
@@ -18,11 +19,14 @@ interface InscriptionFormProps {
 }
 
 const InscriptionForm: React.FC<InscriptionFormProps> = ({ onComplete }) => {
+  // Hook de traduction
   const { t } = useTranslation();
+  // Hook Redux pour dispatcher des actions
   const dispatch = useDispatch<AppDispatch>();
+  // Sélection des données d'inscription depuis le store Redux
   const { currentStep, personalInfo, parentInfo, tuteurInfo, baccalaureatInfo, supplementaryInfo, etudiantId } = useSelector((state: RootState) => state.inscription);
 
-  // États locaux pour les données de chaque étape
+  // State local pour stocker les données de chaque étape du formulaire
   const [formData, setFormData] = useState({
     personalInfo: personalInfo || {} as Partial<Etudiant>,
     parentInfo: parentInfo || defaultParentInfo,
@@ -31,8 +35,11 @@ const InscriptionForm: React.FC<InscriptionFormProps> = ({ onComplete }) => {
     supplementaryInfo: supplementaryInfo || defaultSupplementaryInfo
   });
 
+  // State local pour les erreurs de validation
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
 
+  // Définition des étapes du formulaire
+  // Chaque étape a un id, un titre, un sous-titre et un type
   const steps = [
     {
       id: 1,
@@ -72,8 +79,8 @@ const InscriptionForm: React.FC<InscriptionFormProps> = ({ onComplete }) => {
     }
   ];
 
+  // Synchronise le state local avec les données Redux à chaque modification
   useEffect(() => {
-    // Charger les données sauvegardées depuis Redux
     setFormData({
       personalInfo: personalInfo || {},
       parentInfo: parentInfo || defaultParentInfo,
@@ -83,18 +90,21 @@ const InscriptionForm: React.FC<InscriptionFormProps> = ({ onComplete }) => {
     });
   }, [personalInfo, parentInfo, tuteurInfo, baccalaureatInfo, supplementaryInfo]);
 
+  // Passe à l'étape suivante
   const handleNext = () => {
     if (currentStep < steps.length) {
       dispatch(setCurrentStep(currentStep + 1));
     }
   };
 
+  // Revient à l'étape précédente
   const handlePrevious = () => {
     if (currentStep > 1) {
       dispatch(setCurrentStep(currentStep - 1));
     }
   };
 
+  // Permet la navigation vers une étape spécifique (si autorisé)
   const handleStepClick = (stepNumber: number) => {
     // Permettre la navigation uniquement vers les étapes précédentes ou l'étape suivante directe
     if (stepNumber <= currentStep + 1) {
@@ -102,6 +112,7 @@ const InscriptionForm: React.FC<InscriptionFormProps> = ({ onComplete }) => {
     }
   };
 
+  // Met à jour les données d'une étape dans le state local
   const handleDataChange = (stepType: string, data: any) => {
     setFormData(prev => ({
       ...prev,
@@ -109,23 +120,54 @@ const InscriptionForm: React.FC<InscriptionFormProps> = ({ onComplete }) => {
     }));
   };
 
+  // Vérifie si une étape est considérée comme complétée
   const isStepCompleted = (stepNumber: number): boolean => {
     switch (stepNumber) {
-      case 1:
-        return Boolean(etudiantId && personalInfo?.nom && personalInfo?.prenom);
-      case 2:
-        return Boolean(parentInfo?.pere_nom && parentInfo?.mere_nom);
-      case 3:
-        return Boolean(tuteurInfo?.tuteur_nom);
-      case 4:
-        return Boolean(baccalaureatInfo?.moyenne_bac);
-      case 5:
-        return Boolean(supplementaryInfo?.motivation);
+      case 1: {
+        // PersonalInfo: support nom, prenom, firstName, lastName, etc.
+        const nom = personalInfo?.nom || (personalInfo as any)?.lastName || (personalInfo as any)['lastName'] || (personalInfo as any)?.nom_etudiant || (personalInfo as any)['nom_etudiant'] || '';
+        const prenom = personalInfo?.prenom || (personalInfo as any)?.firstName || (personalInfo as any)['firstName'] || (personalInfo as any)?.prenom_etudiant || (personalInfo as any)['prenom_etudiant'] || '';
+        return Boolean(etudiantId && nom && prenom);
+      }
+      case 2: {
+        // ParentInfo: support pere_nom, nom_pere, mere_nom, nom_mere, etc.
+        const pereNom = (parentInfo as any)?.pere_nom || (parentInfo as any)?.nom_pere || (parentInfo as any)['nom_pere'] || (parentInfo as any)?.fatherName || (parentInfo as any)['fatherName'] || '';
+        const mereNom = (parentInfo as any)?.mere_nom || (parentInfo as any)?.nom_mere || (parentInfo as any)['nom_mere'] || (parentInfo as any)?.motherName || (parentInfo as any)['motherName'] || '';
+        return Boolean(pereNom && mereNom);
+      }
+      case 3: {
+        // TuteurInfo: support tuteur_nom, nom_tuteur, tuteurName, etc.
+        const tuteurNom = tuteurInfo?.tuteur_nom || (tuteurInfo as any)?.nom_tuteur || (tuteurInfo as any)['nom_tuteur'] || (tuteurInfo as any)?.tuteurName || (tuteurInfo as any)['tuteurName'] || '';
+        return Boolean(tuteurNom);
+      }
+      case 4: {
+        // BaccalaureatInfo: support moyenne_bac, moy_bac, moy_general_cc_1bac, bacAverage, etc.
+        const bacFields = [
+          'moyenne_bac', 'moy_bac', 'moy_general_cc_1bac', 'bacAverage', 'average', 'note_bac', 'moyenne', 'moyenne_generale'
+        ];
+        let found = false;
+        if (baccalaureatInfo) {
+          for (const key of bacFields) {
+            const value = (baccalaureatInfo as any)[key];
+            if (typeof value === 'number' && value > 0) {
+              found = true;
+              break;
+            }
+          }
+        }
+        return found;
+      }
+      case 5: {
+        // SupplementaryInfo: support motivation, motivation_text, etc.
+        const motivation = supplementaryInfo?.motivation || (supplementaryInfo as any)?.motivation_text || (supplementaryInfo as any)['motivation_text'] || (supplementaryInfo as any)?.motivationLetter || (supplementaryInfo as any)['motivationLetter'] || '';
+        return Boolean(motivation);
+      }
       default:
         return false;
     }
   };
 
+  // Retourne l'icône à afficher pour chaque étape (complétée, courante, à venir)
   const getStepIcon = (stepNumber: number) => {
     if (isStepCompleted(stepNumber)) {
       return <CheckCircle className="h-5 w-5 text-green-500" />;
@@ -138,6 +180,7 @@ const InscriptionForm: React.FC<InscriptionFormProps> = ({ onComplete }) => {
     }
   };
 
+  // Affiche le composant correspondant à l'étape courante
   const renderCurrentStep = () => {
     switch (currentStep) {
       case 1:
@@ -187,7 +230,6 @@ const InscriptionForm: React.FC<InscriptionFormProps> = ({ onComplete }) => {
             onDataChange={(data) => handleDataChange('supplementaryInfo', data)}
             onNext={handleNext}
             onPrevious={handlePrevious}
-            errors={errors}
           />
         );
       case 6:
@@ -205,6 +247,7 @@ const InscriptionForm: React.FC<InscriptionFormProps> = ({ onComplete }) => {
     }
   };
 
+  // Rendu principal du formulaire d'inscription
   return (
     <div className="max-w-4xl mx-auto">
       {/* Barre de progression */}
