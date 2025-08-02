@@ -1,102 +1,134 @@
-// @ts-nocheck
-import React, { useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useEffect, useState } from 'react';
+// import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import { Send, Eye, Check, X } from 'lucide-react';
-import DataTable from '../../../components/ui/DataTable.tsx';
+import DataTable, { DataTableColumn } from '../../../components/ui/DataTable';
 import StatusBadge from '../../../components/ui/StatusBadge.tsx';
 import { fetchCandidatures, updateStatut } from '../../../store/slices/candidatureSlice';
-import { fetchEtudiants } from '../../../store/slices/etudiantSlice';
+import { getEtudiants } from '../../../store/slices/etudiantSlice';
 import { fetchUniversites } from '../../../store/slices/universiteSlice';
 import { fetchOptions } from '../../../store/slices/optionSlice';
 
+type Candidature = {
+  id: string;
+  etudiantId: string;
+  universiteId: string;
+  optionId: string;
+  statut: string;
+  dateCreation: string;
+  commentaire?: string;
+};
+
 const CandidaturesList = () => {
-  const { t } = useTranslation();
-  const dispatch = useDispatch();
-  const { items: candidatures, loading } = useSelector(state => state.candidature);
-  const { items: etudiants } = useSelector(state => state.etudiant);
-  const { items: universites } = useSelector(state => state.universite);
-  const { items: options } = useSelector(state => state.option);
-  const [viewingItem, setViewingItem] = useState(null);
+  // const { t } = useTranslation();
+  const dispatch = useDispatch<any>();
+  const { items: candidatures } = useSelector((state: any) => state.candidature);
+  const { items: etudiants } = useSelector((state: any) => state.etudiant);
+  const { items: universites } = useSelector((state: any) => state.universite);
+  const { items: options } = useSelector((state: any) => state.option);
+  const [viewingItem, setViewingItem] = useState<Candidature | null>(null);
 
   useEffect(() => {
     dispatch(fetchCandidatures());
-    dispatch(fetchEtudiants());
+    dispatch(getEtudiants());
     dispatch(fetchUniversites());
-    dispatch(fetchOptions());
+    dispatch(fetchOptions({}));
   }, [dispatch]);
 
-  const columns = [
-    { key: 'etudiantId', label: 'Étudiant', sortable: true, render: (value) => {
-      const etudiant = etudiants.find(e => e.id === value);
-      return etudiant ? `${etudiant.prenom} ${etudiant.nom}` : 'N/A';
-    }},
-    { key: 'universiteId', label: 'Université', sortable: true, render: (value) => {
-      const universite = universites.find(u => u.id === value);
-      return universite ? universite.nom : 'N/A';
-    }},
-    { key: 'optionId', label: 'Option', sortable: true, render: (value) => {
-      const option = options.find(o => o.id === value);
-      return option ? option.nom : 'N/A';
-    }},
-    { key: 'statut', label: 'Statut', render: (value) => (
-      <StatusBadge status={value} type="candidature" />
-    )},
-    { key: 'dateCreation', label: 'Date de création', sortable: true, render: (value) => 
-      new Date(value).toLocaleDateString('fr-FR')
-    }
+  const columns: DataTableColumn<Candidature>[] = [
+    {
+      key: 'etudiantId',
+      label: 'Étudiant',
+      sortable: true,
+      render: (value) => {
+        const etudiant = etudiants.find((e: any) => e.id === value);
+        return etudiant ? `${etudiant.prenom} ${etudiant.nom}` : 'N/A';
+      },
+    },
+    {
+      key: 'universiteId',
+      label: 'Université',
+      sortable: true,
+      render: (value) => {
+        const universite = universites.find((u: any) => u.id === value);
+        return universite ? universite.nom : 'N/A';
+      },
+    },
+    {
+      key: 'optionId',
+      label: 'Option',
+      sortable: true,
+      render: (value) => {
+        const option = options.find((o: any) => o.id === value);
+        return option ? option.nom : 'N/A';
+      },
+    },
+    {
+      key: 'statut',
+      label: 'Statut',
+      render: (value) => <StatusBadge status={value} type="candidature" />,
+    },
+    {
+      key: 'dateCreation',
+      label: 'Date de création',
+      sortable: true,
+      render: (value) => value ? new Date(value as string).toLocaleDateString('fr-FR') : '',
+    },
+    {
+      key: 'actions' as keyof Candidature,
+      label: 'Actions',
+      render: (_: any, item: Candidature) => (
+        <div className="flex items-center space-x-2">
+          <button
+            onClick={() => handleView(item)}
+            className="p-1 text-blue-600 hover:text-blue-800 transition-colors"
+            title="Voir détails"
+          >
+            <Eye className="h-4 w-4" />
+          </button>
+          {item.statut === 'En attente' && (
+            <>
+              <button
+                onClick={() => handleApprove(item.id)}
+                className="p-1 text-green-600 hover:text-green-800 transition-colors"
+                title="Approuver"
+              >
+                <Check className="h-4 w-4" />
+              </button>
+              <button
+                onClick={() => handleReject(item.id)}
+                className="p-1 text-red-600 hover:text-red-800 transition-colors"
+                title="Rejeter"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </>
+          )}
+        </div>
+      ),
+    },
   ];
 
-  const handleView = (item) => {
+  const handleView = (item: Candidature) => {
     setViewingItem(item);
   };
 
-  const handleApprove = async (id) => {
-    if (window.confirm('Approuver cette candidature ?')) {
-      dispatch(updateStatut({ id, statut: 'Acceptée' }));
-    }
-  };
+   const handleApprove = async (id: string) => {
+     if (window.confirm('Approuver cette candidature ?')) {
+       await dispatch(updateStatut({ id, statut: 'Acceptée' }) as any);
+     }
+   };
 
-  const handleReject = async (id) => {
-    if (window.confirm('Rejeter cette candidature ?')) {
-      dispatch(updateStatut({ id, statut: 'Refusée' }));
-    }
-  };
-
-  const customActions = (item) => (
-    <div className="flex items-center space-x-2">
-      <button
-        onClick={() => handleView(item)}
-        className="p-1 text-blue-600 hover:text-blue-800 transition-colors"
-        title="Voir détails"
-      >
-        <Eye className="h-4 w-4" />
-      </button>
-      {item.statut === 'En attente' && (
-        <>
-          <button
-            onClick={() => handleApprove(item.id)}
-            className="p-1 text-green-600 hover:text-green-800 transition-colors"
-            title="Approuver"
-          >
-            <Check className="h-4 w-4" />
-          </button>
-          <button
-            onClick={() => handleReject(item.id)}
-            className="p-1 text-red-600 hover:text-red-800 transition-colors"
-            title="Rejeter"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </>
-      )}
-    </div>
-  );
+   const handleReject = async (id: string) => {
+     if (window.confirm('Rejeter cette candidature ?')) {
+       await dispatch(updateStatut({ id, statut: 'Refusée' }) as any);
+     }
+   };
 
   if (viewingItem) {
-    const etudiant = etudiants.find(e => e.id === viewingItem.etudiantId);
-    const universite = universites.find(u => u.id === viewingItem.universiteId);
-    const option = options.find(o => o.id === viewingItem.optionId);
+    const etudiant = etudiants.find((e: any) => e.id === viewingItem.etudiantId);
+    const universite = universites.find((u: any) => u.id === viewingItem.universiteId);
+    const option = options.find((o: any) => o.id === viewingItem.optionId);
 
     return (
       <div>
@@ -199,9 +231,9 @@ const CandidaturesList = () => {
   }
 
   const statsData = [
-    { label: 'En attente', count: candidatures.filter(c => c.statut === 'En attente').length, color: 'bg-yellow-100 text-yellow-800' },
-    { label: 'Acceptées', count: candidatures.filter(c => c.statut === 'Acceptée').length, color: 'bg-green-100 text-green-800' },
-    { label: 'Refusées', count: candidatures.filter(c => c.statut === 'Refusée').length, color: 'bg-red-100 text-red-800' },
+    { label: 'En attente', count: candidatures.filter((c: any) => c.statut === 'En attente').length, color: 'bg-yellow-100 text-yellow-800' },
+    { label: 'Acceptées', count: candidatures.filter((c: any) => c.statut === 'Acceptée').length, color: 'bg-green-100 text-green-800' },
+    { label: 'Refusées', count: candidatures.filter((c: any) => c.statut === 'Refusée').length, color: 'bg-red-100 text-red-800' },
     { label: 'Total', count: candidatures.length, color: 'bg-blue-100 text-blue-800' }
   ];
 
@@ -236,12 +268,11 @@ const CandidaturesList = () => {
         ))}
       </div>
 
-      <DataTable
+      <DataTable<Candidature>
         data={candidatures}
         columns={columns}
         searchable={true}
         filterable={true}
-        customActions={customActions}
       />
     </div>
   );

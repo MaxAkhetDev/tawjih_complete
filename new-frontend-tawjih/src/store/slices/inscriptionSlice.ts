@@ -141,7 +141,7 @@ interface InscriptionState {
   
   // État de l'inscription
   currentStep: number;
-  completedSteps: Set<number>;
+  completedSteps: number[];
   etudiantId: string | null;
   isCompleted: boolean;
   
@@ -173,7 +173,7 @@ const initialState: InscriptionState = {
   supplementaryInfo: {},
   
   currentStep: 1,
-  completedSteps: new Set(),
+  completedSteps: [],
   etudiantId: null,
   isCompleted: false,
   
@@ -223,7 +223,9 @@ const inscriptionSlice = createSlice({
     },
     
     markStepCompleted: (state, action) => {
-      state.completedSteps.add(action.payload);
+      if (!state.completedSteps.includes(action.payload)) {
+        state.completedSteps.push(action.payload);
+      }
     },
     
     resetInscription: (state) => {
@@ -232,6 +234,11 @@ const inscriptionSlice = createSlice({
     
     clearError: (state) => {
       state.error = null;
+    },
+    
+    // Action creator for setting etudiantId
+    setEtudiantId: (state, action) => {
+      state.etudiantId = action.payload;
     },
   },
   extraReducers: (builder) => {
@@ -246,7 +253,7 @@ const inscriptionSlice = createSlice({
         const payload = action.payload as any;
         state.etudiantId = payload.id || payload.etudiant?.id;
         state.personalInfo = payload.etudiant || payload;
-        state.completedSteps.add(0);
+        if (!state.completedSteps.includes(0)) state.completedSteps.push(0);
         state.inscriptionStatus.hasPersonalInfo = true;
       })
       .addCase(createPersonalInfo.rejected, (state, action) => {
@@ -262,7 +269,7 @@ const inscriptionSlice = createSlice({
       .addCase(createParentInfo.fulfilled, (state, action) => {
         state.stepLoading[1] = false;
         state.parentInfo = action.payload as any;
-        state.completedSteps.add(1);
+        if (!state.completedSteps.includes(1)) state.completedSteps.push(1);
         state.inscriptionStatus.hasParentInfo = true;
       })
       .addCase(createParentInfo.rejected, (state, action) => {
@@ -278,7 +285,7 @@ const inscriptionSlice = createSlice({
       .addCase(createTuteurInfo.fulfilled, (state, action) => {
         state.stepLoading[2] = false;
         state.tuteurInfo = action.payload as any;
-        state.completedSteps.add(2);
+        if (!state.completedSteps.includes(2)) state.completedSteps.push(2);
         state.inscriptionStatus.hasTuteurInfo = true;
       })
       .addCase(createTuteurInfo.rejected, (state, action) => {
@@ -294,7 +301,7 @@ const inscriptionSlice = createSlice({
       .addCase(createBaccalaureatInfo.fulfilled, (state, action) => {
         state.stepLoading[3] = false;
         state.baccalaureatInfo = action.payload as any;
-        state.completedSteps.add(3);
+        if (!state.completedSteps.includes(3)) state.completedSteps.push(3);
         state.inscriptionStatus.hasBaccalaureatInfo = true;
       })
       .addCase(createBaccalaureatInfo.rejected, (state, action) => {
@@ -310,7 +317,7 @@ const inscriptionSlice = createSlice({
       .addCase(createSupplementaryInfo.fulfilled, (state, action) => {
         state.stepLoading[4] = false;
         state.supplementaryInfo = action.payload as any;
-        state.completedSteps.add(4);
+        if (!state.completedSteps.includes(4)) state.completedSteps.push(4);
         state.inscriptionStatus.hasSupplementaryInfo = true;
         state.inscriptionStatus.isComplete = true;
       })
@@ -323,12 +330,12 @@ const inscriptionSlice = createSlice({
       .addCase(fetchInscriptionStatus.fulfilled, (state, action) => {
         state.inscriptionStatus = action.payload;
         // Mettre à jour les étapes complétées
-        state.completedSteps.clear();
-        if (action.payload.hasPersonalInfo) state.completedSteps.add(0);
-        if (action.payload.hasParentInfo) state.completedSteps.add(1);
-        if (action.payload.hasTuteurInfo) state.completedSteps.add(2);
-        if (action.payload.hasBaccalaureatInfo) state.completedSteps.add(3);
-        if (action.payload.hasSupplementaryInfo) state.completedSteps.add(4);
+        state.completedSteps = [];
+        if (action.payload.hasPersonalInfo && !state.completedSteps.includes(0)) state.completedSteps.push(0);
+        if (action.payload.hasParentInfo && !state.completedSteps.includes(1)) state.completedSteps.push(1);
+        if (action.payload.hasTuteurInfo && !state.completedSteps.includes(2)) state.completedSteps.push(2);
+        if (action.payload.hasBaccalaureatInfo && !state.completedSteps.includes(3)) state.completedSteps.push(3);
+        if (action.payload.hasSupplementaryInfo && !state.completedSteps.includes(4)) state.completedSteps.push(4);
       })
       
       // Fetch Etudiant Data
@@ -393,6 +400,7 @@ export const {
   markStepCompleted,
   resetInscription,
   clearError,
+  setEtudiantId,
 } = inscriptionSlice.actions;
 
 export default inscriptionSlice.reducer;

@@ -4,13 +4,17 @@ import { baccalaureatApi } from '../../services/baccalaureatApi';
 // Define the Baccalaureat type
 export interface Baccalaureat {
   id: string;
-  etudiantId: string;
-  serie: string;
-  mention: string;
-  moyenne: number;
-  annee: number;
-  etablissement: string;
-  ville: string;
+  etudiant_id: string;
+  etab_nom_1bac: string;
+  etab_adresse: string;
+  etab_nom_2bac: string;
+  etab_type: string;
+  option: string;
+  bac_type: string;
+  annee_1bac: number;
+  annee_2bac: number;
+  filiere_1bac: string;
+  filiere_2bac: string;
 }
 
 export const fetchBaccalaureats = createAsyncThunk<Baccalaureat[], void, { rejectValue: string }>(

@@ -26,7 +26,7 @@ export const inscriptionApi = {
 
   // Étape 3: Informations du tuteur
   createTuteurInfo: async (data: FormData) => {
-    const response = await api.post('/api/v1/tuteurs', data, {
+    const response = await api.post('/api/v1/tuteurs/', data, {
       headers: {
         'Content-Type': 'multipart/form-data',
         'Accept': 'application/json',
@@ -37,7 +37,7 @@ export const inscriptionApi = {
 
   // Étape 4: Informations du baccalauréat
   createBaccalaureatInfo: async (data: FormData) => {
-    const response = await api.post('/api/v1/bacnotes', data, {
+    const response = await api.post('/api/v1/bacnotes/', data, {
       headers: {
         'Content-Type': 'multipart/form-data',
         'Accept': 'application/json',
@@ -48,7 +48,7 @@ export const inscriptionApi = {
 
   // Étape 5: Informations supplémentaires
   createSupplementaryInfo: async (data: FormData) => {
-    const response = await api.post('/api/v1/supinfo', data, {
+    const response = await api.post('/api/v1/supinfo/', data, {
       headers: {
         'Content-Type': 'multipart/form-data',
         'Accept': 'application/json',
@@ -76,13 +76,13 @@ export const inscriptionApi = {
 
   // Récupérer les loisirs disponibles
   getLoisirs: async () => {
-    const response = await api.get('/api/v1/loisirs');
+    const response = await api.get('/api/v1/loisirs/');
     return response.data as any;
   },
 
   // Récupérer les langues disponibles
   getLangues: async () => {
-    const response = await api.get('/api/v1/langues');
+    const response = await api.get('/api/v1/langues/');
     return response.data as any;
   },
 
@@ -124,12 +124,12 @@ export const inscriptionApi = {
 // Service API spécialisé pour les étudiants (compatible avec l'ancien système)
 export const etudiantApiNew = {
   fetchAll: async () => {
-    const response = await api.get('/api/v1/etudiants');
+    const response = await api.get('/api/v1/etudiants/');
     return response.data as any;
   },
   
   create: async (data: any) => {
-    const response = await api.post('/api/v1/etudiants', data);
+    const response = await api.post('/api/v1/etudiants/', data);
     return response.data as any;
   },
   
@@ -139,7 +139,7 @@ export const etudiantApiNew = {
   },
   
   delete: async (id: string) => {
-    await api.delete(`/api/v1/etudiants/${id}`);
+    await api.delete(`/api/v1/etudiants/${id}/`);
     return id;
   },
   
@@ -149,7 +149,29 @@ export const etudiantApiNew = {
   },
 
   fetchByUserId: async (userId: string) => {
-    const response = await api.get(`/api/v1/user/etudiants/${userId}`);
+    const response = await api.get(`/api/v1/user/etudiants/${userId}/`);
     return response.data as any;
   }
-};
+}
+
+// API service for saving inscription
+export async function saveInscription(data: any) {
+  try {
+    // You may need to adjust the URL to match your backend route
+    const response = await fetch('/api/v1/inscription/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(data),
+    });
+    if (!response.ok) {
+      const errorData = await response.json();
+      return { success: false, errorMessage: errorData.message || 'Erreur serveur.' };
+    }
+    const responseData = await response.json();
+    return { success: true, data: responseData };
+  } catch (error: any) {
+    return { success: false, errorMessage: error?.message || 'Erreur réseau.' };
+  }
+}

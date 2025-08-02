@@ -1,3 +1,28 @@
+// Récupère le tuteur par l'id de l'étudiant (nouvelle route Laravel)
+export const getTuteurByEtudiantId = createAsyncThunk('tuteur/getByEtudiantId', async (etudiantId: string, { rejectWithValue }) => {
+  try {
+    const res = await tuteurApi.getByEtudiantId(etudiantId);
+    if (!res.status) {
+      return rejectWithValue(res.message || 'Aucun tuteur trouvé pour cet étudiant.');
+    }
+    return res.tuteur;
+  } catch (error: any) {
+    return rejectWithValue(error.response?.data?.message || 'Erreur lors du chargement du tuteur');
+  }
+});
+
+// Met à jour le tuteur par l'id de l'étudiant (nouvelle route Laravel)
+export const updateTuteurByEtudiantId = createAsyncThunk('tuteur/updateByEtudiantId', async ({ etudiantId, data }: { etudiantId: string, data: Partial<Tuteur> }, { rejectWithValue }) => {
+  try {
+    const res = await tuteurApi.updateByEtudiantId(etudiantId, data);
+    if (!res.status) {
+      return rejectWithValue(res.message || 'Erreur lors de la modification du tuteur');
+    }
+    return res.tuteur;
+  } catch (error: any) {
+    return rejectWithValue(error.response?.data?.message || 'Erreur lors de la modification du tuteur');
+  }
+});
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { tuteurApi, Tuteur } from '../../services/tuteurApi';
 
@@ -80,6 +105,39 @@ const tuteurSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
+      // Get tuteur by etudiantId
+      .addCase(getTuteurByEtudiantId.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(getTuteurByEtudiantId.fulfilled, (state, action) => {
+        state.currentTuteur = action.payload as Tuteur;
+        state.loading = false;
+      })
+      .addCase(getTuteurByEtudiantId.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      })
+      // Update tuteur by etudiantId
+      .addCase(updateTuteurByEtudiantId.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(updateTuteurByEtudiantId.fulfilled, (state, action) => {
+        const updatedTuteur = action.payload as Tuteur;
+        const index = state.items.findIndex(item => item.id === updatedTuteur.id);
+        if (index !== -1) {
+          state.items[index] = updatedTuteur;
+        }
+        if (state.currentTuteur?.id === updatedTuteur.id) {
+          state.currentTuteur = updatedTuteur;
+        }
+        state.loading = false;
+      })
+      .addCase(updateTuteurByEtudiantId.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      })
       // Fetch all tuteurs
       .addCase(fetchTuteurs.pending, (state) => {
         state.loading = true;

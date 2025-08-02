@@ -2,11 +2,15 @@ import api from './api';
 
 export interface Ville {
   id: string;
-  nom: string;
-  region?: string;
-  code_postal?: string;
+  nom_fr: string;
+  nom_ar: string;
+  region_fr: string;
+  region_ar: string;
+  pays_fr: string;
+  pays_ar: string;
   created_at?: string;
   updated_at?: string;
+  deleted_at?: string;
 }
 
 export const villeApi = {

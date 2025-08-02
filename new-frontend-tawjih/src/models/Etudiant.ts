@@ -1,5 +1,5 @@
 export interface Etudiant {
-  id?: string;
+  id: string;
   nom: string;
   prenom: string;
   nom_ar: string;
@@ -55,8 +55,10 @@ export interface ParentInfo {
   cin_pere: string;
   date_naiss_pere: string;
   lieu_travail_pere: string;
-  pere_statut_travail: string;
+  lieu_ar_pere?: string;
+  pere_statut_travail?: string;
   profession_pere?: string;
+  profession_ar_pere?: string;
   pere_salaire?: number;
   tel_pere: string;
   email_pere?: string;
@@ -70,17 +72,14 @@ export interface ParentInfo {
   cin_mere: string;
   date_naiss_mere: string;
   lieu_travail_mere: string;
-  mere_statut_travail: string;
+  lieu_ar_mere?: string;
+  mere_statut_travail?: string;
   profession_mere?: string;
+  profession_ar_mere?: string;
   mere_salaire?: number;
   tel_mere: string;
   email_mere?: string;
   
-  // Informations famille
-  nombre_freres: number;
-  nombre_soeurs: number;
-  nombre_freres_etudient: number;
-  nombre_soeurs_etudient: number;
   
   created_at?: string;
   updated_at?: string;

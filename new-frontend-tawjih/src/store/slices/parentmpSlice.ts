@@ -2,14 +2,17 @@ import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { parentmpApi, Parentmp } from '../../services/parentmpApi';
 
 interface ParentmpState {
-  items: Parentmp[];
+  items: {
+    pere: Parentmp | null;
+    mere: Parentmp | null;
+  };
   loading: boolean;
   error: string | null;
   currentParentmp: Parentmp | null;
 }
 
 const initialState: ParentmpState = {
-  items: [],
+  items: { pere: null, mere: null },
   loading: false,
   error: null,
   currentParentmp: null
@@ -31,9 +34,9 @@ export const createParent = createAsyncThunk('parentmp/create', async (data: Par
   }
 });
 
-export const updateParent = createAsyncThunk('parentmp/update', async ({ id, data }: { id: string, data: Partial<Parentmp> }, { rejectWithValue }) => {
+export const updateParent = createAsyncThunk('parentmp/update', async ({data }: { data: Partial<Parentmp> }, { rejectWithValue }) => {
   try {
-    return await parentmpApi.update(id, data);
+    return await parentmpApi.update(data);
   } catch (error: any) {
     return rejectWithValue(error.response?.data?.message || 'Erreur lors de la modification');
   }
@@ -76,6 +79,15 @@ const parentmpSlice = createSlice({
     },
     clearError: (state) => {
       state.error = null;
+    },
+    viderListe: (state) => {
+      state.items = { pere: null, mere: null };
+    },
+    setPere: (state, action) => {
+      state.items.pere = action.payload;
+    },
+    setMere: (state, action) => {
+      state.items.mere = action.payload;
     }
   },
   extraReducers: (builder) => {
@@ -86,7 +98,7 @@ const parentmpSlice = createSlice({
         state.error = null;
       })
       .addCase(fetchParents.fulfilled, (state, action) => {
-        state.items = action.payload as Parentmp[];
+        // Optionnel: à adapter si besoin pour fetchAll
         state.loading = false;
       })
       .addCase(fetchParents.rejected, (state, action) => {
@@ -99,7 +111,7 @@ const parentmpSlice = createSlice({
         state.error = null;
       })
       .addCase(createParent.fulfilled, (state, action) => {
-        state.items.push(action.payload as Parentmp);
+        // Optionnel: à adapter si besoin
         state.loading = false;
       })
       .addCase(createParent.rejected, (state, action) => {
@@ -112,14 +124,7 @@ const parentmpSlice = createSlice({
         state.error = null;
       })
       .addCase(updateParent.fulfilled, (state, action) => {
-        const updatedParentmp = action.payload as Parentmp;
-        const index = state.items.findIndex(item => item.id === updatedParentmp.id);
-        if (index !== -1) {
-          state.items[index] = updatedParentmp;
-        }
-        if (state.currentParentmp?.id === updatedParentmp.id) {
-          state.currentParentmp = updatedParentmp;
-        }
+        // Optionnel: à adapter si besoin
         state.loading = false;
       })
       .addCase(updateParent.rejected, (state, action) => {
@@ -132,11 +137,7 @@ const parentmpSlice = createSlice({
         state.error = null;
       })
       .addCase(deleteParent.fulfilled, (state, action) => {
-        const deletedId = action.payload as string;
-        state.items = state.items.filter(item => item.id !== deletedId);
-        if (state.currentParentmp?.id === deletedId) {
-          state.currentParentmp = null;
-        }
+        // Optionnel: à adapter si besoin
         state.loading = false;
       })
       .addCase(deleteParent.rejected, (state, action) => {
@@ -152,7 +153,15 @@ const parentmpSlice = createSlice({
       })
       // Fetch parentmps by student
       .addCase(fetchParentsByEtudiant.fulfilled, (state, action) => {
-        state.items = action.payload as Parentmp[];
+        // On suppose que le backend renvoie { pere: {...}, mere: {...} }
+        if (action.payload && (action.payload.pere || action.payload.mere)) {
+          state.items = {
+            pere: action.payload.pere || null,
+            mere: action.payload.mere || null
+          };
+        } else {
+          state.items = { pere: null, mere: null };
+        }
       })
       .addCase(fetchParentsByEtudiant.rejected, (state, action) => {
         state.error = action.payload as string;

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { RootState, AppDispatch } from '../store';
+import { RootState, AppDispatch } from '../store/store';
 import { setCurrentStep, setPersonalInfo, setParentInfo, setTuteurInfo, setBaccalaureatInfo, setSupplementaryInfo } from '../store/slices/inscriptionSlice';
 import PersonalInfoStep from '../components/inscription/PersonalInfoStep';
 import ParentInfoStep from '../components/inscription/ParentInfoStep';
@@ -11,13 +11,26 @@ import SupplementaryInfoStep from '../components/inscription/SupplementaryInfoSt
 import ConfirmationStep from '../components/inscription/ConfirmationStep';
 import { Etudiant } from '../models/Etudiant';
 import { CheckCircle, Circle, AlertCircle, ArrowLeft } from 'lucide-react';
+import { getEtudiantByUser } from '../store/slices/etudiantSlice';
+import { fetchParentsByEtudiant } from '../store/slices/parentmpSlice';
 
 const Inscription: React.FC = () => {
   const dispatch = useDispatch<AppDispatch>();
   const navigate = useNavigate();
   const location = useLocation();
+  const { user } = useSelector((state: RootState) => state.auth);
   
   const { currentStep, etudiantId, personalInfo, parentInfo, tuteurInfo, baccalaureatInfo, supplementaryInfo } = useSelector((state: RootState) => state.inscription);
+
+  // Initialiser les données du formulaire
+  const { etudiantInfo } = useSelector((state: RootState) => state.etudiant);
+  const parents = useSelector((state: RootState) => state.parentmp.items);
+  // Récupérer les parents à chaque changement d'etudiantId
+  useEffect(() => {
+    if (etudiantInfo.id) {
+      dispatch(fetchParentsByEtudiant(etudiantInfo.id));
+    }
+  }, [etudiantInfo.id, dispatch]);
 
   const [formData, setFormData] = useState<Partial<Etudiant>>(personalInfo || {});
   
@@ -31,6 +44,17 @@ const Inscription: React.FC = () => {
       sessionStorage.setItem('inscription_from', 'abonnement');
     }
   }, [location.state]);
+
+  useEffect(() => {
+  if (user?.id) {
+    dispatch(getEtudiantByUser(user.id));
+  }
+}, [user, dispatch]);
+
+  useEffect(() => {
+    // Initialiser l'étape actuelle si elle n'est pas définie
+    console.log("test", parents);
+  }, [parents]);
 
   const steps = [
     {
@@ -71,6 +95,8 @@ const Inscription: React.FC = () => {
     }
   ];
 
+
+
   const handleDataChange = (data: Partial<Etudiant>) => {
     setFormData(prevData => ({ ...prevData, ...data }));
     // Sauvegarder aussi dans Redux pour persistance
@@ -93,38 +119,36 @@ const Inscription: React.FC = () => {
     dispatch(setSupplementaryInfo(data));
   };
 
+
+
   // Fonctions pour obtenir les données par défaut
   const getDefaultParentData = () => ({
-    pere_vivant: parentInfo?.pere_vivant ?? false,
-    mere_vivant: parentInfo?.mere_vivant ?? false,
-    pere_nom: parentInfo?.pere_nom ?? '',
-    mere_nom: parentInfo?.mere_nom ?? '',
-    pere_prenom: parentInfo?.pere_prenom ?? '',
-    mere_prenom: parentInfo?.mere_prenom ?? '',
-    pere_nom_ar: parentInfo?.pere_nom_ar ?? '',
-    mere_nom_ar: parentInfo?.mere_nom_ar ?? '',
-    pere_prenom_ar: parentInfo?.pere_prenom_ar ?? '',
-    mere_prenom_ar: parentInfo?.mere_prenom_ar ?? '',
-    pere_cin: parentInfo?.pere_cin ?? '',
-    mere_cin: parentInfo?.mere_cin ?? '',
-    pere_date_naissance: parentInfo?.pere_date_naissance ?? '',
-    mere_date_naissance: parentInfo?.mere_date_naissance ?? '',
-    pere_lieu_naissance: parentInfo?.pere_lieu_naissance ?? '',
-    mere_lieu_naissance: parentInfo?.mere_lieu_naissance ?? '',
-    pere_statut_travail: parentInfo?.pere_statut_travail ?? '',
-    mere_statut_travail: parentInfo?.mere_statut_travail ?? '',
-    pere_profession: parentInfo?.pere_profession ?? '',
-    mere_profession: parentInfo?.mere_profession ?? '',
-    pere_salaire: parentInfo?.pere_salaire ?? 0,
-    mere_salaire: parentInfo?.mere_salaire ?? 0,
-    pere_tel: parentInfo?.pere_tel ?? '',
-    mere_tel: parentInfo?.mere_tel ?? '',
-    pere_email: parentInfo?.pere_email ?? '',
-    mere_email: parentInfo?.mere_email ?? '',
-    nombre_freres: parentInfo?.nombre_freres ?? 0,
-    nombre_soeurs: parentInfo?.nombre_soeurs ?? 0,
-    nombre_freres_etudient: parentInfo?.nombre_freres_etudient ?? 0,
-    nombre_soeurs_etudient: parentInfo?.nombre_soeurs_etudient ?? 0
+    pere_vivant: parentInfo?.pere_vivant ?? true,
+    mere_vivant: parentInfo?.mere_vivant ?? true,
+    nom_pere: parentInfo?.nom_pere ?? '',
+    nom_ar_pere: parentInfo?.nom_ar_pere ?? '',
+    prenom_pere: parentInfo?.prenom_pere ?? '',
+    prenom_ar_pere: parentInfo?.prenom_ar_pere ?? '',
+    cin_pere: parentInfo?.cin_pere ?? '',
+    date_naiss_pere: parentInfo?.date_naiss_pere ?? '',
+    profession_pere: parentInfo?.profession_pere ?? '',
+    profession_ar_pere: parentInfo?.profession_ar_pere ?? '',
+    lieu_travail_pere: parentInfo?.lieu_travail_pere ?? '',
+    lieu_ar_pere: parentInfo?.lieu_ar_pere ?? '',
+    tel_pere: parentInfo?.tel_pere ?? '',
+    email_pere: parentInfo?.email_pere ?? '',
+    nom_mere: parentInfo?.nom_mere ?? '',
+    nom_ar_mere: parentInfo?.nom_ar_mere ?? '',
+    prenom_mere: parentInfo?.prenom_mere ?? '',
+    prenom_ar_mere: parentInfo?.prenom_ar_mere ?? '',
+    cin_mere: parentInfo?.cin_mere ?? '',
+    date_naiss_mere: parentInfo?.date_naiss_mere ?? '',
+    profession_mere: parentInfo?.profession_mere ?? '',
+    profession_ar_mere: parentInfo?.profession_ar_mere ?? '',
+    lieu_travail_mere: parentInfo?.lieu_travail_mere ?? '',
+    lieu_ar_mere: parentInfo?.lieu_ar_mere ?? '',
+    tel_mere: parentInfo?.tel_mere ?? '',
+    email_mere: parentInfo?.email_mere ?? '',
   });
 
   const getDefaultTuteurData = () => ({
@@ -144,23 +168,26 @@ const Inscription: React.FC = () => {
   });
 
   const getDefaultBaccalaureatData = () => ({
-    serie_bac: baccalaureatInfo?.serie_bac ?? '',
-    annee_bac: baccalaureatInfo?.annee_bac ?? new Date().getFullYear(),
-    mention_bac: baccalaureatInfo?.mention_bac ?? '',
-    moyenne_bac: baccalaureatInfo?.moyenne_bac ?? 0,
-    etablissement_bac: baccalaureatInfo?.etablissement_bac ?? '',
-    ville_bac: baccalaureatInfo?.ville_bac ?? '',
-    province_bac: baccalaureatInfo?.province_bac ?? '',
-    numero_inscription_bac: baccalaureatInfo?.numero_inscription_bac ?? '',
-    note_maths: baccalaureatInfo?.note_maths ?? 0,
-    note_physique: baccalaureatInfo?.note_physique ?? 0,
-    note_svt: baccalaureatInfo?.note_svt ?? 0,
-    note_francais: baccalaureatInfo?.note_francais ?? 0,
-    note_arabe: baccalaureatInfo?.note_arabe ?? 0,
-    note_anglais: baccalaureatInfo?.note_anglais ?? 0,
-    note_philosophie: baccalaureatInfo?.note_philosophie ?? 0,
-    note_histoire_geo: baccalaureatInfo?.note_histoire_geo ?? 0,
-    note_education_islamique: baccalaureatInfo?.note_education_islamique ?? 0
+    annee_1bac: baccalaureatInfo?.annee_1bac ?? null,
+    annee_2bac: baccalaureatInfo?.annee_2bac ?? null,
+    filiere_1bac: baccalaureatInfo?.filiere_1bac ?? '',
+    filiere_2bac: baccalaureatInfo?.filiere_2bac ?? '',
+    etab_nom_1bac: baccalaureatInfo?.etab_nom_1bac ?? '',
+    etab_nom_2bac: baccalaureatInfo?.etab_nom_2bac ?? '',
+    etab_adresse: baccalaureatInfo?.etab_adresse ?? '',
+    etab_type: baccalaureatInfo?.etab_type ?? 'public',
+    option: baccalaureatInfo?.option ?? 'français',
+    bac_type: baccalaureatInfo?.bac_type ?? 'normal',
+    moy_regional: baccalaureatInfo?.moy_regional ?? null,
+    moy_general_cc_1bac: baccalaureatInfo?.moy_general_cc_1bac ?? null,
+    moy_cc_s1_2bac: baccalaureatInfo?.moy_cc_s1_2bac ?? null,
+    note_ar_regional: baccalaureatInfo?.note_ar_regional ?? null,
+    note_fr_regional: baccalaureatInfo?.note_fr_regional ?? null,
+    note_cc_math: baccalaureatInfo?.note_cc_math ?? null,
+    note_cc_pc: baccalaureatInfo?.note_cc_pc ?? null,
+    note_cc_fr: baccalaureatInfo?.note_cc_fr ?? null,
+    note_cc_ang: baccalaureatInfo?.note_cc_ang ?? null,
+    note_cc_sp: baccalaureatInfo?.note_cc_sp ?? null
   });
 
   const getDefaultSupplementaryData = () => ({
@@ -213,11 +240,11 @@ const Inscription: React.FC = () => {
       case 1:
         return Boolean(etudiantId && personalInfo?.nom && personalInfo?.prenom);
       case 2:
-        return Boolean(parentInfo?.pere_nom && parentInfo?.mere_nom);
+        return Boolean(parentInfo?.nom_pere && parentInfo?.nom_mere);
       case 3:
         return Boolean(tuteurInfo?.tuteur_nom && tuteurInfo?.tuteur_prenom);
       case 4:
-        return Boolean(baccalaureatInfo?.etablissement_bac && baccalaureatInfo?.annee_bac);
+        return Boolean(baccalaureatInfo?.etab_nom_1bac && baccalaureatInfo?.annee_1bac);
       case 5:
         return Boolean(supplementaryInfo?.motivation);
       default:
@@ -252,13 +279,46 @@ const Inscription: React.FC = () => {
           />
         );
       case 2:
+        // Mapping des parents du backend (Parentmp) vers le formulaire ParentsInfoProps
+        let defaultParentValues = undefined;
+        if (parents && (parents?.pere || parents?.mere)) {
+          const pere = parents.pere;
+          const mere = parents.mere;
+          defaultParentValues = {
+            pere_vivant: pere ? String(pere.parent_vivant) === 'true' : true,
+            nom_pere: pere?.nom || '',
+            nom_ar_pere: pere?.nom_ar || '',
+            prenom_pere: pere?.prenom || '',
+            prenom_ar_pere: pere?.prenom_ar || '',
+            cin_pere: pere?.cin || '',
+            profession_pere: pere?.profession_fr || '',
+            profession_ar_pere: pere?.profession_ar || '',
+            tel_pere: pere?.tel || '',
+            email_pere: pere?.email || '',
+            lieu_travail_pere: pere?.lieu_travail_fr || '',
+            lieu_ar_pere: pere?.lieu_travail_ar || '',
+            date_naiss_pere: pere?.date_naiss || '',
+            mere_vivant: mere ? String(mere.parent_vivant) === 'true' : true,
+            nom_mere: mere?.nom || '',
+            nom_ar_mere: mere?.nom_ar || '',
+            prenom_mere: mere?.prenom || '',
+            prenom_ar_mere: mere?.prenom_ar || '',
+            cin_mere: mere?.cin || '',
+            profession_mere: mere?.profession_fr || '',
+            profession_ar_mere: mere?.profession_ar || '',
+            tel_mere: mere?.tel || '',
+            email_mere: mere?.email || '',
+            lieu_travail_mere: mere?.lieu_travail_fr || '',
+            lieu_ar_mere: mere?.lieu_travail_ar || '',
+            date_naiss_mere: mere?.date_naiss || '',
+          };
+        }
         return (
           <ParentInfoStep
-            data={getDefaultParentData()}
-            onDataChange={handleParentDataChange}
-            onNext={handleNext}
-            onPrevious={handlePrevious}
-            errors={{}}
+            next={handleNext}
+            prev={handlePrevious}
+            idEtud={etudiantInfo.id || ''}
+            loading={false}
           />
         );
       case 3:
@@ -288,7 +348,6 @@ const Inscription: React.FC = () => {
             onDataChange={handleSupplementaryDataChange}
             onNext={handleNext}
             onPrevious={handlePrevious}
-            errors={{}}
           />
         );
       case 6:

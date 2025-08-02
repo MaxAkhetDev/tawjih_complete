@@ -25,5 +25,10 @@ export const etudiantApi = {
   fetchById: async (id: string) => {
     const response = await api.get(`/api/v1/etudiants/${id}`);
     return response.data;
+  },
+
+  fetchByUserId: async (id: string) => {
+    const response = await api.get(`/api/v1/user/etudiants/${id}`);
+    return response.data;
   }
 };

@@ -12,7 +12,7 @@ class NoteController extends Controller
      */
     public function index()
     {
-        return Note::all();
+        return response()->json(Note::all());
     }
 
 
@@ -34,9 +34,8 @@ class NoteController extends Controller
             'note_cc_sp'=>'required',
             'baccalaureat_id' => 'required'
         ]);
-
-        Note::create($nt);
-        return $nt;
+        $created = Note::create($nt);
+        return response()->json($created);
     }
 
     /**
@@ -44,7 +43,7 @@ class NoteController extends Controller
      */
     public function show(Note $note)
     {
-        return $note;
+        return response()->json($note);
     }
 
     /**
@@ -66,9 +65,8 @@ class NoteController extends Controller
             'note_cc_sp'=>'required',
             'baccalaureat_id' => 'required'
         ]);
-
         $note->update($nt);
-        return $nt;
+        return response()->json($note);
     }
 
     /**
@@ -77,6 +75,6 @@ class NoteController extends Controller
     public function destroy(Note $note)
     {
         $note->delete();
-        return ['message' => "note supprimé"];
+        return response()->json(['message' => "note supprimé"]);
     }
 }

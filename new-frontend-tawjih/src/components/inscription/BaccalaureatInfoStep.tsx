@@ -3,9 +3,9 @@ import { useForm, Controller } from 'react-hook-form';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
-import { createBaccalaureatInfo, setBaccalaureatInfo } from '../../store/slices/inscriptionSlice';
+import { createBaccalaureatInfo } from '../../store/slices/inscriptionSlice';
 import { BaccalaureatFormInfo, FormStepProps, FileUpload } from '../../models/Etudiant';
-import { RootState, AppDispatch } from '../../store';
+import { RootState, AppDispatch } from '../../store/store';
 import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
 
@@ -15,7 +15,6 @@ interface BaccalaureatInfoStepProps extends FormStepProps {
 
 const BaccalaureatInfoStep: React.FC<BaccalaureatInfoStepProps> = ({
   data,
-  onDataChange,
   onNext,
   onPrevious
 }) => {
@@ -26,19 +25,45 @@ const BaccalaureatInfoStep: React.FC<BaccalaureatInfoStepProps> = ({
   const [files, setFiles] = useState<FileUpload[]>([]);
   const [selectedFileType, setSelectedFileType] = useState('');
 
+
+  // Default values for react-hook-form
+  const defaultValues: BaccalaureatFormInfo = {
+    annee_1bac: typeof data?.annee_1bac === 'number' ? data.annee_1bac : (data?.annee_1bac ? Number(data.annee_1bac) : null),
+    annee_2bac: typeof data?.annee_2bac === 'number' ? data.annee_2bac : (data?.annee_2bac ? Number(data.annee_2bac) : null),
+    filiere_1bac: data?.filiere_1bac ?? '',
+    filiere_2bac: data?.filiere_2bac ?? '',
+    etab_nom_1bac: data?.etab_nom_1bac ?? '',
+    etab_nom_2bac: data?.etab_nom_2bac ?? '',
+    etab_adresse: data?.etab_adresse ?? '',
+    etab_type: data?.etab_type ?? '',
+    option: data?.option ?? '',
+    bac_type: data?.bac_type ?? '',
+    moy_regional: typeof data?.moy_regional === 'number' ? data.moy_regional : (data?.moy_regional ? Number(data.moy_regional) : null),
+    moy_general_cc_1bac: typeof data?.moy_general_cc_1bac === 'number' ? data.moy_general_cc_1bac : (data?.moy_general_cc_1bac ? Number(data.moy_general_cc_1bac) : null),
+    moy_cc_s1_2bac: typeof data?.moy_cc_s1_2bac === 'number' ? data.moy_cc_s1_2bac : (data?.moy_cc_s1_2bac ? Number(data.moy_cc_s1_2bac) : null),
+    note_ar_regional: typeof data?.note_ar_regional === 'number' ? data.note_ar_regional : (data?.note_ar_regional ? Number(data.note_ar_regional) : null),
+    note_fr_regional: typeof data?.note_fr_regional === 'number' ? data.note_fr_regional : (data?.note_fr_regional ? Number(data.note_fr_regional) : null),
+    note_cc_math: typeof data?.note_cc_math === 'number' ? data.note_cc_math : (data?.note_cc_math ? Number(data.note_cc_math) : null),
+    note_cc_pc: typeof data?.note_cc_pc === 'number' ? data.note_cc_pc : (data?.note_cc_pc ? Number(data.note_cc_pc) : null),
+    note_cc_fr: typeof data?.note_cc_fr === 'number' ? data.note_cc_fr : (data?.note_cc_fr ? Number(data.note_cc_fr) : null),
+    note_cc_ang: typeof data?.note_cc_ang === 'number' ? data.note_cc_ang : (data?.note_cc_ang ? Number(data.note_cc_ang) : null),
+    note_cc_sp: typeof data?.note_cc_sp === 'number' ? data.note_cc_sp : (data?.note_cc_sp ? Number(data.note_cc_sp) : null),
+    // Remove etudiant_id if not in BaccalaureatFormInfo
+    // Add other fields as needed
+  };
+
   const {
     register,
     handleSubmit,
     formState: { errors },
-    watch,
     reset,
     control
   } = useForm<BaccalaureatFormInfo>({
-    defaultValues: data
+    defaultValues
   });
 
   useEffect(() => {
-    reset(data);
+    reset(defaultValues);
   }, [data, reset]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -59,17 +84,40 @@ const BaccalaureatInfoStep: React.FC<BaccalaureatInfoStepProps> = ({
   const onSubmit = async (formData: BaccalaureatFormInfo) => {
     try {
       const dataToSend = new FormData();
-      
-      // Ajouter l'ID de l'étudiant
+
+      // Mapping frontend fields to backend-required names
+      const fieldMap: Record<string, string> = {
+        annee_1bac: 'annee_1bac',
+        annee_2bac: 'annee_2bac',
+        filiere_1bac: 'filiere_1bac',
+        filiere_2bac: 'filiere_2bac',
+        etab_nom_1bac: 'etab_nom_1bac',
+        etab_nom_2bac: 'etab_nom_2bac',
+        etab_adresse: 'etab_adresse',
+        bac_type: 'bac_type',
+        moy_regional: 'moy_regional',
+        note_cc_math: 'note_cc_math',
+        note_cc_pc: 'note_cc_pc',
+        note_cc_svt: 'note_cc_svt',
+        note_cc_fr: 'note_cc_fr',
+        note_cc_ang: 'note_cc_ang',
+        note_cc_ar: 'note_cc_ar',
+        note_cc_his_geo: 'note_cc_his_geo',
+        note_cc_phil: 'note_cc_phil',
+        note_cc_deuxieme_langue: 'note_cc_deuxieme_langue',
+        moy_bac: 'moy_bac',
+        // Add more mappings if backend expects different names
+      };
+
       if (etudiantId) {
         dataToSend.append('etudiant_id', etudiantId.toString());
       }
 
-      // Ajouter les données du formulaire
-      Object.keys(formData).forEach(key => {
+      Object.keys(fieldMap).forEach(key => {
+        const backendKey = fieldMap[key];
         const value = formData[key as keyof BaccalaureatFormInfo];
         if (value !== null && value !== undefined) {
-          dataToSend.append(key, value.toString());
+          dataToSend.append(backendKey, value.toString());
         }
       });
 
@@ -79,7 +127,7 @@ const BaccalaureatInfoStep: React.FC<BaccalaureatInfoStepProps> = ({
       });
 
       const result = await dispatch(createBaccalaureatInfo(dataToSend as any)).unwrap();
-      
+
       if (result) {
         onNext();
       }

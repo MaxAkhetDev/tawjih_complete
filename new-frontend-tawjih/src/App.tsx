@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { Provider, useDispatch, useSelector } from 'react-redux';
 import { I18nextProvider } from 'react-i18next';
-import { store, RootState, AppDispatch } from './store/index';
+import { store, RootState, AppDispatch } from './store/store';
 import i18n from './i18n/index';
 import AppRouter from './router/AppRouter';
 import { checkAuthStatus } from './store/slices/authSlice';

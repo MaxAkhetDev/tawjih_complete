@@ -14,7 +14,7 @@ class TuteurController extends Controller
      */
     public function index()
     {
-        return Tuteur::all();
+        return response()->json(Tuteur::all());
     }
 
 
@@ -115,6 +115,62 @@ class TuteurController extends Controller
             ],200
         );
     }
+
+
+        /**
+     * Récupère le tuteur à partir de l'id de l'étudiant.
+     */
+    public function getByEtudiantId($etudiant_id)
+    {
+        $tuteur = Tuteur::where('etudiant_id', $etudiant_id)->first();
+        if (!$tuteur) {
+            return response()->json([
+                'status' => false,
+                'message' => "Aucun tuteur trouvé pour cet étudiant.",
+            ], 404);
+        }
+        return response()->json([
+            'status' => true,
+            'tuteur' => $tuteur
+        ], 200);
+    }
+
+    /**
+     * Met à jour le tuteur à partir de l'id de l'étudiant.
+     */
+    public function updateByEtudiantId(Request $req, $etudiant_id)
+    {
+        $tut = $req->validate([
+            'relation'=>'required',
+            'nom'=>'required',
+            'nom_ar'=>'required',
+            'prenom'=>'required',
+            'prenom_ar'=>'required',
+            'cin'=>'required',
+            'profession_ar'=>'required',
+            'profession_fr'=>'required',
+            'tel'=>'required',
+            'email'=>'required',
+            'lieu_travail_fr'=>'required',
+            'lieu_travail_ar'=>'required',
+            'date_naiss'=>'required'
+        ]);
+        $tuteur = Tuteur::where('etudiant_id', $etudiant_id)->first();
+        if (!$tuteur) {
+            return response()->json([
+                'status' => false,
+                'message' => "Aucun tuteur trouvé pour cet étudiant.",
+            ], 404);
+        }
+        $tuteur->update($tut);
+        return response()->json([
+            'status' => true,
+            'message' => "Tuteur modifié avec succès !",
+            'tuteur' => $tuteur
+        ], 200);
+    }
+
+
 
     /**
      * Remove the specified resource from storage.

@@ -1,11 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { useDispatch, useSelector } from 'react-redux';
-import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
-import { createTuteurInfo, setTuteurInfo } from '../../store/slices/inscriptionSlice';
+import { createTuteurInfo } from '../../store/slices/inscriptionSlice';
 import { TuteurInfo, FormStepProps, FileUpload } from '../../models/Etudiant';
-import { RootState, AppDispatch } from '../../store';
+import { RootState, AppDispatch } from '../../store/store';
 
 interface TuteurInfoStepProps extends FormStepProps {
   data: TuteurInfo;
@@ -13,7 +12,6 @@ interface TuteurInfoStepProps extends FormStepProps {
 
 const TuteurInfoStep: React.FC<TuteurInfoStepProps> = ({
   data,
-  onDataChange,
   onNext,
   onPrevious
 }) => {
@@ -99,9 +97,26 @@ const TuteurInfoStep: React.FC<TuteurInfoStepProps> = ({
 
   const onSubmit = async (formDataSubmit: any) => {
     try {
+      // Mapping pour le backend
+      const tuteurPayload = {
+        nom: formDataSubmit.tuteur_nom,
+        nom_ar: formDataSubmit.tuteur_nom_ar,
+        prenom: formDataSubmit.tuteur_prenom,
+        prenom_ar: formDataSubmit.tuteur_prenom_ar,
+        profession_fr: formDataSubmit.tuteur_profession,
+        profession_ar: formDataSubmit.tuteur_profession_ar,
+        cin: formDataSubmit.tuteur_cin,
+        tel: formDataSubmit.tuteur_tel,
+        email: formDataSubmit.tuteur_email ?? '',
+        lieu_travail_fr: formDataSubmit.tuteur_lieu_travail,
+        lieu_travail_ar: formDataSubmit.tuteur_lieu_travail_ar,
+        date_naiss: formDataSubmit.tuteur_date_naissance,
+        relation: formDataSubmit.tuteur_relation,
+        etudiant_id: etudiantId ?? '',
+      };
       const dataToSend = new FormData();
-      Object.keys(formDataSubmit).forEach(key => {
-        const value = formDataSubmit[key];
+      (Object.keys(tuteurPayload) as Array<keyof typeof tuteurPayload>).forEach(key => {
+        const value = tuteurPayload[key];
         if (value !== null && value !== undefined) {
           dataToSend.append(key, value.toString());
         }

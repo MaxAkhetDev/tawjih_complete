@@ -1,141 +1,227 @@
-import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import { etudiantApi } from '../../services/etudiantApi';
 
-export const fetchEtudiants = createAsyncThunk('etudiant/fetchAll', async (_, { rejectWithValue }) => {
-  try {
-    return await etudiantApi.fetchAll();
-  } catch (error: any) {
-    return rejectWithValue(error.response?.data?.message || 'Erreur lors du chargement des étudiants');
-  }
-});
+import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import Axios from "../../services/axios";
 
-export const createEtudiant = createAsyncThunk('etudiant/create', async (data, { rejectWithValue }) => {
-  try {
-    return await etudiantApi.create(data);
-  } catch (error: any) {
-    return rejectWithValue(error.response?.data?.message || 'Erreur lors de la création');
-  }
-});
 
-export const updateEtudiant = createAsyncThunk('etudiant/update', async ({ id, data }: { id: string, data: any }, { rejectWithValue }) => {
-  try {
-    return await etudiantApi.update(id, data);
-  } catch (error: any) {
-    return rejectWithValue(error.response?.data?.message || 'Erreur lors de la modification');
-  }
-});
-
-export const deleteEtudiant = createAsyncThunk('etudiant/delete', async (id: string, { rejectWithValue }) => {
-  try {
-    return await etudiantApi.delete(id);
-  } catch (error: any) {
-    return rejectWithValue(error.response?.data?.message || 'Erreur lors de la suppression');
-  }
-});
-
-export const fetchEtudiantById = createAsyncThunk('etudiant/fetchById', async (id: string, { rejectWithValue }) => {
-  try {
-    return await etudiantApi.fetchById(id);
-  } catch (error: any) {
-    return rejectWithValue(error.response?.data?.message || 'Erreur lors du chargement de l\'étudiant');
-  }
-});
-
-interface Etudiant {
-  id: string;
-  // add other properties as needed
-  [key: string]: any;
+// Types principaux
+export interface Etudiant {
+    id: string;
+    [key: string]: any;
 }
 
-interface EtudiantState {
-  items: Etudiant[];
-  loading: boolean;
-  error: string | null;
-  currentEtudiant: Etudiant | null;
-  etudiantInfo: any;
-  parents: any[];
-  tuteur: any[];
-  baccalaureat: any[];
-  loisirs: any[];
-  langues: any[];
-  abonnements: any[];
+export interface Parent {
+    id: string;
+    [key: string]: any;
 }
 
-const initialState: EtudiantState = {
-  items: [],
-  loading: false,
-  error: null,
-  currentEtudiant: null,
-  etudiantInfo: {},
-  parents: [],
-  tuteur: [],
-  baccalaureat: [],
-  loisirs: [],
-  langues: [],
-  abonnements: []
+export interface Tuteur {
+    id: string;
+    [key: string]: any;
+}
+
+export interface Baccalaureat {
+    id: string;
+    [key: string]: any;
+}
+
+export interface Loisir {
+    id: string;
+    [key: string]: any;
+}
+
+export interface Langue {
+    id: string;
+    [key: string]: any;
+}
+
+export interface Abonnement {
+    id: string;
+    [key: string]: any;
+}
+
+export interface EtudiantState {
+    dbEtudiants: Etudiant[];
+    idEtud: string;
+    etudiantInfo: Partial<Etudiant>;
+    parents: Parent[];
+    tuteur: Tuteur[];
+    baccalaureat: Baccalaureat[];
+    loisirs: Loisir[];
+    langues: Langue[];
+    abonnements: Abonnement[];
+    loading: boolean;
+    error: string | null;
+}
+
+const initState: EtudiantState = {
+    dbEtudiants: [],
+    idEtud: "",
+    etudiantInfo: {},
+    parents: [],
+    tuteur: [],
+    baccalaureat: [],
+    loisirs: [],
+    langues: [],
+    abonnements: [],
+    loading: false,
+    error: null
 };
 
-const etudiantSlice = createSlice({
-  name: 'etudiant',
-  initialState,
-  reducers: {
-    setCurrentEtudiant: (state, action) => {
-      state.currentEtudiant = action.payload;
-    },
-    clearEtudiantList: (state) => {
-      state.items = [];
+
+// Async thunks typés
+export const getEtudiants = createAsyncThunk<Etudiant[]>(
+    "etudiant/getEtudiants",
+    async () => {
+        const res = await Axios.get(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'}/api/v1/etudiants`);
+        return res.data as Etudiant[];
     }
-  },
-  extraReducers: (builder) => {
-    builder
-      .addCase(fetchEtudiants.pending, (state) => {
-        state.loading = true;
-        state.error = null;
-      })
-      .addCase(fetchEtudiants.fulfilled, (state, action) => {
-        state.items = action.payload as Etudiant[];
-        state.loading = false;
-      })
-      .addCase(fetchEtudiants.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.payload as string;
-      })
-      .addCase(fetchEtudiantById.pending, (state) => {
-        state.loading = true;
-        state.error = null;
-      })
-      .addCase(fetchEtudiantById.fulfilled, (state, action) => {
-        state.loading = false;
-        const payload = action.payload as any;
-        state.etudiantInfo = payload.etudiant || payload;
-        state.parents = payload.parents || [];
-        state.tuteur = payload.tuteur || [];
-        state.baccalaureat = payload.baccalaureat || [];
-        state.loisirs = payload.loisirs || [];
-        state.langues = payload.langues || [];
-        state.abonnements = payload.abonnements || [];
-      })
-      .addCase(fetchEtudiantById.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.payload as string;
-      })
-      .addCase(createEtudiant.fulfilled, (state, action) => {
-        state.items.push(action.payload as Etudiant);
-        state.etudiantInfo = action.payload;
-      })
-      .addCase(updateEtudiant.fulfilled, (state, action) => {
-        const updatedEtudiant = action.payload as Etudiant;
-        const index = state.items.findIndex(item => item.id === updatedEtudiant.id);
-        if (index !== -1) {
-          state.items[index] = updatedEtudiant;
-        }
-        state.etudiantInfo = updatedEtudiant;
-      })
-      .addCase(deleteEtudiant.fulfilled, (state, action) => {
-        state.items = state.items.filter(item => item.id !== action.payload);
-      });
-  }
+);
+
+export const getEtudiant = createAsyncThunk<any, string>(
+    "etudiant/getEtudiant",
+    async (data) => {
+        return await Axios.get(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'}/api/v1/etudiants/${data}`).then(res => res.data);
+    }
+);
+
+export const getEtudiantByUser = createAsyncThunk<any, string>(
+    "etudiant/getEtudiantUser",
+    async (data) => {
+        return await Axios.get(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'}/api/v1/user/etudiants/${data}/`).then(res => res.data);
+    }
+);
+
+export const addEtudiant = createAsyncThunk<any, any>(
+    "etudiant/addEtudiant",
+    async (data) => {
+        return await Axios.post(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'}/api/v1/etudiants`, data, {
+            headers: {
+                'Content-Type': 'multipart/form-data',
+                'Accept': 'application/json',
+            }
+        }).then(res => res.data);
+    }
+);
+
+export const updateEtudiant = createAsyncThunk<any, { id: string, content: any }>(
+    "etudiant/updateEtudiant",
+    async (data) => {
+        return await Axios.put(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'}/api/v1/etudiants${data.id}/`, data.content).then(res => res.data);
+    }
+);
+
+export const deleteEtudiant = createAsyncThunk<any, string>(
+    "etudiant/deleteEtudiant",
+    async (data) => {
+        return await Axios.delete(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'}/api/v1/etudiants${data}`).then(res => res.data);
+    }
+);
+
+
+const etudiantSlice = createSlice({
+    name: "etudiant",
+    initialState: initState,
+    reducers: {
+        viderListe: (st: EtudiantState) => { st.dbEtudiants = []; }
+    },
+    extraReducers: (builder) => {
+        builder.addCase(
+            getEtudiants.pending, (st: EtudiantState) => {
+                st.loading = true;
+                st.error = null;
+        }).addCase(
+            getEtudiants.fulfilled, (st: EtudiantState, act) => {
+                st.loading = false;
+                st.dbEtudiants = act.payload;
+                st.error = null;
+        }).addCase(
+            getEtudiants.rejected, (st: EtudiantState, act) => {
+                st.loading = false;
+                st.error = act.error.message || null;
+        }).addCase(
+            getEtudiant.pending, (st: EtudiantState) => {
+                st.loading = true;
+                st.error = null;
+        }).addCase(
+            getEtudiant.fulfilled, (st: EtudiantState, act) => {
+                st.etudiantInfo = act.payload.etudiant;
+                st.parents = act.payload.parents;
+                st.tuteur = act.payload.tuteur;
+                st.baccalaureat = act.payload.baccalaureat;
+                st.loading = false;
+                st.error = null;
+        }).addCase(
+            getEtudiant.rejected, (st: EtudiantState, act) => {
+                st.loading = false;
+                st.error = act.error.message || null;
+        }).addCase(
+            addEtudiant.pending, (st: EtudiantState) => {
+                st.loading = true;
+                st.error = null;
+        }).addCase(
+            addEtudiant.fulfilled, (st: EtudiantState, act) => {
+                st.loading = false;
+                st.idEtud = act.payload.id;
+                st.etudiantInfo = act.payload.etudiant;
+                st.error = null;
+        }).addCase(
+            addEtudiant.rejected, (st: EtudiantState, act) => {
+                st.loading = false;
+                st.error = act.error.message || null;
+        })
+        // Handle the getEtudiantByUser action
+        .addCase(
+            getEtudiantByUser.pending, (st: EtudiantState) => {
+                st.loading = true;
+                st.error = null;
+        }).addCase(
+            getEtudiantByUser.fulfilled, (st: EtudiantState, act) => {
+                st.loading = false;
+                const { etudiant, parents, tuteur, baccalaureat, loisirs, langues, abonnements } = act.payload;
+                st.etudiantInfo = etudiant;
+                st.parents = parents;
+                st.tuteur = tuteur;
+                st.baccalaureat = baccalaureat;
+                st.loisirs = loisirs;
+                st.langues = langues;
+                st.abonnements = abonnements;
+                st.error = null;
+        }).addCase(
+            getEtudiantByUser.rejected, (st: EtudiantState, act) => {
+                st.loading = false;
+                st.error = act.error.message || null;
+        })
+        .addCase(
+            updateEtudiant.pending, (st: EtudiantState) => {
+                st.loading = true;
+                st.error = null;
+        })
+        .addCase(
+            updateEtudiant.fulfilled, (st: EtudiantState, act) => {
+                st.loading = false;
+                const id = st.dbEtudiants.findIndex(x => x.id === act.payload.id);
+                st.dbEtudiants.splice(id, 1, act.payload.newEtudiant);
+                st.error = null;
+        }).addCase(
+            updateEtudiant.rejected, (st: EtudiantState, act) => {
+                st.loading = false;
+                st.error = act.error.message || null;
+        }).addCase(
+            deleteEtudiant.pending, (st: EtudiantState) => {
+                st.loading = true;
+                st.error = null;
+        }).addCase(
+            deleteEtudiant.fulfilled, (st: EtudiantState, act) => {
+                st.loading = false;
+                st.dbEtudiants = st.dbEtudiants.filter(x => x.id !== act.payload.id);
+                st.error = null;
+        }).addCase(
+            deleteEtudiant.rejected, (st: EtudiantState, act) => {
+                st.loading = false;
+                st.error = act.error.message || null;
+        });
+    }
 });
 
-export const { setCurrentEtudiant, clearEtudiantList } = etudiantSlice.actions;
+export const { viderListe } = etudiantSlice.actions;
 export default etudiantSlice.reducer;

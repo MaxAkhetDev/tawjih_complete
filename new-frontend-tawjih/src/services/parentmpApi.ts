@@ -2,27 +2,37 @@ import api from './api';
 
 export interface Parentmp {
   id: string;
+  parent_vivant: string;
+  relation: string;
   nom: string;
-  prenom?: string;
-  email?: string;
-  telephone?: string;
-  lien_parente?: string;
+  nom_ar: string;
+  prenom: string;
+  prenom_ar: string;
+  cin: string;
+  profession_ar: string;
+  profession_fr: string;
+  email: string;
+  tel: string;
+  lieu_travail_fr: string;
+  lieu_travail_ar: string;
+  date_naiss: string;
+  etudiant_id: string;
   [key: string]: any;
 }
 
 export const parentmpApi = {
   fetchAll: async (): Promise<Parentmp[]> => {
-    const response = await api.get('/api/v1/parentmps');
+    const response = await api.get('/api/v1/peremere/');
     return response.data as Parentmp[];
   },
 
   create: async (data: Partial<Parentmp>): Promise<Parentmp> => {
-    const response = await api.post('/api/v1/parentmps', data);
+    const response = await api.post('/api/v1/peremere/', data);
     return response.data as Parentmp;
   },
 
-  update: async (id: string, data: Partial<Parentmp>): Promise<Parentmp> => {
-    const response = await api.put(`/api/v1/parentmps/${id}`, data);
+  update: async (data: Partial<Parentmp>): Promise<Parentmp> => {
+    const response = await api.put(`/api/v1/peremere/`, data);
     return response.data as Parentmp;
   },
 
@@ -36,8 +46,9 @@ export const parentmpApi = {
     return response.data as Parentmp;
   },
 
-  fetchByEtudiant: async (etudiantId: string): Promise<Parentmp[]> => {
-    const response = await api.get(`/api/v1/etudiants/${etudiantId}/parentmps`);
-    return response.data as Parentmp[];
+  fetchByEtudiant: async (etudiantId: string): Promise<{ pere: Parentmp|null, mere: Parentmp|null }> => {
+    const response = await api.get(`/api/v1/peremere/${etudiantId}`);
+    // On suppose que le backend renvoie { pere: {...}, mere: {...} }
+    return response.data as { pere: Parentmp|null, mere: Parentmp|null };
   }
 };

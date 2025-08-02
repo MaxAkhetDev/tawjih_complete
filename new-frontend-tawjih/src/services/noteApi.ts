@@ -1,36 +1,51 @@
-
 import api from './api';
 
 // Type principal Note
 export interface Note {
   id: string;
-  etudiant_id: string;
-  matiere: string;
-  valeur: number;
-  semestre?: string;
-  annee?: string;
-  commentaire?: string;
+  moy_regional: string;
+  note_ar_regional: string;
+  note_fr_regional: string;
+  moy_general_cc_1bac: string;
+  moy_cc_s1_2bac: string;
+  note_cc_math: string;
+  note_cc_pc: string;
+  note_cc_fr: string;
+  note_cc_ang: string;
+  note_cc_sp: string;
+  baccalaureat_id: string;
   created_at?: string;
   updated_at?: string;
 }
 
 // DTO pour la création d'une note
 export interface CreateNoteDto {
-  etudiant_id: string;
-  matiere: string;
-  valeur: number;
-  semestre?: string;
-  annee?: string;
-  commentaire?: string;
+  moy_regional: string;
+  note_ar_regional: string;
+  note_fr_regional: string;
+  moy_general_cc_1bac: string;
+  moy_cc_s1_2bac: string;
+  note_cc_math: string;
+  note_cc_pc: string;
+  note_cc_fr: string;
+  note_cc_ang: string;
+  note_cc_sp: string;
+  baccalaureat_id: string;
 }
 
 // DTO pour la mise à jour d'une note
 export interface UpdateNoteDto {
-  matiere?: string;
-  valeur?: number;
-  semestre?: string;
-  annee?: string;
-  commentaire?: string;
+  moy_regional?: string;
+  note_ar_regional?: string;
+  note_fr_regional?: string;
+  moy_general_cc_1bac?: string;
+  moy_cc_s1_2bac?: string;
+  note_cc_math?: string;
+  note_cc_pc?: string;
+  note_cc_fr?: string;
+  note_cc_ang?: string;
+  note_cc_sp?: string;
+  baccalaureat_id?: string;
 }
 
 // Services pour les notes
@@ -40,12 +55,12 @@ export const noteApi = {
     return response.data;
   },
   
-  create: async (data: any) => {
+  create: async (data: CreateNoteDto) => {
     const response = await api.post('/api/v1/notes', data);
     return response.data;
   },
   
-  update: async (id: string, data: any) => {
+  update: async (id: string, data: UpdateNoteDto) => {
     const response = await api.put(`/api/v1/notes/${id}`, data);
     return response.data;
   },
@@ -57,11 +72,6 @@ export const noteApi = {
   
   fetchById: async (id: string) => {
     const response = await api.get(`/api/v1/notes/${id}`);
-    return response.data;
-  },
-  
-  fetchByEtudiant: async (etudiantId: string) => {
-    const response = await api.get(`/api/v1/etudiants/${etudiantId}/notes`);
     return response.data;
   }
 };

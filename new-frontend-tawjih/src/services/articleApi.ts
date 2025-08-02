@@ -4,18 +4,10 @@ export interface Article {
   id: string;
   titre: string;
   contenu: string;
-  resume?: string;
-  image?: string;
-  categorie: string;
-  tags?: string[];
-  auteur_id?: string;
-  auteur?: {
-    id: string;
-    nom: string;
-    prenom: string;
-  };
-  statut: 'brouillon' | 'publié' | 'archivé';
+  image_principale?: string;
+  documents?: string[]; // stored as JSON array
   date_publication?: string;
+  user_id: string;
   created_at?: string;
   updated_at?: string;
 }
@@ -28,17 +20,8 @@ export const articleApi = {
 
   fetchById: async (id: string): Promise<Article> => {
     const response = await api.get(`/api/v1/articles/${id}`);
+    // If your backend wraps the response in a 'status' object, adjust accordingly
     return response.data as Article;
-  },
-
-  fetchPublished: async (): Promise<Article[]> => {
-    const response = await api.get('/api/v1/articles/published');
-    return response.data as Article[];
-  },
-
-  fetchByCategorie: async (categorie: string): Promise<Article[]> => {
-    const response = await api.get(`/api/v1/articles/categorie/${categorie}`);
-    return response.data as Article[];
   },
 
   create: async (data: Partial<Article>): Promise<Article> => {
@@ -55,19 +38,11 @@ export const articleApi = {
     await api.delete(`/api/v1/articles/${id}`);
   },
 
-  publish: async (id: string): Promise<Article> => {
-    const response = await api.post<Article>(`/api/v1/articles/${id}/publish`);
-    return response.data as Article;
-  },
-
-  archive: async (id: string): Promise<Article> => {
-    const response = await api.post<Article>(`/api/v1/articles/${id}/archive`);
-    return response.data as Article;
-  },
-
+  // If you add custom endpoints for publish/archive/upload, add them here
+  // Example for image upload:
   uploadImage: async (id: string, file: File): Promise<string> => {
     const formData = new FormData();
-    formData.append('image', file);
+    formData.append('image_principale', file);
     const response = await api.post(`/api/v1/articles/${id}/image`, formData, {
       headers: {
         'Content-Type': 'multipart/form-data',

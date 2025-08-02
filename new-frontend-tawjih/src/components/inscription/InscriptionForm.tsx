@@ -1,12 +1,8 @@
-// Composant principal du formulaire d'inscription multi-étapes
-import React, { useState, useEffect } from 'react';
-import { useSelector, useDispatch } from 'react-redux';
+// Composant principal du formulaire d'inscription multi-étapes (Version améliorée)
+import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { CheckCircle, Circle, AlertCircle } from 'lucide-react';
-import { RootState, AppDispatch } from '../../store';
-import { setCurrentStep, resetInscription } from '../../store/slices/inscriptionSlice';
-import { Etudiant, ParentInfo, TuteurInfo, BaccalaureatFormInfo, SupplementaryFormInfo } from '../../models/Etudiant';
-import { defaultParentInfo, defaultTuteurInfo, defaultBaccalaureatInfo, defaultSupplementaryInfo } from '../../utils/defaultValues';
+import { useInscriptionForm } from './useInscriptionForm';
 import PersonalInfoStep from './PersonalInfoStep';
 import ParentInfoStep from './ParentInfoStep';
 import TuteurInfoStep from './TuteurInfoStep';
@@ -19,188 +15,102 @@ interface InscriptionFormProps {
 }
 
 const InscriptionForm: React.FC<InscriptionFormProps> = ({ onComplete }) => {
-  // Hook de traduction
   const { t } = useTranslation();
-  // Hook Redux pour dispatcher des actions
-  const dispatch = useDispatch<AppDispatch>();
-  // Sélection des données d'inscription depuis le store Redux
-  const { currentStep, personalInfo, parentInfo, tuteurInfo, baccalaureatInfo, supplementaryInfo, etudiantId } = useSelector((state: RootState) => state.inscription);
+  
+  const {
+    currentStep,
+    formData,
+    etudiantId,
+    errors,
+    isSubmitting,
+    handleNext,
+    handlePrevious,
+    handleStepClick,
+    handleDataChange,
+    isStepCompleted,
+    submitInscription,
+    clearErrors
+  } = useInscriptionForm(onComplete);
 
-  // State local pour stocker les données de chaque étape du formulaire
-  const [formData, setFormData] = useState({
-    personalInfo: personalInfo || {} as Partial<Etudiant>,
-    parentInfo: parentInfo || defaultParentInfo,
-    tuteurInfo: tuteurInfo || defaultTuteurInfo,
-    baccalaureatInfo: baccalaureatInfo || defaultBaccalaureatInfo,
-    supplementaryInfo: supplementaryInfo || defaultSupplementaryInfo
-  });
-
-  // State local pour les erreurs de validation
-  const [errors, setErrors] = useState<{ [key: string]: string }>({});
-
-  // Définition des étapes du formulaire
-  // Chaque étape a un id, un titre, un sous-titre et un type
+  // Définition des étapes avec traduction
   const steps = [
     {
       id: 1,
-      title: 'Informations personnelles',
-      subtitle: 'Vos informations de base',
+      title: t('inscription.steps.personal.title', 'Informations personnelles'),
+      subtitle: t('inscription.steps.personal.subtitle', 'Vos informations de base'),
       component: 'personal'
     },
     {
       id: 2,
-      title: 'Informations des parents',
-      subtitle: 'Informations sur vos parents',
+      title: t('inscription.steps.parent.title', 'Informations des parents'),
+      subtitle: t('inscription.steps.parent.subtitle', 'Informations sur vos parents'),
       component: 'parent'
     },
     {
       id: 3,
-      title: 'Informations du tuteur',
-      subtitle: 'Personne de contact (si différente des parents)',
+      title: t('inscription.steps.tuteur.title', 'Informations du tuteur'),
+      subtitle: t('inscription.steps.tuteur.subtitle', 'Personne de contact (si différente des parents)'),
       component: 'tuteur'
     },
     {
       id: 4,
-      title: 'Informations baccalauréat',
-      subtitle: 'Vos résultats du baccalauréat',
+      title: t('inscription.steps.baccalaureat.title', 'Informations baccalauréat'),
+      subtitle: t('inscription.steps.baccalaureat.subtitle', 'Vos résultats du baccalauréat'),
       component: 'baccalaureat'
     },
     {
       id: 5,
-      title: 'Informations supplémentaires',
-      subtitle: 'Compléter votre profil',
+      title: t('inscription.steps.supplementary.title', 'Informations supplémentaires'),
+      subtitle: t('inscription.steps.supplementary.subtitle', 'Compléter votre profil'),
       component: 'supplementary'
     },
     {
       id: 6,
-      title: 'Confirmation',
-      subtitle: 'Vérifier et confirmer vos informations',
+      title: t('inscription.steps.confirmation.title', 'Confirmation'),
+      subtitle: t('inscription.steps.confirmation.subtitle', 'Vérifier et confirmer vos informations'),
       component: 'confirmation'
     }
   ];
 
-  // Synchronise le state local avec les données Redux à chaque modification
-  useEffect(() => {
-    setFormData({
-      personalInfo: personalInfo || {},
-      parentInfo: parentInfo || defaultParentInfo,
-      tuteurInfo: tuteurInfo || defaultTuteurInfo,
-      baccalaureatInfo: baccalaureatInfo || defaultBaccalaureatInfo,
-      supplementaryInfo: supplementaryInfo || defaultSupplementaryInfo
-    });
-  }, [personalInfo, parentInfo, tuteurInfo, baccalaureatInfo, supplementaryInfo]);
-
-  // Passe à l'étape suivante
-  const handleNext = () => {
-    if (currentStep < steps.length) {
-      dispatch(setCurrentStep(currentStep + 1));
-    }
-  };
-
-  // Revient à l'étape précédente
-  const handlePrevious = () => {
-    if (currentStep > 1) {
-      dispatch(setCurrentStep(currentStep - 1));
-    }
-  };
-
-  // Permet la navigation vers une étape spécifique (si autorisé)
-  const handleStepClick = (stepNumber: number) => {
-    // Permettre la navigation uniquement vers les étapes précédentes ou l'étape suivante directe
-    if (stepNumber <= currentStep + 1) {
-      dispatch(setCurrentStep(stepNumber));
-    }
-  };
-
-  // Met à jour les données d'une étape dans le state local
-  const handleDataChange = (stepType: string, data: any) => {
-    setFormData(prev => ({
-      ...prev,
-      [stepType]: data
-    }));
-  };
-
-  // Vérifie si une étape est considérée comme complétée
-  const isStepCompleted = (stepNumber: number): boolean => {
-    switch (stepNumber) {
-      case 1: {
-        // PersonalInfo: support nom, prenom, firstName, lastName, etc.
-        const nom = personalInfo?.nom || (personalInfo as any)?.lastName || (personalInfo as any)['lastName'] || (personalInfo as any)?.nom_etudiant || (personalInfo as any)['nom_etudiant'] || '';
-        const prenom = personalInfo?.prenom || (personalInfo as any)?.firstName || (personalInfo as any)['firstName'] || (personalInfo as any)?.prenom_etudiant || (personalInfo as any)['prenom_etudiant'] || '';
-        return Boolean(etudiantId && nom && prenom);
-      }
-      case 2: {
-        // ParentInfo: support pere_nom, nom_pere, mere_nom, nom_mere, etc.
-        const pereNom = (parentInfo as any)?.pere_nom || (parentInfo as any)?.nom_pere || (parentInfo as any)['nom_pere'] || (parentInfo as any)?.fatherName || (parentInfo as any)['fatherName'] || '';
-        const mereNom = (parentInfo as any)?.mere_nom || (parentInfo as any)?.nom_mere || (parentInfo as any)['nom_mere'] || (parentInfo as any)?.motherName || (parentInfo as any)['motherName'] || '';
-        return Boolean(pereNom && mereNom);
-      }
-      case 3: {
-        // TuteurInfo: support tuteur_nom, nom_tuteur, tuteurName, etc.
-        const tuteurNom = tuteurInfo?.tuteur_nom || (tuteurInfo as any)?.nom_tuteur || (tuteurInfo as any)['nom_tuteur'] || (tuteurInfo as any)?.tuteurName || (tuteurInfo as any)['tuteurName'] || '';
-        return Boolean(tuteurNom);
-      }
-      case 4: {
-        // BaccalaureatInfo: support moyenne_bac, moy_bac, moy_general_cc_1bac, bacAverage, etc.
-        const bacFields = [
-          'moyenne_bac', 'moy_bac', 'moy_general_cc_1bac', 'bacAverage', 'average', 'note_bac', 'moyenne', 'moyenne_generale'
-        ];
-        let found = false;
-        if (baccalaureatInfo) {
-          for (const key of bacFields) {
-            const value = (baccalaureatInfo as any)[key];
-            if (typeof value === 'number' && value > 0) {
-              found = true;
-              break;
-            }
-          }
-        }
-        return found;
-      }
-      case 5: {
-        // SupplementaryInfo: support motivation, motivation_text, etc.
-        const motivation = supplementaryInfo?.motivation || (supplementaryInfo as any)?.motivation_text || (supplementaryInfo as any)['motivation_text'] || (supplementaryInfo as any)?.motivationLetter || (supplementaryInfo as any)['motivationLetter'] || '';
-        return Boolean(motivation);
-      }
-      default:
-        return false;
-    }
-  };
-
-  // Retourne l'icône à afficher pour chaque étape (complétée, courante, à venir)
+  // Rendu de l'icône d'étape
   const getStepIcon = (stepNumber: number) => {
     if (isStepCompleted(stepNumber)) {
       return <CheckCircle className="h-5 w-5 text-green-500" />;
     } else if (stepNumber === currentStep) {
-      return <div className="h-5 w-5 bg-primary rounded-full flex items-center justify-center">
-        <div className="h-2 w-2 bg-white rounded-full"></div>
-      </div>;
+      return (
+        <div className="h-5 w-5 bg-primary rounded-full flex items-center justify-center">
+          <div className="h-2 w-2 bg-white rounded-full"></div>
+        </div>
+      );
     } else {
       return <Circle className="h-5 w-5 text-gray-400" />;
     }
   };
 
-  // Affiche le composant correspondant à l'étape courante
+  // Rendu de l'étape courante
   const renderCurrentStep = () => {
+    const commonProps = {
+      onNext: handleNext,
+      onPrevious: handlePrevious,
+      errors: errors
+    };
+
     switch (currentStep) {
       case 1:
         return (
           <PersonalInfoStep
             data={formData.personalInfo as any}
             onDataChange={(data) => handleDataChange('personalInfo', data)}
-            onNext={handleNext}
-            onPrevious={handlePrevious}
-            errors={errors}
+            {...commonProps}
           />
         );
       case 2:
         return (
           <ParentInfoStep
-            data={formData.parentInfo as any}
-            onDataChange={(data) => handleDataChange('parentInfo', data)}
-            onNext={handleNext}
-            onPrevious={handlePrevious}
-            errors={errors}
+            next={handleNext}
+            prev={handlePrevious}
+            idEtud={formData.personalInfo?.id || ''}
+            loading={isSubmitting}
           />
         );
       case 3:
@@ -208,9 +118,7 @@ const InscriptionForm: React.FC<InscriptionFormProps> = ({ onComplete }) => {
           <TuteurInfoStep
             data={formData.tuteurInfo as any}
             onDataChange={(data) => handleDataChange('tuteurInfo', data)}
-            onNext={handleNext}
-            onPrevious={handlePrevious}
-            errors={errors}
+            {...commonProps}
           />
         );
       case 4:
@@ -218,9 +126,7 @@ const InscriptionForm: React.FC<InscriptionFormProps> = ({ onComplete }) => {
           <BaccalaureatInfoStep
             data={formData.baccalaureatInfo as any}
             onDataChange={(data) => handleDataChange('baccalaureatInfo', data)}
-            onNext={handleNext}
-            onPrevious={handlePrevious}
-            errors={errors}
+            {...commonProps}
           />
         );
       case 5:
@@ -228,8 +134,7 @@ const InscriptionForm: React.FC<InscriptionFormProps> = ({ onComplete }) => {
           <SupplementaryInfoStep
             data={formData.supplementaryInfo as any}
             onDataChange={(data) => handleDataChange('supplementaryInfo', data)}
-            onNext={handleNext}
-            onPrevious={handlePrevious}
+            {...commonProps}
           />
         );
       case 6:
@@ -237,7 +142,7 @@ const InscriptionForm: React.FC<InscriptionFormProps> = ({ onComplete }) => {
           <ConfirmationStep
             data={formData}
             onDataChange={(data) => handleDataChange('confirmation', data)}
-            onNext={handleNext}
+            onNext={submitInscription}
             onPrevious={handlePrevious}
             errors={errors}
           />
@@ -247,7 +152,6 @@ const InscriptionForm: React.FC<InscriptionFormProps> = ({ onComplete }) => {
     }
   };
 
-  // Rendu principal du formulaire d'inscription
   return (
     <div className="max-w-4xl mx-auto">
       {/* Barre de progression */}
@@ -313,6 +217,51 @@ const InscriptionForm: React.FC<InscriptionFormProps> = ({ onComplete }) => {
 
       {/* Contenu de l'étape */}
       <div className="mb-6">
+        {/* Affichage des erreurs globales */}
+        {errors.global && (
+          <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
+            <div className="flex items-center">
+              <AlertCircle className="h-5 w-5 text-red-500 mr-2" />
+              <div className="flex-1">
+                <p className="text-red-800 text-sm">
+                  <strong>{t('errors.error', 'Erreur')}:</strong> {errors.global}
+                </p>
+                <button
+                  onClick={clearErrors}
+                  className="mt-2 text-red-600 hover:text-red-800 text-sm underline"
+                >
+                  {t('common.dismiss', 'Fermer')}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Affichage des erreurs de validation */}
+        {Object.keys(errors).length > 0 && !errors.global && (
+          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6">
+            <div className="flex items-start">
+              <AlertCircle className="h-5 w-5 text-yellow-500 mr-2 mt-0.5" />
+              <div className="flex-1">
+                <p className="text-yellow-800 text-sm font-medium mb-2">
+                  {t('errors.validation_errors', 'Veuillez corriger les erreurs suivantes :')}
+                </p>
+                <ul className="list-disc list-inside text-yellow-700 text-sm">
+                  {Object.values(errors).map((error, index) => (
+                    <li key={index}>{error}</li>
+                  ))}
+                </ul>
+                <button
+                  onClick={clearErrors}
+                  className="mt-2 text-yellow-600 hover:text-yellow-800 text-sm underline"
+                >
+                  {t('common.dismiss', 'Fermer')}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {renderCurrentStep()}
       </div>
 
@@ -322,8 +271,22 @@ const InscriptionForm: React.FC<InscriptionFormProps> = ({ onComplete }) => {
           <div className="flex items-center">
             <AlertCircle className="h-5 w-5 text-blue-500 mr-2" />
             <p className="text-blue-800 text-sm">
-              <strong>ID d'inscription:</strong> {etudiantId} - Vos données sont automatiquement sauvegardées.
+              <strong>{t('inscription.id_label', 'ID d\'inscription')}:</strong> {etudiantId} - {t('inscription.auto_save', 'Vos données sont automatiquement sauvegardées.')}
             </p>
+          </div>
+        </div>
+      )}
+
+      {/* Indicateur de soumission */}
+      {isSubmitting && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 max-w-sm mx-4">
+            <div className="flex items-center">
+              <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary mr-3"></div>
+              <p className="text-gray-900">
+                {t('inscription.submitting', 'Envoi en cours...')}
+              </p>
+            </div>
           </div>
         </div>
       )}

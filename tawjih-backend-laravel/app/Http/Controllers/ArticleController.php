@@ -14,7 +14,7 @@ class ArticleController extends Controller
      */
     public function index()
     {
-        return Article::all();
+        return response()->json(Article::all());
     }
 
     /**
@@ -77,7 +77,7 @@ class ArticleController extends Controller
 
 
             $article->save();
-            return $article;
+            return response()->json($article);
         
         // return response()->json(
         //     [ 
@@ -198,7 +198,7 @@ class ArticleController extends Controller
         //     ],200
         // );
 
-        return $article;
+        return response()->json($article);
     }
 
     /**
@@ -219,7 +219,7 @@ class ArticleController extends Controller
 
         $article->delete();
         // Storage::disk('public')->delete($file);
-        return $article;
+        return response()->json(['message' => 'Article supprimé']);
 
     }
 }

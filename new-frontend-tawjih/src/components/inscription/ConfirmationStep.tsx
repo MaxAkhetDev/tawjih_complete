@@ -1,20 +1,18 @@
 import React, { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { useTranslation } from 'react-i18next';
 import { Check, User, Users, GraduationCap, Plus } from 'lucide-react';
 import { finalizeInscription } from '../../store/slices/inscriptionSlice';
 import { FormStepProps } from '../../models/Etudiant';
-import { RootState, AppDispatch } from '../../store';
+import { RootState, AppDispatch } from '../../store/store';
 
 interface ConfirmationStepProps extends FormStepProps {
-  data: any;
+  isSubmitting?: boolean;
 }
 
 const ConfirmationStep: React.FC<ConfirmationStepProps> = ({
-  data,
-  onPrevious
+  onPrevious,
+  isSubmitting: parentIsSubmitting = false
 }) => {
-  const { t } = useTranslation();
   const dispatch = useDispatch<AppDispatch>();
   const { 
     personalInfo, 
@@ -56,7 +54,7 @@ const ConfirmationStep: React.FC<ConfirmationStepProps> = ({
     return new Date(dateString).toLocaleDateString('fr-FR');
   };
 
-  const isLoading = stepLoading[5] || false;
+  const isLoading = stepLoading[5] || isSubmitting || parentIsSubmitting;
 
   if (isCompleted) {
     return (
@@ -355,10 +353,10 @@ const ConfirmationStep: React.FC<ConfirmationStepProps> = ({
           
           <button
             onClick={handleFinalSubmit}
-            disabled={!acceptTerms || isSubmitting || isLoading}
+            disabled={!acceptTerms || isLoading}
             className="px-8 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center space-x-2"
           >
-            {isSubmitting || isLoading ? (
+            {isLoading ? (
               <>
                 <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
                 <span>Finalisation...</span>

@@ -90,7 +90,10 @@ Route::prefix('v1')->middleware(['auth:sanctum'])->group(function () {
     Route::post('bacnotes',             [\App\Http\Controllers\BacnoteController::class, 'store']);
     Route::get('bacnotes/{id}',         [\App\Http\Controllers\BacnoteController::class, 'show']);
     Route::post('peremere',             [\App\Http\Controllers\PeremereController::class, 'store']);
+    Route::put('peremere',              [\App\Http\Controllers\PeremereController::class, 'update']);
     Route::get('peremere/{id}',         [\App\Http\Controllers\PeremereController::class, 'show']);
     Route::post('supinfo',              [\App\Http\Controllers\SupinfoController::class, 'store']);
     Route::get('supinfo/{id}',          [\App\Http\Controllers\SupinfoController::class, 'getByEtudiantId']);
+    Route::get('tuteurs/by-etudiant/{etudiant_id}', [\App\Http\Controllers\TuteurController::class, 'getByEtudiantId']);
+    Route::put('tuteurs/by-etudiant/{etudiant_id}', [\App\Http\Controllers\TuteurController::class, 'updateByEtudiantId']);
 });

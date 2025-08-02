@@ -1,33 +1,36 @@
 import api from './api';
 
-export interface Loisir {
+export interface Pratique {
   id: string;
-  etudiantId: string;
-  nom: string;
-  type: string;
-  niveau: string;
-  duree: string;
-  description: string;
+  etudiant_id: string;
+  loisir_id: string;
+  ordre_loisir?: number;
+  loisir_personalise?: string;
+  created_at?: string;
+  updated_at?: string;
+  deleted_at?: string;
+  etudiant?: any;
+  loisir?: any;
 }
 
 export const pratiqueApi = {
-  fetchAll: async (): Promise<Loisir[]> => {
-    const response = await api.get('/api/v1/loisirs');
-    return response.data as Loisir[];
+  fetchAll: async (): Promise<Pratique[]> => {
+    const response = await api.get('/api/v1/pratiques');
+    return response.data as Pratique[];
   },
 
-  create: async (data: Partial<Loisir>): Promise<Loisir> => {
-    const response = await api.post('/api/v1/loisirs', data);
-    return response.data as Loisir;
+  create: async (data: Partial<Pratique>): Promise<Pratique> => {
+    const response = await api.post('/api/v1/pratiques', data);
+    return response.data as Pratique;
   },
 
-  update: async (id: string, data: Partial<Loisir>): Promise<Loisir> => {
-    const response = await api.put(`/api/v1/loisirs/${id}`, data);
-    return response.data as Loisir;
+  update: async (id: string, data: Partial<Pratique>): Promise<Pratique> => {
+    const response = await api.put(`/api/v1/pratiques/${id}`, data);
+    return response.data as Pratique;
   },
 
   delete: async (id: string): Promise<string> => {
-    await api.delete(`/api/v1/loisirs/${id}`);
+    await api.delete(`/api/v1/pratiques/${id}`);
     return id;
   }
 };

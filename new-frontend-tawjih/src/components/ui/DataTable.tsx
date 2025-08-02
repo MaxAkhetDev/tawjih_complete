@@ -1,31 +1,51 @@
-// @ts-nocheck
+
 import React, { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Search, Filter, Trash2, Edit, Eye, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search, Trash2, Edit, Eye, ChevronLeft, ChevronRight } from 'lucide-react';
 
-const DataTable = ({ 
-  data = [], 
-  columns = [], 
-  onEdit, 
-  onDelete, 
+// Column definition for DataTable
+export interface DataTableColumn<T> {
+  key: keyof T;
+  label: string;
+  sortable?: boolean;
+  render?: (value: T[keyof T], row: T) => React.ReactNode;
+}
+
+// DataTable props
+export interface DataTableProps<T extends { id: string | number }> {
+  data: T[];
+  columns: DataTableColumn<T>[];
+  onEdit?: (row: T) => void;
+  onDelete?: (id: T['id']) => void;
+  onView?: (row: T) => void;
+  onBulkDelete?: (ids: T['id'][]) => void;
+  searchable?: boolean;
+  filterable?: boolean; // Not implemented, but kept for API compatibility
+  actions?: boolean;
+}
+
+function DataTable<T extends { id: string | number }>({
+  data,
+  columns,
+  onEdit,
+  onDelete,
   onView,
   onBulkDelete,
   searchable = true,
-  filterable = true,
-  actions = true
-}) => {
+  filterable = true, // Not used
+  actions = true,
+}: DataTableProps<T>) {
   const { t } = useTranslation();
   const [search, setSearch] = useState('');
-  const [selectedItems, setSelectedItems] = useState([]);
+  const [selectedItems, setSelectedItems] = useState<T['id'][]>([]);
   const [currentPage, setCurrentPage] = useState(1);
-  const [sortField, setSortField] = useState('');
-  const [sortDirection, setSortDirection] = useState('asc');
+  const [sortField, setSortField] = useState<keyof T | ''>('');
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const itemsPerPage = 10;
 
   // Filter and search data
   const filteredData = useMemo(() => {
     if (!search) return data;
-    
     return data.filter(item =>
       Object.values(item).some(value =>
         String(value).toLowerCase().includes(search.toLowerCase())
@@ -36,16 +56,17 @@ const DataTable = ({
   // Sort data
   const sortedData = useMemo(() => {
     if (!sortField) return filteredData;
-
     return [...filteredData].sort((a, b) => {
       const aValue = a[sortField];
       const bValue = b[sortField];
-      
-      if (sortDirection === 'asc') {
-        return aValue > bValue ? 1 : -1;
-      } else {
-        return aValue < bValue ? 1 : -1;
+      if (aValue == null) return 1;
+      if (bValue == null) return -1;
+      if (typeof aValue === 'number' && typeof bValue === 'number') {
+        return sortDirection === 'asc' ? aValue - bValue : bValue - aValue;
       }
+      return sortDirection === 'asc'
+        ? String(aValue).localeCompare(String(bValue))
+        : String(bValue).localeCompare(String(aValue));
     });
   }, [filteredData, sortField, sortDirection]);
 
@@ -57,7 +78,7 @@ const DataTable = ({
 
   const totalPages = Math.ceil(sortedData.length / itemsPerPage);
 
-  const handleSort = (field) => {
+  const handleSort = (field: keyof T) => {
     if (sortField === field) {
       setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
     } else {
@@ -66,7 +87,7 @@ const DataTable = ({
     }
   };
 
-  const handleSelectAll = (checked) => {
+  const handleSelectAll = (checked: boolean) => {
     if (checked) {
       setSelectedItems(paginatedData.map(item => item.id));
     } else {
@@ -74,11 +95,11 @@ const DataTable = ({
     }
   };
 
-  const handleSelectItem = (id, checked) => {
+  const handleSelectItem = (id: T['id'], checked: boolean) => {
     if (checked) {
-      setSelectedItems([...selectedItems, id]);
+      setSelectedItems(prev => [...prev, id]);
     } else {
-      setSelectedItems(selectedItems.filter(item => item !== id));
+      setSelectedItems(prev => prev.filter(item => item !== id));
     }
   };
 
@@ -138,7 +159,7 @@ const DataTable = ({
               )}
               {columns.map((column) => (
                 <th
-                  key={column.key}
+                  key={String(column.key)}
                   className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
                   onClick={() => column.sortable && handleSort(column.key)}
                 >
@@ -173,8 +194,8 @@ const DataTable = ({
                   </td>
                 )}
                 {columns.map((column) => (
-                  <td key={column.key} className="px-4 py-3 text-sm text-gray-900">
-                    {column.render ? column.render(item[column.key], item) : item[column.key]}
+                  <td key={String(column.key)} className="px-4 py-3 text-sm text-gray-900">
+                    {column.render ? column.render(item[column.key], item) : String(item[column.key])}
                   </td>
                 ))}
                 {actions && (
@@ -247,6 +268,6 @@ const DataTable = ({
       )}
     </div>
   );
-};
+}
 
 export default DataTable;

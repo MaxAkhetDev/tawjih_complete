@@ -1,39 +1,38 @@
 import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { useDispatch, useSelector } from 'react-redux';
-import { useTranslation } from 'react-i18next';
 import { X, AlertCircle, CheckCircle } from 'lucide-react';
-import { createPersonalInfo, setPersonalInfo } from '../../store/slices/inscriptionSlice';
-import { Etudiant, FormStepProps, FileUpload } from '../../models/Etudiant';
-import { RootState, AppDispatch } from '../../store';
+import { addEtudiant } from '../../store/slices/etudiantSlice';
+import { RootState, AppDispatch } from '../../store/store';
+import { Etudiant, FileUpload } from '../../models/Etudiant';
 
-interface PersonalInfoStepProps extends FormStepProps {
-  data: Partial<Etudiant>;
+interface PersonnalInfoProps {
+  data: any;
+  onDataChange: (data: any) => void;
+  errors: { [key: string]: string };
+  onNext: () => void;
+  onPrevious: () => void;
 }
 
-const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
-  data,
-  onDataChange,
-  onNext
-}) => {
-  const { t } = useTranslation();
+const PersonnalInfo: React.FC<PersonnalInfoProps> = ({ data, onDataChange, errors, onNext, onPrevious }) => {
   const dispatch = useDispatch<AppDispatch>();
-  const { stepLoading } = useSelector((state: RootState) => state.inscription);
   const { user } = useSelector((state: RootState) => state.auth);
+  const { etudiantInfo } = useSelector((state: RootState) => state.etudiant);
 
   const [files, setFiles] = useState<FileUpload[]>([]);
   const [selectedFileType, setSelectedFileType] = useState('');
-  const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
-  const [statusMessage, setStatusMessage] = useState('');
   const [display1, setDisplay1] = useState<'none' | 'block'>('none');
   const [display2, setDisplay2] = useState<'none' | 'block'>('none');
+  const [statusMessage, setStatusMessage] = useState('');
+  const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
 
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors: formErrors, isSubmitted },
     watch,
-    reset
+    reset,
+    setValue,
   } = useForm<Etudiant>({
     defaultValues: {
       nom: '',
@@ -42,6 +41,7 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
       prenom_ar: '',
       cne: '',
       cin: '',
+      user_id: user?.id || '',
       dfv_cin: '',
       date_naissance: '',
       genre: 'masculin',
@@ -69,138 +69,120 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
       identifiant_digitale_cs: '',
       display1: 'none',
       display2: 'none',
-      ...data
-    }
+      id: '',
+    },
   });
 
-  const watchCouvertureMedicale = watch('couverture_medicale');
-  const watchHandicap = watch('handicap');
-  const watchCartePostal = watch('carte_postal');
-  const watchCompteBancaire = watch('compte_bancaire');
-
+  // Pré-remplissage si données existantes
   useEffect(() => {
-    reset(data);
-  }, [data, reset]);
+    if (user && etudiantInfo && etudiantInfo.id) {
+      reset({
+        ...etudiantInfo,
+        user_id: user.id,
+        date_naissance: etudiantInfo.date_naissance?.split('T')[0] || '',
+        dfv_cin: etudiantInfo.dfv_cin?.split('T')[0] || '',
+        display1:
+          !['cnops', 'cnss', 'amo cnss', 'aucun'].includes(etudiantInfo.couverture_medicale || '')
+            ? 'block'
+            : 'none',
+        display2: etudiantInfo.handicap ? 'block' : 'none',
+      });
+      setFiles([
+        { type: 'photo', file: etudiantInfo.photo },
+        { type: 'cin_recto', file: etudiantInfo.cin_recto },
+        { type: 'cin_verso', file: etudiantInfo.cin_verso },
+      ]);
+    }
+  }, [user, etudiantInfo, reset]);
 
+  // Gestion des champs conditionnels
   const handleInputChange = (field: keyof Etudiant, value: any) => {
-    const updatedData = { ...data, [field]: value };
+    setValue(field, value);
     if (field === 'couverture_medicale') {
       if (['cnops', 'cnss', 'amo cnss', 'aucun'].includes(value)) {
         setDisplay1('none');
-        updatedData.display1 = 'none';
       } else {
         setDisplay1('block');
-        updatedData.display1 = 'block';
       }
     }
     if (field === 'handicap') {
-      if (value === '' || value === null || value === 'non') {
+      if (!value) {
         setDisplay2('none');
-        updatedData.display2 = 'none';
       } else {
         setDisplay2('block');
-        updatedData.display2 = 'block';
       }
     }
-    if (field === 'carte_postal') {
-      updatedData.carte_postal = value;
-    }
-    if (field === 'compte_bancaire') {
-      updatedData.compte_bancaire = value;
-    }
-    onDataChange(updatedData);
-    dispatch(setPersonalInfo(updatedData));
   };
 
+  // Gestion fichiers
+  const fileOptions = [
+    { value: 'photo', label: 'Photo' },
+    { value: 'cin_recto', label: 'CIN recto' },
+    { value: 'cin_verso', label: 'CIN verso' },
+  ];
+  const availableFileOptions = fileOptions.filter(
+    (opt) => !files.some((file) => file.type === opt.value)
+  );
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0 && selectedFileType) {
-      const newFile: FileUpload = {
-        type: selectedFileType,
-        file: e.target.files[0]
-      };
-      setFiles(prev => [...prev.filter(f => f.type !== selectedFileType), newFile]);
+    const fileList = e.target.files;
+    if (fileList && fileList.length > 0 && selectedFileType) {
+      setFiles((prev) => [
+        ...prev.filter((f) => f.type !== selectedFileType),
+        { type: selectedFileType, file: fileList[0] },
+      ]);
       setSelectedFileType('');
     }
   };
-
   const removeFile = (type: string) => {
-    setFiles(prev => prev.filter(f => f.type !== type));
+    setFiles((prev) => prev.filter((f) => f.type !== type));
   };
 
+  // Soumission
   const onSubmit = async (formData: Etudiant) => {
+    if (files.length < 3) {
+      setSubmitStatus('error');
+      setStatusMessage('Téléchargez tous les documents requis (Photo, CIN recto, CIN verso)');
+      return;
+    }
+    const dataToSend = new FormData();
+    Object.entries(formData).forEach(([key, value]) => {
+      if (value !== null && value !== undefined && value !== '') {
+        dataToSend.append(key, value as string);
+      }
+    });
+    dataToSend.append('date_creation', Date.now().toString());
+    files.forEach((fileUpload) => {
+      dataToSend.append(fileUpload.type, fileUpload.file);
+    });
     try {
-      setSubmitStatus('idle');
-      setStatusMessage('');
-      if (files.length < 3) {
-        setSubmitStatus('error');
-        setStatusMessage('Veuillez télécharger tous les documents requis (Photo, CIN recto, CIN verso)');
-        return;
-      }
-      const updatedData = { ...data, ...formData };
-      onDataChange(updatedData);
-      dispatch(setPersonalInfo(updatedData));
-      const dataToSend = new FormData();
-      Object.keys(formData).forEach(key => {
-        const value = formData[key as keyof Etudiant];
-        if (value !== null && value !== undefined && value !== '') {
-          dataToSend.append(key, value.toString());
-        }
-      });
-      if (user?.id) {
-        dataToSend.append('user_id', user.id);
-      }
-      dataToSend.append('date_creation', Date.now().toString());
-      files.forEach(fileUpload => {
-        dataToSend.append(fileUpload.type, fileUpload.file);
-      });
-      try {
-        const result = await dispatch(createPersonalInfo(dataToSend)).unwrap();
-        setSubmitStatus('success');
-        setStatusMessage('Informations sauvegardées avec succès !');
-      } catch (apiError) {
-        setSubmitStatus('error');
-        setStatusMessage('Données sauvegardées localement. Connexion serveur indisponible.');
-        dispatch(setPersonalInfo(updatedData));
-      }
+      await dispatch(addEtudiant(dataToSend)).unwrap();
+      setSubmitStatus('success');
+      setStatusMessage('Informations sauvegardées avec succès !');
+      // Notify parent of data change
+      onDataChange(formData);
       setTimeout(() => {
         setSubmitStatus('idle');
         setStatusMessage('');
         onNext();
       }, 1500);
-    } catch (error) {
+    } catch (err) {
       setSubmitStatus('error');
-      setStatusMessage('Erreur lors de l\'enregistrement. Continuons quand même.');
-      setTimeout(() => {
-        setSubmitStatus('idle');
-        setStatusMessage('');
-        onNext();
-      }, 2000);
+      setStatusMessage('Erreur lors de l\'enregistrement.');
     }
   };
 
-  const fileOptions = [
-    { value: 'photo', label: 'Photo' },
-    { value: 'cin_recto', label: 'CIN recto' },
-    { value: 'cin_verso', label: 'CIN verso' }
-  ];
-
-  const availableFileOptions = fileOptions.filter(
-    opt => !files.some(file => file.type === opt.value)
-  );
-
-  const isLoading = stepLoading[0] || false;
-
+  // UI
   return (
     <div className="bg-white p-6 rounded-lg border border-gray-200">
-      <h3 className="text-lg font-semibold mb-6">{t('profile.personal_info')}</h3>
-      
-      {/* Message de statut */}
+      <h3 className="text-lg font-semibold mb-6">Informations personnelles</h3>
       {statusMessage && (
-        <div className={`mb-4 p-3 rounded-lg flex items-center ${
-          submitStatus === 'success' 
-            ? 'bg-green-50 border border-green-200 text-green-700' 
-            : 'bg-orange-50 border border-orange-200 text-orange-700'
-        }`}>
+        <div
+          className={`mb-4 p-3 rounded-lg flex items-center ${
+            submitStatus === 'success'
+              ? 'bg-green-50 border border-green-200 text-green-700'
+              : 'bg-orange-50 border border-orange-200 text-orange-700'
+          }`}
+        >
           {submitStatus === 'success' ? (
             <CheckCircle className="h-5 w-5 mr-2" />
           ) : (
@@ -209,38 +191,50 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
           {statusMessage}
         </div>
       )}
-
-      
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         {/* Nom et Prénom */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              {t('student.nom')} *
+              Nom *
             </label>
             <input
               type="text"
               {...register('nom', { required: 'Ce champ est obligatoire' })}
-              onChange={(e) => handleInputChange('nom', e.target.value)}
+              value={watch('nom') || ''}
+              onChange={(e) => {
+                handleInputChange('nom', e.target.value);
+              }}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
             />
-            {errors.nom && (
-              <p className="text-red-500 text-xs mt-1">{errors.nom.message}</p>
+            {formErrors.nom && (
+              <p className="text-red-500 text-xs mt-1">{
+                typeof formErrors.nom === 'object' && 'message' in formErrors.nom
+                  ? formErrors.nom.message
+                  : String(formErrors.nom)
+              }</p>
             )}
           </div>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              {t('student.prenom')} *
+              Prénom *
             </label>
             <input
               type="text"
               {...register('prenom', { required: 'Ce champ est obligatoire' })}
-              onChange={(e) => handleInputChange('prenom', e.target.value)}
+              value={watch('prenom') || ''}
+              onChange={(e) => {
+                handleInputChange('prenom', e.target.value);
+              }}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
             />
-            {errors.prenom && (
-              <p className="text-red-500 text-xs mt-1">{errors.prenom.message}</p>
+            {formErrors.prenom && (
+              <p className="text-red-500 text-xs mt-1">{
+                typeof formErrors.prenom === 'object' && 'message' in formErrors.prenom
+                  ? formErrors.prenom.message
+                  : String(formErrors.prenom)
+              }</p>
             )}
           </div>
         </div>
@@ -255,11 +249,16 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
               type="text"
               dir="rtl"
               {...register('nom_ar', { required: 'هذا الحقل إلزامي' })}
+              value={watch('nom_ar') || ''}
               onChange={(e) => handleInputChange('nom_ar', e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
             />
-            {errors.nom_ar && (
-              <p className="text-red-500 text-xs mt-1">{errors.nom_ar.message}</p>
+            {formErrors.nom_ar && (
+              <p className="text-red-500 text-xs mt-1">{
+                typeof formErrors.nom_ar === 'object' && 'message' in formErrors.nom_ar
+                  ? formErrors.nom_ar.message
+                  : String(formErrors.nom_ar)
+              }</p>
             )}
           </div>
 
@@ -271,11 +270,16 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
               type="text"
               dir="rtl"
               {...register('prenom_ar', { required: 'هذا الحقل إلزامي' })}
+              value={watch('prenom_ar') || ''}
               onChange={(e) => handleInputChange('prenom_ar', e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
             />
-            {errors.prenom_ar && (
-              <p className="text-red-500 text-xs mt-1">{errors.prenom_ar.message}</p>
+            {formErrors.prenom_ar && (
+              <p className="text-red-500 text-xs mt-1">{
+                typeof formErrors.prenom_ar === 'object' && 'message' in formErrors.prenom_ar
+                  ? formErrors.prenom_ar.message
+                  : String(formErrors.prenom_ar)
+              }</p>
             )}
           </div>
         </div>
@@ -284,22 +288,27 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              {t('student.date_naissance')} *
+              Date de naissance *
             </label>
             <input
               type="date"
               {...register('date_naissance', { required: 'Ce champ est obligatoire' })}
+              value={watch('date_naissance') || ''}
               onChange={(e) => handleInputChange('date_naissance', e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
             />
-            {errors.date_naissance && (
-              <p className="text-red-500 text-xs mt-1">{errors.date_naissance.message}</p>
+            {formErrors.date_naissance && (
+              <p className="text-red-500 text-xs mt-1">{
+                typeof formErrors.date_naissance === 'object' && 'message' in formErrors.date_naissance
+                  ? formErrors.date_naissance.message
+                  : String(formErrors.date_naissance)
+              }</p>
             )}
           </div>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              {t('student.genre')} *
+              Genre *
             </label>
             <div className="flex space-x-4 mt-2">
               <label className="flex items-center">
@@ -323,8 +332,12 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
                 Féminin
               </label>
             </div>
-            {errors.genre && (
-              <p className="text-red-500 text-xs mt-1">{errors.genre.message}</p>
+            {formErrors.genre && (
+              <p className="text-red-500 text-xs mt-1">{
+                typeof formErrors.genre === 'object' && 'message' in formErrors.genre
+                  ? formErrors.genre.message
+                  : String(formErrors.genre)
+              }</p>
             )}
           </div>
         </div>
@@ -338,11 +351,16 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
             <input
               type="text"
               {...register('cne', { required: 'Ce champ est obligatoire' })}
+              value={watch('cne') || ''}
               onChange={(e) => handleInputChange('cne', e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
             />
-            {errors.cne && (
-              <p className="text-red-500 text-xs mt-1">{errors.cne.message}</p>
+            {formErrors.cne && (
+              <p className="text-red-500 text-xs mt-1">{
+                typeof formErrors.cne === 'object' && 'message' in formErrors.cne
+                  ? formErrors.cne.message
+                  : String(formErrors.cne)
+              }</p>
             )}
           </div>
 
@@ -353,11 +371,16 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
             <input
               type="text"
               {...register('cin', { required: 'Ce champ est obligatoire' })}
+              value={watch('cin') || ''}
               onChange={(e) => handleInputChange('cin', e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
             />
-            {errors.cin && (
-              <p className="text-red-500 text-xs mt-1">{errors.cin.message}</p>
+            {formErrors.cin && (
+              <p className="text-red-500 text-xs mt-1">{
+                typeof formErrors.cin === 'object' && 'message' in formErrors.cin
+                  ? formErrors.cin.message
+                  : String(formErrors.cin)
+              }</p>
             )}
           </div>
         </div>
@@ -371,11 +394,16 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
             <input
               type="date"
               {...register('dfv_cin', { required: 'Ce champ est obligatoire' })}
+              value={watch('dfv_cin') || ''}
               onChange={(e) => handleInputChange('dfv_cin', e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
             />
-            {errors.dfv_cin && (
-              <p className="text-red-500 text-xs mt-1">{errors.dfv_cin.message}</p>
+            {formErrors.dfv_cin && (
+              <p className="text-red-500 text-xs mt-1">{
+                typeof formErrors.dfv_cin === 'object' && 'message' in formErrors.dfv_cin
+                  ? formErrors.dfv_cin.message
+                  : String(formErrors.dfv_cin)
+              }</p>
             )}
           </div>
 
@@ -389,8 +417,12 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
               onChange={(e) => handleInputChange('identifiant_digitale_cs', e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
             />
-            {errors.identifiant_digitale_cs && (
-              <p className="text-red-500 text-xs mt-1">{errors.identifiant_digitale_cs.message}</p>
+            {formErrors.identifiant_digitale_cs && (
+              <p className="text-red-500 text-xs mt-1">{
+                typeof formErrors.identifiant_digitale_cs === 'object' && 'message' in formErrors.identifiant_digitale_cs
+                  ? formErrors.identifiant_digitale_cs.message
+                  : String(formErrors.identifiant_digitale_cs)
+              }</p>
             )}
           </div>
         </div>
@@ -407,8 +439,12 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
               onChange={(e) => handleInputChange('lieu_naissance_fr', e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
             />
-            {errors.lieu_naissance_fr && (
-              <p className="text-red-500 text-xs mt-1">{errors.lieu_naissance_fr.message}</p>
+            {formErrors.lieu_naissance_fr && (
+              <p className="text-red-500 text-xs mt-1">{
+                typeof formErrors.lieu_naissance_fr === 'object' && 'message' in formErrors.lieu_naissance_fr
+                  ? formErrors.lieu_naissance_fr.message
+                  : String(formErrors.lieu_naissance_fr)
+              }</p>
             )}
           </div>
 
@@ -423,8 +459,12 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
               onChange={(e) => handleInputChange('lieu_naissance_ar', e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
             />
-            {errors.lieu_naissance_ar && (
-              <p className="text-red-500 text-xs mt-1">{errors.lieu_naissance_ar.message}</p>
+            {formErrors.lieu_naissance_ar && (
+              <p className="text-red-500 text-xs mt-1">{
+                typeof formErrors.lieu_naissance_ar === 'object' && 'message' in formErrors.lieu_naissance_ar
+                  ? formErrors.lieu_naissance_ar.message
+                  : String(formErrors.lieu_naissance_ar)
+              }</p>
             )}
           </div>
         </div>
@@ -441,8 +481,12 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
               onChange={(e) => handleInputChange('ville_fr', e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
             />
-            {errors.ville_fr && (
-              <p className="text-red-500 text-xs mt-1">{errors.ville_fr.message}</p>
+            {formErrors.ville_fr && (
+              <p className="text-red-500 text-xs mt-1">{
+                typeof formErrors.ville_fr === 'object' && 'message' in formErrors.ville_fr
+                  ? formErrors.ville_fr.message
+                  : String(formErrors.ville_fr)
+              }</p>
             )}
           </div>
 
@@ -457,8 +501,12 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
               onChange={(e) => handleInputChange('ville_ar', e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
             />
-            {errors.ville_ar && (
-              <p className="text-red-500 text-xs mt-1">{errors.ville_ar.message}</p>
+            {formErrors.ville_ar && (
+              <p className="text-red-500 text-xs mt-1">{
+                typeof formErrors.ville_ar === 'object' && 'message' in formErrors.ville_ar
+                  ? formErrors.ville_ar.message
+                  : String(formErrors.ville_ar)
+              }</p>
             )}
           </div>
         </div>
@@ -475,8 +523,12 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
               onChange={(e) => handleInputChange('adresse_fr', e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
             />
-            {errors.adresse_fr && (
-              <p className="text-red-500 text-xs mt-1">{errors.adresse_fr.message}</p>
+            {formErrors.adresse_fr && (
+              <p className="text-red-500 text-xs mt-1">{
+                typeof formErrors.adresse_fr === 'object' && 'message' in formErrors.adresse_fr
+                  ? formErrors.adresse_fr.message
+                  : String(formErrors.adresse_fr)
+              }</p>
             )}
           </div>
 
@@ -491,8 +543,12 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
               onChange={(e) => handleInputChange('adresse_ar', e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
             />
-            {errors.adresse_ar && (
-              <p className="text-red-500 text-xs mt-1">{errors.adresse_ar.message}</p>
+            {formErrors.adresse_ar && (
+              <p className="text-red-500 text-xs mt-1">{
+                typeof formErrors.adresse_ar === 'object' && 'message' in formErrors.adresse_ar
+                  ? formErrors.adresse_ar.message
+                  : String(formErrors.adresse_ar)
+              }</p>
             )}
           </div>
         </div>
@@ -509,8 +565,12 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
               onChange={(e) => handleInputChange('code_postale', parseInt(e.target.value))}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
             />
-            {errors.code_postale && (
-              <p className="text-red-500 text-xs mt-1">{errors.code_postale.message}</p>
+            {formErrors.code_postale && (
+              <p className="text-red-500 text-xs mt-1">{
+                typeof formErrors.code_postale === 'object' && 'message' in formErrors.code_postale
+                  ? formErrors.code_postale.message
+                  : String(formErrors.code_postale)
+              }</p>
             )}
           </div>
 
@@ -530,8 +590,12 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
               <option value="aucun">Aucun</option>
               <option value="autre">Autre</option>
             </select>
-            {errors.couverture_medicale && (
-              <p className="text-red-500 text-xs mt-1">{errors.couverture_medicale.message}</p>
+            {formErrors.couverture_medicale && (
+              <p className="text-red-500 text-xs mt-1">{
+                typeof formErrors.couverture_medicale === 'object' && 'message' in formErrors.couverture_medicale
+                  ? formErrors.couverture_medicale.message
+                  : String(formErrors.couverture_medicale)
+              }</p>
             )}
           </div>
         </div>
@@ -559,11 +623,16 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
             <input
               type="tel"
               {...register('tel', { required: 'Ce champ est obligatoire' })}
+              value={watch('tel') || ''}
               onChange={(e) => handleInputChange('tel', e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
             />
-            {errors.tel && (
-              <p className="text-red-500 text-xs mt-1">{errors.tel.message}</p>
+            {formErrors.tel && (
+              <p className="text-red-500 text-xs mt-1">{
+                typeof formErrors.tel === 'object' && 'message' in formErrors.tel
+                  ? formErrors.tel.message
+                  : String(formErrors.tel)
+              }</p>
             )}
           </div>
 
@@ -577,8 +646,12 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
               onChange={(e) => handleInputChange('tel_sec', e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
             />
-            {errors.tel_sec && (
-              <p className="text-red-500 text-xs mt-1">{errors.tel_sec.message}</p>
+            {formErrors.tel_sec && (
+              <p className="text-red-500 text-xs mt-1">{
+                typeof formErrors.tel_sec === 'object' && 'message' in formErrors.tel_sec
+                  ? formErrors.tel_sec.message
+                  : String(formErrors.tel_sec)
+              }</p>
             )}
           </div>
         </div>
@@ -594,8 +667,12 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
               onChange={(e) => handleInputChange('tel_fixe', e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
             />
-            {errors.tel_fixe && (
-              <p className="text-red-500 text-xs mt-1">{errors.tel_fixe.message}</p>
+            {formErrors.tel_fixe && (
+              <p className="text-red-500 text-xs mt-1">{
+                typeof formErrors.tel_fixe === 'object' && 'message' in formErrors.tel_fixe
+                  ? formErrors.tel_fixe.message
+                  : String(formErrors.tel_fixe)
+              }</p>
             )}
           </div>
 
@@ -609,8 +686,12 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
               onChange={(e) => handleInputChange('tel_verf', e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
             />
-            {errors.tel_verf && (
-              <p className="text-red-500 text-xs mt-1">{errors.tel_verf.message}</p>
+            {formErrors.tel_verf && (
+              <p className="text-red-500 text-xs mt-1">{
+                typeof formErrors.tel_verf === 'object' && 'message' in formErrors.tel_verf
+                  ? formErrors.tel_verf.message
+                  : String(formErrors.tel_verf)
+              }</p>
             )}
           </div>
         </div>
@@ -627,8 +708,12 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
               onChange={(e) => handleInputChange('email', e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
             />
-            {errors.email && (
-              <p className="text-red-500 text-xs mt-1">{errors.email.message}</p>
+            {formErrors.email && (
+              <p className="text-red-500 text-xs mt-1">{
+                typeof formErrors.email === 'object' && 'message' in formErrors.email
+                  ? formErrors.email.message
+                  : String(formErrors.email)
+              }</p>
             )}
           </div>
 
@@ -642,8 +727,12 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
               onChange={(e) => handleInputChange('email_mdp', e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
             />
-            {errors.email_mdp && (
-              <p className="text-red-500 text-xs mt-1">{errors.email_mdp.message}</p>
+            {formErrors.email_mdp && (
+              <p className="text-red-500 text-xs mt-1">{
+                typeof formErrors.email_mdp === 'object' && 'message' in formErrors.email_mdp
+                  ? formErrors.email_mdp.message
+                  : String(formErrors.email_mdp)
+              }</p>
             )}
           </div>
         </div>
@@ -659,8 +748,12 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
               onChange={(e) => handleInputChange('email_aca', e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
             />
-            {errors.email_aca && (
-              <p className="text-red-500 text-xs mt-1">{errors.email_aca.message}</p>
+            {formErrors.email_aca && (
+              <p className="text-red-500 text-xs mt-1">{
+                typeof formErrors.email_aca === 'object' && 'message' in formErrors.email_aca
+                  ? formErrors.email_aca.message
+                  : String(formErrors.email_aca)
+              }</p>
             )}
           </div>
 
@@ -674,8 +767,12 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
               onChange={(e) => handleInputChange('email_aca_mdp', e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
             />
-            {errors.email_aca_mdp && (
-              <p className="text-red-500 text-xs mt-1">{errors.email_aca_mdp.message}</p>
+            {formErrors.email_aca_mdp && (
+              <p className="text-red-500 text-xs mt-1">{
+                typeof formErrors.email_aca_mdp === 'object' && 'message' in formErrors.email_aca_mdp
+                  ? formErrors.email_aca_mdp.message
+                  : String(formErrors.email_aca_mdp)
+              }</p>
             )}
           </div>
         </div>
@@ -693,8 +790,12 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
               onChange={(e) => handleInputChange('taille_poids', parseFloat(e.target.value))}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
             />
-            {errors.taille_poids && (
-              <p className="text-red-500 text-xs mt-1">{errors.taille_poids.message}</p>
+            {formErrors.taille_poids && (
+              <p className="text-red-500 text-xs mt-1">{
+                typeof formErrors.taille_poids === 'object' && 'message' in formErrors.taille_poids
+                  ? formErrors.taille_poids.message
+                  : String(formErrors.taille_poids)
+              }</p>
             )}
           </div>
 
@@ -709,8 +810,12 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
               onChange={(e) => handleInputChange('taille_longueure', parseFloat(e.target.value))}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
             />
-            {errors.taille_longueure && (
-              <p className="text-red-500 text-xs mt-1">{errors.taille_longueure.message}</p>
+            {formErrors.taille_longueure && (
+              <p className="text-red-500 text-xs mt-1">{
+                typeof formErrors.taille_longueure === 'object' && 'message' in formErrors.taille_longueure
+                  ? formErrors.taille_longueure.message
+                  : String(formErrors.taille_longueure)
+              }</p>
             )}
           </div>
         </div>
@@ -727,7 +832,7 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
                   type="radio"
                   name="carte_postal"
                   value={1}
-                  checked={watchCartePostal === 1}
+                  checked={watch('carte_postal') === 1}
                   onChange={() => handleInputChange('carte_postal', 1)}
                   className="mr-2"
                 />
@@ -738,7 +843,7 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
                   type="radio"
                   name="carte_postal"
                   value={0}
-                  checked={watchCartePostal === 0}
+                  checked={watch('carte_postal') === 0}
                   onChange={() => handleInputChange('carte_postal', 0)}
                   className="mr-2"
                 />
@@ -756,7 +861,7 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
                   type="radio"
                   name="compte_bancaire"
                   value={1}
-                  checked={watchCompteBancaire === 1}
+                  checked={watch('compte_bancaire') === 1}
                   onChange={() => handleInputChange('compte_bancaire', 1)}
                   className="mr-2"
                 />
@@ -767,7 +872,7 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
                   type="radio"
                   name="compte_bancaire"
                   value={0}
-                  checked={watchCompteBancaire === 0}
+                  checked={watch('compte_bancaire') === 0}
                   onChange={() => handleInputChange('compte_bancaire', 0)}
                   className="mr-2"
                 />
@@ -809,7 +914,7 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
           <div style={{ display: display2 }}>
             <input
               type="text"
-              value={watchHandicap === 'Veuillez préciser...' ? '' : (watchHandicap ?? '')}
+              value={watch('handicap') === 'Veuillez préciser...' ? '' : (watch('handicap') ?? '')}
               placeholder="Type d'handicap"
               onChange={(e) => handleInputChange('handicap', e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
@@ -820,7 +925,6 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
         {/* Documents */}
         <div>
           <h4 className="text-md font-medium text-gray-700 mb-4">Ajouter vos documents *</h4>
-          
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -839,7 +943,6 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
                 ))}
               </select>
             </div>
-
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Fichier
@@ -853,15 +956,13 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
               />
             </div>
           </div>
-
-          {/* Fichiers ajoutés */}
           {files.length > 0 && (
             <div className="space-y-2">
               <h5 className="text-sm font-medium text-gray-700">Documents ajoutés :</h5>
               {files.map((fileUpload, index) => (
                 <div key={index} className="flex items-center justify-between bg-gray-50 p-2 rounded">
                   <span className="text-sm">
-                    {fileOptions.find(opt => opt.value === fileUpload.type)?.label}: {fileUpload.file.name}
+                    {fileOptions.find((opt) => opt.value === fileUpload.type)?.label}: {fileUpload.file.name}
                   </span>
                   <button
                     type="button"
@@ -874,8 +975,7 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
               ))}
             </div>
           )}
-
-          {files.length < 3 && (
+          {isSubmitted && files.length < 3 && (
             <div className="flex items-center text-amber-600 text-sm mt-2">
               <AlertCircle className="h-4 w-4 mr-1" />
               Veuillez télécharger tous les documents requis (Photo, CIN recto, CIN verso)
@@ -883,17 +983,14 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
           )}
         </div>
 
-        {/* Bouton de soumission */}
-        <div className="flex justify-between">
-          <div>
-            {/* Pas de bouton précédent pour la première étape */}
-          </div>
+        {/* Bouton */}
+        <div className="flex justify-end">
           <button
             type="submit"
-            disabled={isLoading || submitStatus !== 'idle'}
+            disabled={submitStatus !== 'idle'}
             className="px-6 py-2 bg-primary text-white rounded-md hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
-            {isLoading || submitStatus !== 'idle' ? 'Enregistrement...' : 'Suivant'}
+            {submitStatus !== 'idle' ? 'Enregistrement...' : 'Suivant'}
           </button>
         </div>
       </form>
@@ -901,4 +998,4 @@ const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
   );
 };
 
-export default PersonalInfoStep;
+export default PersonnalInfo;

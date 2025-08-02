@@ -1,81 +1,85 @@
-// @ts-nocheck
-import React, { useState, useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useState, useEffect } from 'react';
+// import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import { Settings, Users, UserCheck, Shuffle } from 'lucide-react';
-import DataTable from '../../../components/ui/DataTable.tsx';
+import DataTable, { DataTableColumn } from '../../../components/ui/DataTable';
 import { fetchAssignments, reassignStudent } from '../../../store/slices/assignmentSlice';
-import { fetchEtudiants } from '../../../store/slices/etudiantSlice';
+import { getEtudiants } from '../../../store/slices/etudiantSlice';
 import { fetchUsers } from '../../../store/slices/userSlice';
 
 const AffectationsList = () => {
-  const { t } = useTranslation();
-  const dispatch = useDispatch();
-  const { items: assignments } = useSelector(state => state.assignment);
-  const { items: etudiants } = useSelector(state => state.etudiant);
-  const { items: users } = useSelector(state => state.user);
+  // const { t } = useTranslation();
+  const dispatch = useDispatch<any>();
+  const { items: assignments } = useSelector((state: any) => state.assignment);
+  // const { items: etudiants } = useSelector((state: any) => state.etudiant);
+  const { items: users } = useSelector((state: any) => state.user);
   const [showReassignModal, setShowReassignModal] = useState(false);
-  const [selectedAssignment, setSelectedAssignment] = useState(null);
+  const [selectedAssignment, setSelectedAssignment] = useState<any>(null);
   const [selectedEmployee, setSelectedEmployee] = useState('');
 
   useEffect(() => {
     dispatch(fetchAssignments());
-    dispatch(fetchEtudiants());
+    dispatch(getEtudiants());
     dispatch(fetchUsers());
   }, [dispatch]);
 
   // Get only employees
-  const employees = users.filter(user => user.role === 'employee');
+  const employees = users.filter((user: any) => user.role === 'employee');
 
-  const columns = [
+  const columns: DataTableColumn<any>[] = [
     { key: 'etudiantNom', label: 'Étudiant', sortable: true },
     { key: 'employeNom', label: 'Employé assigné', sortable: true },
-    { key: 'dateAssignation', label: 'Date d\'assignation', sortable: true, render: (value) => 
-      new Date(value).toLocaleDateString('fr-FR')
-    },
-    { key: 'statut', label: 'Statut', render: (value) => (
+    { key: 'dateAssignation', label: "Date d'assignation", sortable: true, render: (value: any) => value ? new Date(value as string).toLocaleDateString('fr-FR') : '' },
+    { key: 'statut', label: 'Statut', render: (value: any) => (
       <span className={`px-2 py-1 rounded-full text-xs font-medium ${
         value === 'Actif' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
       }`}>
         {value}
       </span>
-    )}
+    ) },
+    {
+      key: 'actions' as keyof any,
+      label: 'Actions',
+      render: (_: any, assignment: any) => (
+        <button
+          onClick={() => handleReassign(assignment)}
+          className="p-1 text-blue-600 hover:text-blue-800 transition-colors"
+          title="Réassigner"
+        >
+          <Shuffle className="h-4 w-4" />
+        </button>
+      ),
+    },
   ];
 
-  const handleReassign = (assignment) => {
+  const handleReassign = (assignment: any) => {
     setSelectedAssignment(assignment);
     setShowReassignModal(true);
   };
 
   const handleConfirmReassign = () => {
     if (selectedAssignment && selectedEmployee) {
-      const employee = employees.find(e => e.id === selectedEmployee);
+      const employee = employees.find((e: any) => e.id === selectedEmployee);
       dispatch(reassignStudent({
-        etudiantId: selectedAssignment.etudiantId,
-        newEmployeId: selectedEmployee,
-        newEmployeNom: `${employee.prenom} ${employee.nom}`
-      }));
+        id: selectedAssignment.id,
+        data: {
+          newEmployeId: selectedEmployee,
+          newEmployeNom: `${employee.prenom} ${employee.nom}`
+        }
+      }) as any);
       setShowReassignModal(false);
       setSelectedAssignment(null);
       setSelectedEmployee('');
     }
   };
 
-  const customActions = (assignment) => (
-    <button
-      onClick={() => handleReassign(assignment)}
-      className="p-1 text-blue-600 hover:text-blue-800 transition-colors"
-      title="Réassigner"
-    >
-      <Shuffle className="h-4 w-4" />
-    </button>
-  );
+  // customActions removed; now handled in columns
 
   // Statistics
   const totalAssignments = assignments.length;
-  const employeeStats = employees.map(employee => ({
+  const employeeStats = employees.map((employee: any) => ({
     ...employee,
-    assignedCount: assignments.filter(a => a.employeId === employee.id).length
+    assignedCount: assignments.filter((a: any) => a.employeId === employee.id).length
   }));
 
   return (
@@ -129,7 +133,7 @@ const AffectationsList = () => {
           Répartition des charges par employé
         </h3>
         <div className="space-y-3">
-          {employeeStats.map(employee => (
+          {employeeStats.map((employee: any) => (
             <div key={employee.id} className="flex items-center justify-between">
               <div className="flex items-center space-x-3">
                 <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center">
@@ -157,12 +161,11 @@ const AffectationsList = () => {
         </div>
       </div>
 
-      <DataTable
+      <DataTable<any>
         data={assignments}
         columns={columns}
         searchable={true}
         filterable={true}
-        customActions={customActions}
       />
 
       {/* Reassign Modal */}
@@ -191,8 +194,8 @@ const AffectationsList = () => {
               >
                 <option value="">Sélectionner un employé</option>
                 {employees
-                  .filter(e => e.id !== selectedAssignment?.employeId)
-                  .map(employee => (
+                  .filter((e: any) => e.id !== selectedAssignment?.employeId)
+                  .map((employee: any) => (
                     <option key={employee.id} value={employee.id}>
                       {employee.prenom} {employee.nom}
                     </option>

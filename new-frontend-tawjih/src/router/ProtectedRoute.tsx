@@ -1,7 +1,7 @@
 import React from 'react';
 import { useSelector } from 'react-redux';
 import { Navigate, useLocation } from 'react-router-dom';
-import { RootState } from '../store';
+import { RootState } from '../store/store';
 
 const ProtectedRoute = ({ children, requiredRole, requiresSubscription = false }: {
   children: React.ReactNode;

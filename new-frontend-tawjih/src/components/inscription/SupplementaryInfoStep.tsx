@@ -110,16 +110,29 @@ const SupplementaryInfoStep: React.FC<SupplementaryInfoStepProps> = ({
     if (hasEmptyLoisir || hasEmptyLangue) {
       return;
     }
-    const submitData = {
-      ...formData,
-      diplomes: diplomes,
-      prix: prix,
-      loisirs: selectedLoisirs.map((loisir, i) => ({ loisir_id: loisir, range_loisir: i + 1 })),
-      langues: selectedLangues.map((langue, i) => ({ langue_id: langue, range_langue: i + 1 })),
-      loisir_personalise: loisirs.map((loisir, i) => ({ nom: loisir.nom, range_loisir: i + 1 })),
-      langue_personalise: langues.map((langue, i) => ({ nom: langue.nom, range_langue: i + 1 })),
-      etudiant_id: idEtud
+    // Mapping frontend fields to backend-required names
+    const fieldMap: Record<string, string> = {
+      motivation: 'motivation',
+      diplomes: 'diplomes',
+      prix: 'prix',
+      loisirs: 'loisirs',
+      langues: 'langues',
+      etudiant_id: 'etudiant_id',
+      // Add more mappings if backend expects different names
     };
+    const submitData: any = {};
+    Object.keys(fieldMap).forEach(key => {
+      let value;
+      if (key === 'diplomes') value = diplomes;
+      else if (key === 'prix') value = prix;
+      else if (key === 'loisirs') value = selectedLoisirs.map((loisir, i) => ({ loisir_id: loisir, range_loisir: i + 1 }));
+      else if (key === 'langues') value = selectedLangues.map((langue, i) => ({ langue_id: langue, range_langue: i + 1 }));
+      else if (key === 'etudiant_id') value = idEtud;
+      else value = formData[key];
+      submitData[fieldMap[key]] = value;
+    });
+    submitData.loisir_personalise = loisirs.map((loisir, i) => ({ nom: loisir.nom, range_loisir: i + 1 }));
+    submitData.langue_personalise = langues.map((langue, i) => ({ nom: langue.nom, range_langue: i + 1 }));
     if (selectedLangues.length === 0 || selectedLoisirs.length === 0) {
       return;
     }

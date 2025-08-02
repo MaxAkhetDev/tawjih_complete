@@ -14,7 +14,6 @@ class Universite extends Model
         'abr',
         'nom_ar',
         'nom_fr',
-
         'tel',
         'email',
         'duree_formation',
