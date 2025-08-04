@@ -50,6 +50,7 @@ import SecretaireAffectations from '../pages/secretaire/affectations/Affectation
 // Admin pages
 import AdminDashboard from '../pages/admin/Dashboard.tsx';
 import AdminUsers from '../pages/admin/utilisateurs/UsersList.tsx';
+
 // Imports commentés car routes non utilisées
 // import AdminUniversites from '../pages/admin/universites/UniversitesList';
 // import AdminVilles from '../pages/admin/villes/VillesList';

@@ -125,6 +125,7 @@ const InscriptionForm: React.FC<InscriptionFormProps> = ({ onComplete }) => {
         return (
           <BaccalaureatInfoStep
             data={formData.baccalaureatInfo as any}
+            idEtudiant = {formData.personalInfo?.id || ''}
             onDataChange={(data) => handleDataChange('baccalaureatInfo', data)}
             {...commonProps}
           />

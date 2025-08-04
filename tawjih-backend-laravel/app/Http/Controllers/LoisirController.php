@@ -12,8 +12,11 @@ class LoisirController extends Controller
      */
     public function index()
     {
-
-        return Loisir::where("nom_fr","!=","autre")->get();
+        $loisirs = Loisir::where("nom_fr", "!=", "autre")->get();
+        return response()->json([
+            'status' => true,
+            'loisirs' => $loisirs
+        ], 200);
     }
 
 
@@ -26,8 +29,12 @@ class LoisirController extends Controller
             'nom_ar' => 'required',
             'nom_fr' => 'required'
         ]);
-        Loisir::create($ls);
-        return $ls;
+        $loisir = Loisir::create($ls);
+        return response()->json([
+            'status' => true,
+            'message' => 'Loisir ajouté avec succès !',
+            'loisir' => $loisir
+        ], 201);
     }
 
     /**
@@ -35,7 +42,10 @@ class LoisirController extends Controller
      */
     public function show(Loisir $loisir)
     {
-        return $loisir;
+        return response()->json([
+            'status' => true,
+            'loisir' => $loisir
+        ], 200);
     }
 
 
@@ -50,7 +60,11 @@ class LoisirController extends Controller
             'nom_fr' => 'required'
         ]);
         $loisir->update($ls);
-        return $ls;
+        return response()->json([
+            'status' => true,
+            'message' => 'Loisir modifié avec succès !',
+            'loisir' => $loisir
+        ], 200);
     }
 
     /**
@@ -59,6 +73,9 @@ class LoisirController extends Controller
     public function destroy(Loisir $loisir)
     {
         $loisir->delete();
-        return ['message' => "loisir supprimé"];
+        return response()->json([
+            'status' => true,
+            'message' => 'Loisir supprimé avec succès !'
+        ], 200);
     }
 }

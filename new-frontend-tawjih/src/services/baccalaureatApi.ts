@@ -2,22 +2,22 @@ import api from './api';
 
 // Services pour les baccalauréats
 
-import type { Baccalaureat } from '../store/slices/baccalaureatSlice';
+import type { BaccalaureatNote } from '../store/slices/baccalaureatSlice';
 
 export const baccalaureatApi = {
-  fetchAll: async (): Promise<Baccalaureat[]> => {
+  fetchAll: async (): Promise<BaccalaureatNote[]> => {
     const response = await api.get('/api/v1/baccalaureats');
-    return response.data as Baccalaureat[];
+    return response.data as BaccalaureatNote[];
   },
 
-  create: async (data: Partial<Baccalaureat>): Promise<Baccalaureat> => {
-    const response = await api.post('/api/v1/baccalaureats', data);
-    return response.data as Baccalaureat;
+  create: async (data: Partial<BaccalaureatNote>): Promise<BaccalaureatNote> => {
+    const response = await api.post('/api/v1/bacnotes', data);
+    return response.data as BaccalaureatNote;
   },
 
-  update: async (id: string, data: Partial<Baccalaureat>): Promise<Baccalaureat> => {
-    const response = await api.put(`/api/v1/baccalaureats/${id}`, data);
-    return response.data as Baccalaureat;
+  update: async (etu_id: string, data: Partial<BaccalaureatNote>): Promise<BaccalaureatNote> => {
+    const response = await api.put(`/api/v1/bacnotes/by-etudiant/${etu_id}/`, data);
+    return response.data as BaccalaureatNote;
   },
 
   delete: async (id: string): Promise<string> => {
@@ -25,13 +25,13 @@ export const baccalaureatApi = {
     return id;
   },
 
-  fetchById: async (id: string): Promise<Baccalaureat> => {
+  fetchById: async (id: string): Promise<BaccalaureatNote> => {
     const response = await api.get(`/api/v1/baccalaureats/${id}`);
-    return response.data as Baccalaureat;
+    return response.data as BaccalaureatNote;
   },
 
-  fetchByEtudiant: async (etudiantId: string): Promise<Baccalaureat[]> => {
-    const response = await api.get(`/api/v1/etudiants/${etudiantId}/baccalaureats`);
-    return response.data as Baccalaureat[];
+  fetchByEtudiant: async (etudiantId: string): Promise<BaccalaureatNote[]> => {
+    const response = await api.get(`/api/v1/bacnotes/${etudiantId}/`);
+    return response.data as BaccalaureatNote[];
   }
 };

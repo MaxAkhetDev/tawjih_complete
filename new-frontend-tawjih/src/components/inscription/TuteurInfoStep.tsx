@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { useDispatch, useSelector } from 'react-redux';
 import { X } from 'lucide-react';
-import { createTuteurInfo } from '../../store/slices/inscriptionSlice';
+import { getTuteurByEtudiantId, updateTuteurByEtudiantId, createTuteur } from '../../store/slices/tuteurSlice';
 import { TuteurInfo, FormStepProps, FileUpload } from '../../models/Etudiant';
 import { RootState, AppDispatch } from '../../store/store';
 
@@ -17,11 +17,9 @@ const TuteurInfoStep: React.FC<TuteurInfoStepProps> = ({
 }) => {
   const dispatch = useDispatch<AppDispatch>();
   const { etudiantId, stepLoading } = useSelector((state: RootState) => state.inscription);
-  // Assume parentmp and etudiant slices exist in Redux as in legacy
-  const { loading, pere, mere } = useSelector((state: any) => state.parentmp || {});
+  const { currentTuteur, loading, error } = useSelector((state: any) => state.tuteur || {});
   const { idEtud } = useSelector((state: any) => state.etudiant || {});
 
-  // Legacy tuteur object
   const emptyTuteur = {
     relation: '',
     nom: '',
@@ -31,8 +29,6 @@ const TuteurInfoStep: React.FC<TuteurInfoStepProps> = ({
     cin: '',
     profession_ar: '',
     profession_fr: '',
-    ville_ar: '',
-    ville_fr: '',
     tel: '',
     email: '',
     lieu_travail_fr: '',
@@ -41,7 +37,7 @@ const TuteurInfoStep: React.FC<TuteurInfoStepProps> = ({
     etudiant_id: idEtud || etudiantId || ''
   };
 
-  const [formData, setFormData] = useState<any>(data || emptyTuteur);
+  const [formData, setFormData] = useState<any>(emptyTuteur);
   const [files, setFiles] = useState<FileUpload[]>([]);
   const [selectedFileType, setSelectedFileType] = useState('');
 
@@ -55,29 +51,34 @@ const TuteurInfoStep: React.FC<TuteurInfoStepProps> = ({
     defaultValues: formData
   });
 
-  useEffect(() => {
-    reset(formData);
-  }, [formData, reset]);
 
+  // Charge le tuteur existant à l'ouverture du step
   useEffect(() => {
-    Object.entries(formData).forEach(([key, value]) => {
-      setValue(key, value || '', { shouldValidate: true, shouldDirty: true });
-    });
-  }, [formData, setValue]);
-
-  // Radio tuteur selection logic
-  const handleTuteurRadio = (type: 'autre' | 'pere' | 'mere') => {
-    if (type === 'pere' && pere) {
-      setFormData({ ...pere, etudiant_id: idEtud || etudiantId || '' });
-    } else if (type === 'mere' && mere) {
-      setFormData({ ...mere, etudiant_id: idEtud || etudiantId || '' });
-    } else {
-      setFormData({ ...emptyTuteur, etudiant_id: idEtud || etudiantId || '' });
+    if ((idEtud || etudiantId) && !currentTuteur) {
+      dispatch(getTuteurByEtudiantId(idEtud || etudiantId));
     }
+  }, [dispatch, idEtud, etudiantId, currentTuteur]);
+
+  // Met à jour le formData si le tuteur existe
+  useEffect(() => {
+    if (currentTuteur) {
+      setFormData({ ...emptyTuteur, ...currentTuteur });
+      reset({ ...emptyTuteur, ...currentTuteur });
+    } else {
+      setFormData(emptyTuteur);
+      reset(emptyTuteur);
+    }
+  }, [currentTuteur, reset]);
+
+  // Radio tuteur selection logic (simplifiée, car on ne récupère que le tuteur principal)
+  const handleTuteurRadio = (type: 'autre' | 'pere' | 'mere') => {
+    setFormData({ ...formData, relation: type });
+    setValue('relation', type, { shouldValidate: true, shouldDirty: true });
   };
 
   const onInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
+    setValue(e.target.name, e.target.value, { shouldValidate: true, shouldDirty: true });
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -97,34 +98,17 @@ const TuteurInfoStep: React.FC<TuteurInfoStepProps> = ({
 
   const onSubmit = async (formDataSubmit: any) => {
     try {
-      // Mapping pour le backend
       const tuteurPayload = {
-        nom: formDataSubmit.tuteur_nom,
-        nom_ar: formDataSubmit.tuteur_nom_ar,
-        prenom: formDataSubmit.tuteur_prenom,
-        prenom_ar: formDataSubmit.tuteur_prenom_ar,
-        profession_fr: formDataSubmit.tuteur_profession,
-        profession_ar: formDataSubmit.tuteur_profession_ar,
-        cin: formDataSubmit.tuteur_cin,
-        tel: formDataSubmit.tuteur_tel,
-        email: formDataSubmit.tuteur_email ?? '',
-        lieu_travail_fr: formDataSubmit.tuteur_lieu_travail,
-        lieu_travail_ar: formDataSubmit.tuteur_lieu_travail_ar,
-        date_naiss: formDataSubmit.tuteur_date_naissance,
-        relation: formDataSubmit.tuteur_relation,
-        etudiant_id: etudiantId ?? '',
+        ...formData,
+        ...formDataSubmit,
+        etudiant_id: idEtud || etudiantId || '',
       };
-      const dataToSend = new FormData();
-      (Object.keys(tuteurPayload) as Array<keyof typeof tuteurPayload>).forEach(key => {
-        const value = tuteurPayload[key];
-        if (value !== null && value !== undefined) {
-          dataToSend.append(key, value.toString());
-        }
-      });
-      files.forEach(fileUpload => {
-        dataToSend.append(fileUpload.type, fileUpload.file);
-      });
-      const result = await dispatch(createTuteurInfo(dataToSend as any)).unwrap();
+      let result;
+      if (currentTuteur && currentTuteur.id) {
+        result = await dispatch(updateTuteurByEtudiantId({ etudiantId: idEtud || etudiantId, data: tuteurPayload })).unwrap();
+      } else {
+        result = await dispatch(createTuteur(tuteurPayload)).unwrap();
+      }
       if (result) {
         onNext();
       }
@@ -155,7 +139,7 @@ const TuteurInfoStep: React.FC<TuteurInfoStepProps> = ({
             <ul className="flex gap-4">
               <li>
                 <label className="flex items-center gap-2">
-                  <input type="radio" name="tuteur" id="autre" checked={formData.relation === ''} onChange={() => handleTuteurRadio('autre')} />
+                  <input type="radio" name="tuteur" id="autre" checked={formData.relation === '' || formData.relation === 'autre'} onChange={() => handleTuteurRadio('autre')} />
                   Autre
                 </label>
               </li>

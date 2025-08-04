@@ -13,6 +13,7 @@ import { Etudiant } from '../models/Etudiant';
 import { CheckCircle, Circle, AlertCircle, ArrowLeft } from 'lucide-react';
 import { getEtudiantByUser } from '../store/slices/etudiantSlice';
 import { fetchParentsByEtudiant } from '../store/slices/parentmpSlice';
+import { fetchBaccalaureatsByEtudiant } from '../store/slices/baccalaureatSlice';
 
 const Inscription: React.FC = () => {
   const dispatch = useDispatch<AppDispatch>();
@@ -20,8 +21,11 @@ const Inscription: React.FC = () => {
   const location = useLocation();
   const { user } = useSelector((state: RootState) => state.auth);
   
-  const { currentStep, etudiantId, personalInfo, parentInfo, tuteurInfo, baccalaureatInfo, supplementaryInfo } = useSelector((state: RootState) => state.inscription);
+  const { currentStep, etudiantId, personalInfo, parentInfo, tuteurInfo,  supplementaryInfo } = useSelector((state: RootState) => state.inscription);
 
+  // Typage souple pour supporter les deux formats possibles
+  type BaccalaureatBackendResponse = { status: boolean; bacnote?: any };
+  const currentBaccalaureatRaw = useSelector((state: RootState) => state.baccalaureat.currentBaccalaureat);
   // Initialiser les données du formulaire
   const { etudiantInfo } = useSelector((state: RootState) => state.etudiant);
   const parents = useSelector((state: RootState) => state.parentmp.items);
@@ -31,6 +35,16 @@ const Inscription: React.FC = () => {
       dispatch(fetchParentsByEtudiant(etudiantInfo.id));
     }
   }, [etudiantInfo.id, dispatch]);
+
+  // Charger le baccalauréat existant si l'étudiant existe
+  useEffect(() => {
+    if (etudiantInfo.id) {
+      dispatch(fetchBaccalaureatsByEtudiant(etudiantInfo.id));
+    }
+  }, [etudiantInfo.id, dispatch]);
+
+  // Récupérer les baccalaureats à chaque changement d'etudiantId
+
 
   const [formData, setFormData] = useState<Partial<Etudiant>>(personalInfo || {});
   
@@ -53,7 +67,7 @@ const Inscription: React.FC = () => {
 
   useEffect(() => {
     // Initialiser l'étape actuelle si elle n'est pas définie
-    console.log("test", parents);
+    console.log("testbc34", currentBaccalaureatRaw);
   }, [parents]);
 
   const steps = [
@@ -167,28 +181,51 @@ const Inscription: React.FC = () => {
     tuteur_email: tuteurInfo?.tuteur_email ?? ''
   });
 
-  const getDefaultBaccalaureatData = () => ({
-    annee_1bac: baccalaureatInfo?.annee_1bac ?? null,
-    annee_2bac: baccalaureatInfo?.annee_2bac ?? null,
-    filiere_1bac: baccalaureatInfo?.filiere_1bac ?? '',
-    filiere_2bac: baccalaureatInfo?.filiere_2bac ?? '',
-    etab_nom_1bac: baccalaureatInfo?.etab_nom_1bac ?? '',
-    etab_nom_2bac: baccalaureatInfo?.etab_nom_2bac ?? '',
-    etab_adresse: baccalaureatInfo?.etab_adresse ?? '',
-    etab_type: baccalaureatInfo?.etab_type ?? 'public',
-    option: baccalaureatInfo?.option ?? 'français',
-    bac_type: baccalaureatInfo?.bac_type ?? 'normal',
-    moy_regional: baccalaureatInfo?.moy_regional ?? null,
-    moy_general_cc_1bac: baccalaureatInfo?.moy_general_cc_1bac ?? null,
-    moy_cc_s1_2bac: baccalaureatInfo?.moy_cc_s1_2bac ?? null,
-    note_ar_regional: baccalaureatInfo?.note_ar_regional ?? null,
-    note_fr_regional: baccalaureatInfo?.note_fr_regional ?? null,
-    note_cc_math: baccalaureatInfo?.note_cc_math ?? null,
-    note_cc_pc: baccalaureatInfo?.note_cc_pc ?? null,
-    note_cc_fr: baccalaureatInfo?.note_cc_fr ?? null,
-    note_cc_ang: baccalaureatInfo?.note_cc_ang ?? null,
-    note_cc_sp: baccalaureatInfo?.note_cc_sp ?? null
-  });
+  const getDefaultBaccalaureatData = () => {
+    let bac: any = {};
+    if (currentBaccalaureatRaw && typeof currentBaccalaureatRaw === 'object') {
+      if ('status' in currentBaccalaureatRaw && 'bacnote' in currentBaccalaureatRaw) {
+        // Nouveau format backend
+        bac = (currentBaccalaureatRaw as BaccalaureatBackendResponse).bacnote || {};
+      } else {
+        // Ancien format direct (BaccalaureatNote)
+        bac = currentBaccalaureatRaw;
+      }
+    }
+    return {
+      id: bac?.id || '',
+      etudiant_id: (etudiantInfo?.id ? String(etudiantInfo.id) : ''),
+      etab_nom_1bac: bac?.etab_nom_1bac ?? '',
+      etab_adresse: bac?.etab_adresse ?? '',
+      etab_nom_2bac: bac?.etab_nom_2bac ?? '',
+      etab_type: bac?.etab_type ?? 'public',
+      filiere_1bac: bac?.filiere_1bac ?? '',
+      filiere_2bac: bac?.filiere_2bac ?? '',
+      option: bac?.option ?? 'français',
+      bac_type: bac?.bac_type ?? 'normal',
+      annee_1bac: typeof bac?.annee_1bac === 'number' ? bac.annee_1bac : (bac?.annee_1bac ? Number(bac.annee_1bac) : 0),
+      annee_2bac: typeof bac?.annee_2bac === 'number' ? bac.annee_2bac : (bac?.annee_2bac ? Number(bac.annee_2bac) : 0),
+      moy_regional: typeof bac?.moy_regional === 'number' ? bac.moy_regional : (bac?.moy_regional ? Number(bac.moy_regional) : 0),
+      note_ar_regional: typeof bac?.note_ar_regional === 'number' ? bac.note_ar_regional : (bac?.note_ar_regional ? Number(bac.note_ar_regional) : 0),
+      note_fr_regional: typeof bac?.note_fr_regional === 'number' ? bac.note_fr_regional : (bac?.note_fr_regional ? Number(bac.note_fr_regional) : 0),
+      moy_general_cc_1bac: typeof bac?.moy_general_cc_1bac === 'number' ? bac.moy_general_cc_1bac : (bac?.moy_general_cc_1bac ? Number(bac.moy_general_cc_1bac) : 0),
+      moy_cc_s1_2bac: typeof bac?.moy_cc_s1_2bac === 'number' ? bac.moy_cc_s1_2bac : (bac?.moy_cc_s1_2bac ? Number(bac.moy_cc_s1_2bac) : 0),
+      note_cc_math: typeof bac?.note_cc_math === 'number' ? bac.note_cc_math : (bac?.note_cc_math ? Number(bac.note_cc_math) : 0),
+      note_cc_pc: typeof bac?.note_cc_pc === 'number' ? bac.note_cc_pc : (bac?.note_cc_pc ? Number(bac.note_cc_pc) : 0),
+      note_cc_fr: typeof bac?.note_cc_fr === 'number' ? bac.note_cc_fr : (bac?.note_cc_fr ? Number(bac.note_cc_fr) : 0),
+      note_cc_ang: typeof bac?.note_cc_ang === 'number' ? bac.note_cc_ang : (bac?.note_cc_ang ? Number(bac.note_cc_ang) : 0),
+      note_cc_sp: typeof bac?.note_cc_sp === 'number' ? bac.note_cc_sp : (bac?.note_cc_sp ? Number(bac.note_cc_sp) : 0),
+      // Champs URLs des fichiers
+      attestation_bac_url: bac?.attestation_bac_url ?? '',
+      attestation_bac_digital_url: bac?.attestation_bac_digital_url ?? '',
+      releve_note_national_url: bac?.releve_note_national_url ?? '',
+      releve_note_regional_url: bac?.releve_note_regional_url ?? '',
+      releve_note_s1_2bac_url: bac?.releve_note_s1_2bac_url ?? '',
+      releve_note_s2_2bac_url: bac?.releve_note_s2_2bac_url ?? '',
+      releve_note_s1_1bac_url: bac?.releve_note_s1_1bac_url ?? '',
+      releve_note_s2_1bac_url: bac?.releve_note_s2_1bac_url ?? '',
+    };
+  };
 
   const getDefaultSupplementaryData = () => ({
     motivation: supplementaryInfo?.motivation ?? '',
@@ -244,7 +281,7 @@ const Inscription: React.FC = () => {
       case 3:
         return Boolean(tuteurInfo?.tuteur_nom && tuteurInfo?.tuteur_prenom);
       case 4:
-        return Boolean(baccalaureatInfo?.etab_nom_1bac && baccalaureatInfo?.annee_1bac);
+        return Boolean(currentBaccalaureatRaw?.etab_nom_1bac && currentBaccalaureatRaw?.annee_1bac);
       case 5:
         return Boolean(supplementaryInfo?.motivation);
       default:
@@ -338,6 +375,7 @@ const Inscription: React.FC = () => {
             onDataChange={handleBaccalaureatDataChange}
             onNext={handleNext}
             onPrevious={handlePrevious}
+            idEtudiant={etudiantInfo.id || ''}
             errors={{}}
           />
         );
@@ -478,3 +516,7 @@ const Inscription: React.FC = () => {
 };
 
 export default Inscription;
+function fetchBaccalaureatByEtudiant(id: string): any {
+  throw new Error('Function not implemented.');
+}
+

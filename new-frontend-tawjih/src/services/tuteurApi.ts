@@ -56,7 +56,7 @@ export const tuteurApi = {
   },
 
   updateByEtudiantId: async (etudiantId: string, data: Partial<Tuteur>): Promise<{ status: boolean; message: string; tuteur?: Tuteur }> => {
-    const response = await api.put(`/api/v1/tuteurs/by-etudiant/${etudiantId}`, data);
+    const response = await api.put(`/api/v1/tuteurs/by-etudiant/${etudiantId}/`, data);
     return response.data as { status: boolean; message: string; tuteur?: Tuteur };
   }
 };

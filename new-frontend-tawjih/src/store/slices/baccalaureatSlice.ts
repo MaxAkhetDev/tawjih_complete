@@ -2,7 +2,8 @@ import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
 import { baccalaureatApi } from '../../services/baccalaureatApi';
 
 // Define the Baccalaureat type
-export interface Baccalaureat {
+export interface BaccalaureatNote {
+  // Champs du modèle principal
   id: string;
   etudiant_id: string;
   etab_nom_1bac: string;
@@ -15,9 +16,31 @@ export interface Baccalaureat {
   annee_2bac: number;
   filiere_1bac: string;
   filiere_2bac: string;
+
+  // Champs du modèle Note (flat)
+  moy_regional: number;
+  note_ar_regional: number;
+  note_fr_regional: number;
+  moy_general_cc_1bac: number;
+  moy_cc_s1_2bac: number;
+  note_cc_math: number;
+  note_cc_pc: number;
+  note_cc_fr: number;
+  note_cc_ang: number;
+  note_cc_sp: number;
+
+  // URLs des fichiers (flat)
+  attestation_bac_url?: string;
+  attestation_bac_digital_url?: string;
+  releve_note_national_url?: string;
+  releve_note_regional_url?: string;
+  releve_note_s1_2bac_url?: string;
+  releve_note_s2_2bac_url?: string;
+  releve_note_s1_1bac_url?: string;
+  releve_note_s2_1bac_url?: string;
 }
 
-export const fetchBaccalaureats = createAsyncThunk<Baccalaureat[], void, { rejectValue: string }>(
+export const fetchBaccalaureats = createAsyncThunk<BaccalaureatNote[], void, { rejectValue: string }>(
   'baccalaureat/fetchAll',
   async (_, { rejectWithValue }) => {
     try {
@@ -28,7 +51,7 @@ export const fetchBaccalaureats = createAsyncThunk<Baccalaureat[], void, { rejec
   }
 );
 
-export const createBaccalaureat = createAsyncThunk<Baccalaureat, Partial<Baccalaureat>, { rejectValue: string }>(
+export const createBaccalaureat = createAsyncThunk<BaccalaureatNote, Partial<BaccalaureatNote>, { rejectValue: string }>(
   'baccalaureat/create',
   async (data, { rejectWithValue }) => {
     try {
@@ -39,11 +62,11 @@ export const createBaccalaureat = createAsyncThunk<Baccalaureat, Partial<Baccala
   }
 );
 
-export const updateBaccalaureat = createAsyncThunk<Baccalaureat, { id: string; data: Partial<Baccalaureat> }, { rejectValue: string }>(
+export const updateBaccalaureat = createAsyncThunk<BaccalaureatNote, { etu_id: string; data: Partial<BaccalaureatNote> }, { rejectValue: string }>(
   'baccalaureat/update',
-  async ({ id, data }, { rejectWithValue }) => {
+  async ({ etu_id, data }, { rejectWithValue }) => {
     try {
-      return await baccalaureatApi.update(id, data);
+      return await baccalaureatApi.update(etu_id, data);
     } catch (error: any) {
       return rejectWithValue(error.response?.data?.message || 'Erreur lors de la modification');
     }
@@ -62,11 +85,16 @@ export const deleteBaccalaureat = createAsyncThunk<string, string, { rejectValue
   }
 );
 
-export const fetchBaccalaureatsByEtudiant = createAsyncThunk<Baccalaureat[], string, { rejectValue: string }>(
+export const fetchBaccalaureatsByEtudiant = createAsyncThunk<BaccalaureatNote | null, string, { rejectValue: string }>(
   'baccalaureat/fetchByEtudiant',
   async (etudiantId, { rejectWithValue }) => {
     try {
-      return await baccalaureatApi.fetchByEtudiant(etudiantId);
+      const result = await baccalaureatApi.fetchByEtudiant(etudiantId);
+      // Si l'API retourne un tableau, prendre le premier élément, sinon retourner l'objet ou null
+      if (Array.isArray(result)) {
+        return result.length > 0 ? result[0] : null;
+      }
+      return result ?? null;
     } catch (error: any) {
       return rejectWithValue(error.response?.data?.message || 'Erreur lors du chargement des baccalauréats');
     }
@@ -75,10 +103,10 @@ export const fetchBaccalaureatsByEtudiant = createAsyncThunk<Baccalaureat[], str
 
 
 interface BaccalaureatState {
-  items: Baccalaureat[];
+  items: BaccalaureatNote[];
   loading: boolean;
   error: string | null;
-  currentBaccalaureat: Baccalaureat | null;
+  currentBaccalaureat: BaccalaureatNote | null;
 }
 
 const initialState: BaccalaureatState = {
@@ -92,7 +120,7 @@ const baccalaureatSlice = createSlice({
   name: 'baccalaureat',
   initialState,
   reducers: {
-    setCurrentBaccalaureat: (state, action: PayloadAction<Baccalaureat | null>) => {
+    setCurrentBaccalaureat: (state, action: PayloadAction<BaccalaureatNote | null>) => {
       state.currentBaccalaureat = action.payload;
     },
   },
@@ -102,7 +130,7 @@ const baccalaureatSlice = createSlice({
         state.loading = true;
         state.error = null;
       })
-      .addCase(fetchBaccalaureats.fulfilled, (state, action: PayloadAction<Baccalaureat[]>) => {
+      .addCase(fetchBaccalaureats.fulfilled, (state, action: PayloadAction<BaccalaureatNote[]>) => {
         state.items = action.payload;
         state.loading = false;
       })
@@ -110,14 +138,20 @@ const baccalaureatSlice = createSlice({
         state.loading = false;
         state.error = action.payload as string;
       })
-      .addCase(fetchBaccalaureatsByEtudiant.fulfilled, (state, action: PayloadAction<Baccalaureat[]>) => {
-        state.items = action.payload;
+      .addCase(fetchBaccalaureatsByEtudiant.fulfilled, (state, action: PayloadAction<BaccalaureatNote | null>) => {
+        if (action.payload) {
+          state.items = [action.payload];
+          state.currentBaccalaureat = action.payload;
+        } else {
+          state.items = [];
+          state.currentBaccalaureat = null;
+        }
         state.loading = false;
       })
-      .addCase(createBaccalaureat.fulfilled, (state, action: PayloadAction<Baccalaureat>) => {
+      .addCase(createBaccalaureat.fulfilled, (state, action: PayloadAction<BaccalaureatNote>) => {
         state.items.push(action.payload);
       })
-      .addCase(updateBaccalaureat.fulfilled, (state, action: PayloadAction<Baccalaureat>) => {
+      .addCase(updateBaccalaureat.fulfilled, (state, action: PayloadAction<BaccalaureatNote>) => {
         const index = state.items.findIndex(item => item.id === action.payload.id);
         if (index !== -1) {
           state.items[index] = action.payload;
