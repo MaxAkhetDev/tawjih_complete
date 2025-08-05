@@ -25,13 +25,14 @@ export const getArticles = createAsyncThunk('article/getArticles', async (_, { r
   }
 });
 
-export const fetchPublishedArticles = createAsyncThunk('article/fetchPublished', async (_, { rejectWithValue }) => {
-  try {
-    return await articleApi.fetchPublished();
-  } catch (error: any) {
-    return rejectWithValue(error.response?.data?.message || 'Erreur lors du chargement des articles publiés');
-  }
-});
+
+// export const fetchPublishedArticles = createAsyncThunk('article/fetchPublished', async (_, { rejectWithValue }) => {
+//   try {
+//     return await articleApi.fetchPublished();
+//   } catch (error: any) {
+//     return rejectWithValue(error.response?.data?.message || 'Erreur lors du chargement des articles publiés');
+//   }
+// });
 
 
 export const getArticle = createAsyncThunk('article/getArticle', async (id: string, { rejectWithValue }) => {
@@ -42,31 +43,46 @@ export const getArticle = createAsyncThunk('article/getArticle', async (id: stri
   }
 });
 
-export const fetchArticlesByCategorie = createAsyncThunk('article/fetchByCategorie', async (categorie: string, { rejectWithValue }) => {
-  try {
-    return await articleApi.fetchByCategorie(categorie);
-  } catch (error: any) {
-    return rejectWithValue(error.response?.data?.message || 'Erreur lors du chargement des articles de la catégorie');
+
+// export const fetchArticlesByCategorie = createAsyncThunk('article/fetchByCategorie', async (categorie: string, { rejectWithValue }) => {
+//   try {
+//     return await articleApi.fetchByCategorie(categorie);
+//   } catch (error: any) {
+//     return rejectWithValue(error.response?.data?.message || 'Erreur lors du chargement des articles de la catégorie');
+//   }
+// });
+
+
+
+export const addArticle = createAsyncThunk(
+  'article/addArticle',
+  async (
+    data: Partial<Article & { image_principale?: File; documents?: File[] }>,
+    { rejectWithValue }
+  ) => {
+    try {
+      return await articleApi.create(data);
+    } catch (error: any) {
+      return rejectWithValue(error.response?.data?.message || 'Erreur lors de la création');
+    }
   }
-});
+);
 
 
-export const addArticle = createAsyncThunk('article/addArticle', async (data: Partial<Article>, { rejectWithValue }) => {
-  try {
-    return await articleApi.create(data);
-  } catch (error: any) {
-    return rejectWithValue(error.response?.data?.message || 'Erreur lors de la création');
+
+export const updateArticle = createAsyncThunk(
+  'article/updateArticle',
+  async (
+    { id, data }: { id: string; data: Partial<Article & { image_principale?: File; documents?: File[]; prevDocsKeep?: string[] }> },
+    { rejectWithValue }
+  ) => {
+    try {
+      return await articleApi.update(id, data);
+    } catch (error: any) {
+      return rejectWithValue(error.response?.data?.message || 'Erreur lors de la modification');
+    }
   }
-});
-
-
-export const updateArticle = createAsyncThunk('article/updateArticle', async ({ id, data }: { id: string, data: Partial<Article> }, { rejectWithValue }) => {
-  try {
-    return await articleApi.update(id, data);
-  } catch (error: any) {
-    return rejectWithValue(error.response?.data?.message || 'Erreur lors de la modification');
-  }
-});
+);
 
 
 export const deleteArticle = createAsyncThunk('article/deleteArticle', async (id: string, { rejectWithValue }) => {
@@ -78,21 +94,21 @@ export const deleteArticle = createAsyncThunk('article/deleteArticle', async (id
   }
 });
 
-export const publishArticle = createAsyncThunk('article/publish', async (id: string, { rejectWithValue }) => {
-  try {
-    return await articleApi.publish(id);
-  } catch (error: any) {
-    return rejectWithValue(error.response?.data?.message || 'Erreur lors de la publication');
-  }
-});
+// export const publishArticle = createAsyncThunk('article/publish', async (id: string, { rejectWithValue }) => {
+//   try {
+//     return await articleApi.publish(id);
+//   } catch (error: any) {
+//     return rejectWithValue(error.response?.data?.message || 'Erreur lors de la publication');
+//   }
+// });
 
-export const archiveArticle = createAsyncThunk('article/archive', async (id: string, { rejectWithValue }) => {
-  try {
-    return await articleApi.archive(id);
-  } catch (error: any) {
-    return rejectWithValue(error.response?.data?.message || 'Erreur lors de l\'archivage');
-  }
-});
+// export const archiveArticle = createAsyncThunk('article/archive', async (id: string, { rejectWithValue }) => {
+//   try {
+//     return await articleApi.archive(id);
+//   } catch (error: any) {
+//     return rejectWithValue(error.response?.data?.message || 'Erreur lors de l\'archivage');
+//   }
+// });
 
 const articleSlice = createSlice({
   name: 'article',

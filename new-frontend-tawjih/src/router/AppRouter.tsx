@@ -54,7 +54,7 @@ import AdminVilles from '../pages/admin/villes/VillesList';
 import AdminBranches from '../pages/admin/branches/BranchesList';
 import AdminOptions from '../pages/admin/options/OptionsList';
 import AdminOffres from '../pages/admin/offres/OffresList';
-// import AdminArticles from '../pages/admin/articles/ArticlesList';
+import AdminArticles from '../pages/admin/articles/ArticlesList';
 // import AdminCandidatures from '../pages/admin/candidatures/CandidaturesList';
 // import AdminTransactions from '../pages/admin/transactions/TransactionsList';
 // import AdminStatistiques from '../pages/admin/statistiques/StatistiquesView';
@@ -308,12 +308,13 @@ const AppRouter = () => {
               <AdminOffres />
             </AdminRoute>
           } />
-          {/*
+         
           <Route path="admin/articles" element={
             <AdminRoute>
               <AdminArticles />
             </AdminRoute>
           } />
+           {/*
           <Route path="admin/candidatures" element={
             <AdminRoute>
               <AdminCandidatures />

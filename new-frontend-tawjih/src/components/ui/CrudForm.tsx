@@ -5,6 +5,17 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import { useTranslation } from 'react-i18next';
 import { Save, X } from 'lucide-react';
 
+interface CrudFormProps {
+  schema: any;
+  onSubmit: any;
+  onCancel: any;
+  initialData?: any;
+  fields?: any[];
+  isLoading?: boolean;
+  title?: string;
+  renderField?: (field: any, props: any) => React.ReactNode;
+}
+
 const CrudForm = ({ 
   schema, 
   onSubmit, 
@@ -12,8 +23,9 @@ const CrudForm = ({
   initialData = {}, 
   fields = [], 
   isLoading = false,
-  title = ''
-}) => {
+  title = '',
+  renderField: customRenderField
+}: CrudFormProps) => {
   const { t } = useTranslation();
   
   const {
@@ -35,7 +47,19 @@ const CrudForm = ({
     }
   }, [initialData, setValue]);
 
-  const renderField = (field) => {
+  const renderField = (field, props = {}) => {
+    // If a custom renderField is provided and returns a value, use it
+    if (typeof customRenderField === 'function') {
+      const custom = customRenderField(field, {
+        ...props,
+        value: props.value ?? initialData[field.name],
+        onChange: (val) => {
+          setValue(field.name, val);
+          if (props.onChange) props.onChange(val);
+        }
+      });
+      if (custom !== undefined) return custom;
+    }
     const { name, type, label, options, placeholder, rows, accept, multiple } = field;
     const error = errors[name];
 
@@ -67,13 +91,35 @@ const CrudForm = ({
         );
 
       case 'file':
+        // Accept only certain types for image_principale
+        let fileAccept = accept;
+        if (name === 'image_principale') {
+          fileAccept = '.png,.jpg,.jpeg,.svg,image/png,image/jpeg,image/jpg,image/svg+xml';
+        }
+        const handleFileChange = (e) => {
+          if (name === 'image_principale' && e.target.files && e.target.files[0]) {
+            const file = e.target.files[0];
+            const allowedTypes = [
+              'image/png',
+              'image/jpeg',
+              'image/jpg',
+              'image/svg+xml'
+            ];
+            if (!allowedTypes.includes(file.type)) {
+              alert('Le fichier doit être une image de type: png, jpg, jpeg, svg.');
+              e.target.value = '';
+              return;
+            }
+          }
+        };
         return (
           <input
             {...register(name)}
             type="file"
-            accept={accept}
+            accept={fileAccept}
             multiple={multiple}
             className={baseClasses}
+            onChange={handleFileChange}
           />
         );
 
@@ -142,9 +188,11 @@ const CrudForm = ({
                   {field.required && <span className="text-red-500 ml-1">*</span>}
                 </label>
               )}
-              
-              {renderField(field)}
-              
+              {/* Pass value and onChange to custom renderField if needed */}
+              {renderField(field, {
+                value: initialData[field.name],
+                onChange: (val) => setValue(field.name, val)
+              })}
               {errors[field.name] && (
                 <p className="mt-1 text-sm text-red-600">
                   {errors[field.name].message}
