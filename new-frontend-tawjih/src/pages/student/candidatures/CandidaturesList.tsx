@@ -1,15 +1,21 @@
-// @ts-nocheck
-import React, { useState, useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
+
+import { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import type { AppDispatch } from '../../../store/store';
 import { Plus, Send, Eye } from 'lucide-react';
 import * as yup from 'yup';
 import DataTable from '../../../components/ui/DataTable.tsx';
 import CrudForm from '../../../components/ui/CrudForm.tsx';
 import StatusBadge from '../../../components/ui/StatusBadge.tsx';
+
 import { fetchCandidatures, createCandidature, updateCandidature, deleteCandidature } from '../../../store/slices/candidatureSlice';
 import { fetchUniversites } from '../../../store/slices/universiteSlice';
 import { fetchOptions } from '../../../store/slices/optionSlice';
+import { RootState } from '../../../store/hooks.ts';
+import type { Candidature } from '../../../models/Candidature';
+import type { Universite } from '../../../models/Universite';
+import type { Option } from '../../../services/optionApi';
+import type { DataTableColumn } from '../../../components/ui/DataTable';
 
 const schema = yup.object({
   universiteId: yup.string().required('Université requise'),
@@ -19,47 +25,46 @@ const schema = yup.object({
 });
 
 const CandidaturesList = () => {
-  const { t } = useTranslation();
-  const dispatch = useDispatch();
-  const { items, loading } = useSelector(state => state.candidature);
-  const { items: universites } = useSelector(state => state.universite);
-  const { items: options } = useSelector(state => state.option);
+  const dispatch = useDispatch<AppDispatch>();
+  const { items, loading } = useSelector((state: RootState) => state.candidature);
+  const { items: universites } = useSelector((state: RootState) => state.universite);
+  const { items: options } = useSelector((state: RootState) => state.option);
   const [showForm, setShowForm] = useState(false);
-  const [editingItem, setEditingItem] = useState(null);
-  const [viewingItem, setViewingItem] = useState(null);
+  const [editingItem, setEditingItem] = useState<Candidature | null>(null);
+  const [viewingItem, setViewingItem] = useState<Candidature | null>(null);
 
   useEffect(() => {
     dispatch(fetchCandidatures());
     dispatch(fetchUniversites());
-    dispatch(fetchOptions());
+    dispatch(fetchOptions({}));
   }, [dispatch]);
 
-  const columns = [
-    { key: 'universiteId', label: 'Université', sortable: true, render: (value) => {
-      const universite = universites.find(u => u.id === value);
-      return universite ? universite.nom : 'N/A';
+  const columns: DataTableColumn<Candidature>[] = [
+    { key: 'universite_id', label: 'Université', sortable: true, render: (value) => {
+      const universite = universites.find((u: Universite) => String(u.id) === String(value));
+      return universite ? universite.nom_fr : 'N/A';
     }},
-    { key: 'optionId', label: 'Option', sortable: true, render: (value) => {
-      const option = options.find(o => o.id === value);
+    { key: 'offre_id', label: 'Option', sortable: true, render: (value) => {
+      const option = options.find((o: Option) => String(o.id) === String(value));
       return option ? option.nom : 'N/A';
     }},
     { key: 'statut', label: 'Statut', render: (value) => (
-      <StatusBadge status={value} type="candidature" />
+      value ? <StatusBadge status={value as string} type="candidature" /> : ''
     )},
-    { key: 'dateCreation', label: 'Date de création', sortable: true, render: (value) => 
-      new Date(value).toLocaleDateString('fr-FR')
+    { key: 'created_at', label: 'Date de création', sortable: true, render: (value) => 
+      value && typeof value === 'string' ? new Date(value).toLocaleDateString('fr-FR') : ''
     },
     { key: 'documents', label: 'Documents', render: (value) => 
-      `${value?.length || 0} document(s)`
+      Array.isArray(value) ? `${value.length} document(s)` : '0 document'
     }
   ];
 
-  const fields = [
-    { name: 'universiteId', label: 'Université', type: 'select', required: true, options: 
-      universites.map(u => ({ value: u.id, label: u.nom }))
+  const fields: any = [
+    { name: 'universite_id', label: 'Université', type: 'select', required: true, options: 
+      universites.map((u: Universite) => ({ value: u.id, label: u.nom_fr }))
     },
-    { name: 'optionId', label: 'Option/Formation', type: 'select', required: true, options: 
-      options.map(o => ({ value: o.id, label: o.nom }))
+    { name: 'offre_id', label: 'Option/Formation', type: 'select', required: true, options: 
+      options.map((o: Option) => ({ value: o.id, label: o.nom }))
     },
     { name: 'documents', label: 'Documents requis', type: 'select', multiple: true, required: true, options: [
       { value: 'CV', label: 'CV' },
@@ -71,7 +76,7 @@ const CandidaturesList = () => {
     { name: 'commentaire', label: 'Commentaire/Motivation', type: 'textarea', fullWidth: true, rows: 4 }
   ];
 
-  const handleSubmit = async (data) => {
+  const handleSubmit = async (data: Partial<Candidature>) => {
     try {
       if (editingItem) {
         await dispatch(updateCandidature({ id: editingItem.id, data })).unwrap();
@@ -85,16 +90,16 @@ const CandidaturesList = () => {
     }
   };
 
-  const handleEdit = (item) => {
+  const handleEdit = (item: Candidature) => {
     setEditingItem(item);
     setShowForm(true);
   };
 
-  const handleView = (item) => {
+  const handleView = (item: Candidature) => {
     setViewingItem(item);
   };
 
-  const handleDelete = async (id) => {
+  const handleDelete = async (id: string) => {
     if (window.confirm('Êtes-vous sûr de vouloir supprimer cette candidature ?')) {
       try {
         await dispatch(deleteCandidature(id)).unwrap();
@@ -109,7 +114,7 @@ const CandidaturesList = () => {
     setEditingItem(null);
   };
 
-  const customActions = (item) => (
+  const customActions = (item: Candidature) => (
     <button
       onClick={() => handleView(item)}
       className="p-1 text-blue-600 hover:text-blue-800 transition-colors"
@@ -120,8 +125,8 @@ const CandidaturesList = () => {
   );
 
   if (viewingItem) {
-    const universite = universites.find(u => u.id === viewingItem.universiteId);
-    const option = options.find(o => o.id === viewingItem.optionId);
+    const universite = universites.find((u: Universite) => String(u.id) === String(viewingItem.universite_id));
+    const option = options.find((o: Option) => String(o.id) === String(viewingItem.offre_id));
 
     return (
       <div>
@@ -138,7 +143,7 @@ const CandidaturesList = () => {
               <dl className="space-y-3">
                 <div>
                   <dt className="text-sm font-medium text-gray-500">Université</dt>
-                  <dd className="text-sm text-gray-900">{universite?.nom}</dd>
+                  <dd className="text-sm text-gray-900">{universite?.nom_fr}</dd>
                 </div>
                 <div>
                   <dt className="text-sm font-medium text-gray-500">Formation</dt>
@@ -153,7 +158,7 @@ const CandidaturesList = () => {
                 <div>
                   <dt className="text-sm font-medium text-gray-500">Date de création</dt>
                   <dd className="text-sm text-gray-900">
-                    {new Date(viewingItem.dateCreation).toLocaleDateString('fr-FR')}
+                    {viewingItem.created_at ? new Date(viewingItem.created_at).toLocaleDateString('fr-FR') : ''}
                   </dd>
                 </div>
               </dl>
@@ -162,7 +167,7 @@ const CandidaturesList = () => {
             <div>
               <h3 className="text-lg font-semibold text-gray-900 mb-4">Documents soumis</h3>
               <ul className="space-y-2">
-                {viewingItem.documents?.map((doc, index) => (
+                {viewingItem.documents?.map((doc: string, index: number) => (
                   <li key={index} className="flex items-center text-sm text-gray-700">
                     <div className="w-2 h-2 bg-green-500 rounded-full mr-2"></div>
                     {doc}
@@ -208,7 +213,7 @@ const CandidaturesList = () => {
           schema={schema}
           onSubmit={handleSubmit}
           onCancel={handleCancel}
-          initialData={editingItem}
+          initialData={editingItem ?? {}}
           fields={fields}
           isLoading={loading}
         />
@@ -217,9 +222,9 @@ const CandidaturesList = () => {
   }
 
   const statsData = [
-    { label: 'En attente', count: items.filter(i => i.statut === 'En attente').length, color: 'bg-yellow-100 text-yellow-800' },
-    { label: 'Acceptées', count: items.filter(i => i.statut === 'Acceptée').length, color: 'bg-green-100 text-green-800' },
-    { label: 'Refusées', count: items.filter(i => i.statut === 'Refusée').length, color: 'bg-red-100 text-red-800' },
+    { label: 'En attente', count: items.filter(i => i.statut === 'en_attente').length, color: 'bg-yellow-100 text-yellow-800' },
+    { label: 'Acceptées', count: items.filter(i => i.statut === 'acceptee').length, color: 'bg-green-100 text-green-800' },
+    { label: 'Refusées', count: items.filter(i => i.statut === 'refusee').length, color: 'bg-red-100 text-red-800' },
     { label: 'Total', count: items.length, color: 'bg-blue-100 text-blue-800' }
   ];
 
@@ -268,7 +273,6 @@ const CandidaturesList = () => {
         onDelete={handleDelete}
         searchable={true}
         filterable={true}
-        customActions={customActions}
       />
     </div>
   );

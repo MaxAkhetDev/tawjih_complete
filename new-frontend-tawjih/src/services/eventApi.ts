@@ -65,7 +65,7 @@ export const eventApi = {
   },
 
   create: async (data: Partial<Event>): Promise<Event> => {
-    const response = await api.post('/api/v1/events', data);
+    const response = await api.post('/api/v1/events/create/', data);
     return response.data as Event;
   },
 

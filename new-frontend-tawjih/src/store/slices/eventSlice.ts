@@ -1,3 +1,14 @@
+// Récupérer les événements de l'utilisateur connecté
+export const fetchUserEvents = createAsyncThunk(
+  'event/fetchUserEvents',
+  async (_, { rejectWithValue }) => {
+    try {
+      return await eventApi.fetchUserEvents();
+    } catch (error: any) {
+      return rejectWithValue(error.response?.data?.message || 'Erreur lors de la récupération des événements utilisateur');
+    }
+  }
+);
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { eventApi, Event } from '../../services/eventApi';
 
@@ -233,6 +244,19 @@ const eventSlice = createSlice({
         state.dbEvents = action.payload;
       })
       .addCase(fetchEvents.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      })
+      // Fetch user events
+      .addCase(fetchUserEvents.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(fetchUserEvents.fulfilled, (state, action) => {
+        state.loading = false;
+        state.dbEvents = action.payload;
+      })
+      .addCase(fetchUserEvents.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload as string;
       })

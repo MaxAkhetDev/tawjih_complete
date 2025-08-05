@@ -1,13 +1,16 @@
 import api from './api';
 
 export interface Universite {
-  id: string;
-  nom: string;
-  ville?: string;
-  type?: string;
-  email?: string;
-  telephone?: string;
-  [key: string]: any;
+  id: number;
+  abr: string;
+  nom_ar: string;
+  nom_fr: string;
+  tel: string;
+  email: string;
+  duree_formation: string | number;
+  tarif: number;
+  internat: boolean | number | string;
+  status: string;
 }
 
 export const universiteApi = {

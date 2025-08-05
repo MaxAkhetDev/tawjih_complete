@@ -10,7 +10,6 @@ import Login from '../pages/auth/Login.tsx';
 import Register from '../pages/auth/Register.tsx';
 
 // Inscription
-import InscriptionPage from '../pages/InscriptionPage.tsx';
 import Inscription from '../pages/Inscription.tsx';
 
 // Protected route components
@@ -92,10 +91,6 @@ const AppRouter = () => {
         <Route 
           path="/register" 
           element={!isAuthenticated ? <Register /> : <Navigate to={getDashboardRoute()} replace />} 
-        />
-        <Route 
-          path="/inscription-complete" 
-          element={<InscriptionPage />} 
         />
         
         {/* Root redirect */}

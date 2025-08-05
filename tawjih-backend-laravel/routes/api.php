@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use \App\Http\Controllers\EventController;
 
 /*
 |--------------------------------------------------------------------------
@@ -82,9 +83,7 @@ Route::prefix('v1')->middleware(['auth:sanctum'])->group(function () {
     Route::apiResource('notifications', \App\Http\Controllers\NotificationController::class)->only(['index', 'destroy']);
     Route::apiResource('parles',        \App\Http\Controllers\ParleController::class);
     Route::apiResource('pratiques',     \App\Http\Controllers\PratiqueController::class);
-    // Calendar endpoints for event management and reminders
-    Route::apiResource('calendars',     \App\Http\Controllers\CalendarController::class);
-
+   
     /* ---- Custom endpoints ---------------------------------------------*/
     Route::get('options',               [\App\Http\Controllers\CandidatureController::class, 'getOptions']);
     Route::post('bacnotes',             [\App\Http\Controllers\BacnoteController::class, 'store']);
@@ -97,4 +96,31 @@ Route::prefix('v1')->middleware(['auth:sanctum'])->group(function () {
     Route::get('tuteurs/by-etudiant/{etudiant_id}', [\App\Http\Controllers\TuteurController::class, 'getByEtudiantId']);
     Route::put('bacnote/by-etudiant/{etudiant_id}', [\App\Http\Controllers\BacnoteController::class, 'updateByEtudiantId']);
     Route::put('tuteurs/by-etudiant/{etudiant_id}', [\App\Http\Controllers\TuteurController::class, 'updateByEtudiantId']);
+
+
+
+
+
+
+    // Event endpoints for event management and reminders
+   
+
+    Route::get('events/my-events', [EventController::class, 'myEvents']);
+    Route::post('events/create', [EventController::class, 'store']);
+    Route::get('events/type/{type}', [EventController::class, 'fetchByType']);
+    Route::get('events/range', [EventController::class, 'fetchByDateRange']);
+    Route::get('events/upcoming', [EventController::class, 'fetchUpcoming']);
+    Route::patch('events/{id}/complete', [EventController::class, 'markAsCompleted']);
+    Route::patch('events/{id}/participation', [EventController::class, 'confirmParticipation']);
+    Route::get('events/{eventId}/reminders', [EventController::class, 'getReminders']);
+    Route::post('events/{eventId}/reminders', [EventController::class, 'createReminder']);
+    Route::delete('reminders/{reminderId}', [EventController::class, 'deleteReminder']);
+    Route::get('events/export', [EventController::class, 'exportCalendar']);
+    Route::get('events/export/ical', [EventController::class, 'exportToIcal']);
+    Route::post('events/application-deadline', [EventController::class, 'createApplicationDeadline']);
+    Route::post('events/payment-reminder', [EventController::class, 'createPaymentReminder']);
+    Route::apiResource('events', EventController::class)->except([
+        'index', // GET /events (remplacé par my-events, fetchByType, fetchByDateRange, fetchUpcoming)
+        'show',  // GET /events/{event} (aucune route show directe, tout est custom)
+    ]);
 });
