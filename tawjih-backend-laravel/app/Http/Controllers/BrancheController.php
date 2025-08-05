@@ -13,7 +13,7 @@ class BrancheController extends Controller
      */
     public function index()
     {
-        return Branche::all();
+        return response()->json(Branche::all());
     }
 
 
@@ -37,9 +37,8 @@ class BrancheController extends Controller
         ]);
 
 
-        Branche::create($br);
-
-        return $br;
+        $branche = Branche::create($br);
+        return response()->json($branche, 201);
     }
 
     /**
@@ -73,8 +72,7 @@ class BrancheController extends Controller
         ]);
 
         $branch->update($br);
-
-        return $br;
+        return response()->json($branch);
     }
 
     /**
@@ -83,6 +81,6 @@ class BrancheController extends Controller
     public function destroy(Branche $branch)
     {
         $branch->delete();
-        return ['message' => "branche supprimé"];
+        return response()->json(['message' => "branche supprimé"]);
     }
 }

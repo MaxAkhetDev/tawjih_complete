@@ -2,11 +2,15 @@ import api from './api';
 
 export interface Branche {
   id: string;
-  nom: string;
-  description?: string;
-  code?: string;
-  type?: string;
-  niveau?: string;
+  nom_ar: string;
+  nom_fr: string;
+  description_fr: string;
+  description_ar: string;
+  niveau: string;
+  domaine_ar: string;
+  domaine_fr: string;
+  specialite_ar: string;
+  specialite_fr: string;
   created_at?: string;
   updated_at?: string;
 }
@@ -22,12 +26,12 @@ export const brancheApi = {
     return response.data as Branche;
   },
 
-  create: async (data: Partial<Branche>): Promise<Branche> => {
+  create: async (data: Omit<Branche, 'id' | 'created_at' | 'updated_at'>): Promise<Branche> => {
     const response = await api.post<Branche>('/api/v1/branches', data);
     return response.data as Branche;
   },
 
-  update: async (id: string, data: Partial<Branche>): Promise<Branche> => {
+  update: async (id: string, data: Omit<Branche, 'id' | 'created_at' | 'updated_at'>): Promise<Branche> => {
     const response = await api.put<Branche>(`/api/v1/branches/${id}`, data);
     return response.data as Branche;
   },
@@ -36,13 +40,5 @@ export const brancheApi = {
     await api.delete(`/api/v1/branches/${id}`);
   },
 
-  fetchByType: async (type: string): Promise<Branche[]> => {
-    const response = await api.get(`/api/v1/branches/type/${type}`);
-    return response.data as Branche[];
-  },
-
-  fetchByNiveau: async (niveau: string): Promise<Branche[]> => {
-    const response = await api.get(`/api/v1/branches/niveau/${niveau}`);
-    return response.data as Branche[];
-  }
+  // Les méthodes fetchByType et fetchByNiveau ne sont pas supportées par le contrôleur Laravel fourni
 };

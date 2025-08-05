@@ -36,7 +36,7 @@ const CandidaturesList = () => {
   useEffect(() => {
     dispatch(fetchCandidatures());
     dispatch(fetchUniversites());
-    dispatch(fetchOptions({}));
+    dispatch(fetchOptions());
   }, [dispatch]);
 
   const columns: DataTableColumn<Candidature>[] = [
@@ -46,7 +46,7 @@ const CandidaturesList = () => {
     }},
     { key: 'offre_id', label: 'Option', sortable: true, render: (value) => {
       const option = options.find((o: Option) => String(o.id) === String(value));
-      return option ? option.nom : 'N/A';
+      return option && option.branche ? option.branche.nom_fr : 'N/A';
     }},
     { key: 'statut', label: 'Statut', render: (value) => (
       value ? <StatusBadge status={value as string} type="candidature" /> : ''
@@ -64,7 +64,7 @@ const CandidaturesList = () => {
       universites.map((u: Universite) => ({ value: u.id, label: u.nom_fr }))
     },
     { name: 'offre_id', label: 'Option/Formation', type: 'select', required: true, options: 
-      options.map((o: Option) => ({ value: o.id, label: o.nom }))
+      options.map((o: Option) => ({ value: o.id, label: o.branche?.nom_fr || '' }))
     },
     { name: 'documents', label: 'Documents requis', type: 'select', multiple: true, required: true, options: [
       { value: 'CV', label: 'CV' },
@@ -147,7 +147,7 @@ const CandidaturesList = () => {
                 </div>
                 <div>
                   <dt className="text-sm font-medium text-gray-500">Formation</dt>
-                  <dd className="text-sm text-gray-900">{option?.nom}</dd>
+                  <dd className="text-sm text-gray-900">{option?.branche?.nom_fr}</dd>
                 </div>
                 <div>
                   <dt className="text-sm font-medium text-gray-500">Statut</dt>

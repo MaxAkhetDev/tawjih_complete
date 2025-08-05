@@ -1,22 +1,19 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { brancheApi, Branche } from '../../services/brancheApi';
 
+
 interface BrancheState {
   items: Branche[];
   loading: boolean;
   error: string | null;
   currentBranche: Branche | null;
-  branchesByType: { [type: string]: Branche[] };
-  branchesByNiveau: { [niveau: string]: Branche[] };
 }
 
 const initialState: BrancheState = {
   items: [],
   loading: false,
   error: null,
-  currentBranche: null,
-  branchesByType: {},
-  branchesByNiveau: {}
+  currentBranche: null
 };
 
 export const fetchBranches = createAsyncThunk('branche/fetchAll', async (_, { rejectWithValue }) => {
@@ -35,25 +32,12 @@ export const fetchBrancheById = createAsyncThunk('branche/fetchById', async (id:
   }
 });
 
-export const fetchBranchesByType = createAsyncThunk('branche/fetchByType', async (type: string, { rejectWithValue }) => {
-  try {
-    return await brancheApi.fetchByType(type);
-  } catch (error: any) {
-    return rejectWithValue(error.response?.data?.message || 'Erreur lors du chargement des branches par type');
-  }
-});
 
-export const fetchBranchesByNiveau = createAsyncThunk('branche/fetchByNiveau', async (niveau: string, { rejectWithValue }) => {
-  try {
-    return await brancheApi.fetchByNiveau(niveau);
-  } catch (error: any) {
-    return rejectWithValue(error.response?.data?.message || 'Erreur lors du chargement des branches par niveau');
-  }
-});
 
 export const createBranche = createAsyncThunk('branche/create', async (data: Partial<Branche>, { rejectWithValue }) => {
   try {
-    return await brancheApi.create(data);
+    // On exige tous les champs sauf id, created_at, updated_at
+    return await brancheApi.create(data as Omit<Branche, 'id' | 'created_at' | 'updated_at'>);
   } catch (error: any) {
     return rejectWithValue(error.response?.data?.message || 'Erreur lors de la création');
   }
@@ -61,7 +45,8 @@ export const createBranche = createAsyncThunk('branche/create', async (data: Par
 
 export const updateBranche = createAsyncThunk('branche/update', async ({ id, data }: { id: string, data: Partial<Branche> }, { rejectWithValue }) => {
   try {
-    return await brancheApi.update(id, data);
+    // On exige tous les champs sauf id, created_at, updated_at
+    return await brancheApi.update(id, data as Omit<Branche, 'id' | 'created_at' | 'updated_at'>);
   } catch (error: any) {
     return rejectWithValue(error.response?.data?.message || 'Erreur lors de la modification');
   }
@@ -118,16 +103,7 @@ const brancheSlice = createSlice({
         state.loading = false;
         state.error = action.payload as string;
       })
-      // Fetch branches by type
-      .addCase(fetchBranchesByType.fulfilled, (state, action) => {
-        const type = action.meta.arg;
-        state.branchesByType[type] = action.payload;
-      })
-      // Fetch branches by niveau
-      .addCase(fetchBranchesByNiveau.fulfilled, (state, action) => {
-        const niveau = action.meta.arg;
-        state.branchesByNiveau[niveau] = action.payload;
-      })
+
       // Create branche
       .addCase(createBranche.pending, (state) => {
         state.loading = true;

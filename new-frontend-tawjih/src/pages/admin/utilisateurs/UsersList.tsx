@@ -1,13 +1,14 @@
-// @ts-nocheck
-import React, { useState, useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
+
+import { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Plus, Users, UserCheck, UserX } from 'lucide-react';
+import type { AppDispatch } from '../../../store/store';
+import { Plus, Users } from 'lucide-react';
 import * as yup from 'yup';
 import DataTable from '../../../components/ui/DataTable.tsx';
 import CrudForm from '../../../components/ui/CrudForm.tsx';
-import StatusBadge from '../../../components/ui/StatusBadge.tsx';
-import { fetchUsers, createUser, updateUser, deleteUser, updateStatut } from '../../../store/slices/userSlice';
+import { fetchUsers, createUser, updateUser, deleteUser } from '../../../store/slices/userSlice';
+import type { User } from '../../../services/userApi';
+import { RootState } from '../../../store/hooks.ts';
 
 const schema = yup.object({
   nom: yup.string().required('Nom requis'),
@@ -18,41 +19,36 @@ const schema = yup.object({
 });
 
 const UsersList = () => {
-  const { t } = useTranslation();
-  const dispatch = useDispatch();
-  const { items, loading } = useSelector(state => state.user);
+  const dispatch = useDispatch<AppDispatch>();
+  const { items, loading } = useSelector((state: RootState) => state.user);
   const [showForm, setShowForm] = useState(false);
-  const [editingItem, setEditingItem] = useState(null);
+  const [editingItem, setEditingItem] = useState<Partial<User> | undefined>(undefined);
 
   useEffect(() => {
     dispatch(fetchUsers());
   }, [dispatch]);
 
-  const columns = [
-    { key: 'nom', label: 'Nom', sortable: true },
-    { key: 'prenom', label: 'Prénom', sortable: true },
+  const columns: import('../../../components/ui/DataTable').DataTableColumn<User>[] = [
+    { key: 'first_name', label: 'Prénom', sortable: true },
+    { key: 'last_name', label: 'Nom', sortable: true },
     { key: 'email', label: 'Email', sortable: true },
-    { key: 'role', label: 'Rôle', sortable: true, render: (value) => (
+    { key: 'role', label: 'Rôle', sortable: true, render: (value: User['role']) => (
       <span className={`px-2 py-1 rounded-full text-xs font-medium ${
         value === 'admin' ? 'bg-red-100 text-red-800' :
         value === 'employee' ? 'bg-blue-100 text-blue-800' :
         value === 'secretaire' ? 'bg-purple-100 text-purple-800' :
         'bg-gray-100 text-gray-800'
       }`}>
-        {value.charAt(0).toUpperCase() + value.slice(1)}
+        {value ? value.charAt(0).toUpperCase() + value.slice(1) : ''}
       </span>
     )},
-    { key: 'statut', label: 'Statut', render: (value) => (
-      <StatusBadge status={value} type="abonnement" />
-    )},
-    { key: 'dateCreation', label: 'Date de création', sortable: true, render: (value) => 
-      new Date(value).toLocaleDateString('fr-FR')
-    }
+    { key: 'created_at', label: 'Créé le', sortable: true, render: (value: User['created_at']) => value ? new Date(value).toLocaleDateString('fr-FR') : '' },
+    { key: 'updated_at', label: 'Modifié le', sortable: true, render: (value: User['updated_at']) => value ? new Date(value).toLocaleDateString('fr-FR') : '' },
   ];
 
   const fields = [
-    { name: 'nom', label: 'Nom', type: 'text', required: true },
-    { name: 'prenom', label: 'Prénom', type: 'text', required: true },
+    { name: 'first_name', label: 'Prénom', type: 'text', required: true },
+    { name: 'last_name', label: 'Nom', type: 'text', required: true },
     { name: 'email', label: 'Email', type: 'email', required: true },
     { name: 'role', label: 'Rôle', type: 'select', required: true, options: [
       { value: 'admin', label: 'Administrateur' },
@@ -62,9 +58,9 @@ const UsersList = () => {
     { name: 'password', label: 'Mot de passe', type: 'password', required: !editingItem }
   ];
 
-  const handleSubmit = async (data) => {
+  const handleSubmit = async (data: any) => {
     try {
-      if (editingItem) {
+      if (editingItem && editingItem.id) {
         const updateData = { ...data };
         if (!data.password) delete updateData.password;
         await dispatch(updateUser({ id: editingItem.id, data: updateData })).unwrap();
@@ -72,18 +68,18 @@ const UsersList = () => {
         await dispatch(createUser(data)).unwrap();
       }
       setShowForm(false);
-      setEditingItem(null);
+      setEditingItem(undefined);
     } catch (error) {
       console.error('Error saving user:', error);
     }
   };
 
-  const handleEdit = (item) => {
-    setEditingItem({ ...item, password: '' }); // Don't show existing password
+  const handleEdit = (item: User) => {
+    setEditingItem({ ...item });
     setShowForm(true);
   };
 
-  const handleDelete = async (id) => {
+  const handleDelete = async (id: string) => {
     if (window.confirm('Êtes-vous sûr de vouloir supprimer cet utilisateur ?')) {
       try {
         await dispatch(deleteUser(id)).unwrap();
@@ -93,29 +89,16 @@ const UsersList = () => {
     }
   };
 
-  const handleToggleStatus = (id, currentStatus) => {
-    const newStatus = currentStatus === 'Actif' ? 'Suspendu' : 'Actif';
-    dispatch(updateStatut({ id, statut: newStatus }));
-  };
+  // Suppression de la gestion du statut car non présente dans le modèle User
+  // const handleToggleStatus = ...
 
   const handleCancel = () => {
     setShowForm(false);
-    setEditingItem(null);
+    setEditingItem(undefined);
   };
 
-  const customActions = (item) => (
-    <button
-      onClick={() => handleToggleStatus(item.id, item.statut)}
-      className={`p-1 transition-colors ${
-        item.statut === 'Actif' 
-          ? 'text-red-600 hover:text-red-800' 
-          : 'text-green-600 hover:text-green-800'
-      }`}
-      title={item.statut === 'Actif' ? 'Suspendre' : 'Activer'}
-    >
-      {item.statut === 'Actif' ? <UserX className="h-4 w-4" /> : <UserCheck className="h-4 w-4" />}
-    </button>
-  );
+  // Suppression des customActions liés au statut
+  //
 
   if (showForm) {
     return (
@@ -126,13 +109,12 @@ const UsersList = () => {
             {editingItem ? 'Modifier' : 'Ajouter'} un utilisateur
           </h1>
         </div>
-        
         <CrudForm
           schema={schema}
           onSubmit={handleSubmit}
           onCancel={handleCancel}
-          initialData={editingItem}
-          fields={fields}
+          initialData={editingItem || {}}
+          fields={fields as any}
           isLoading={loading}
         />
       </div>
@@ -182,15 +164,14 @@ const UsersList = () => {
         ))}
       </div>
 
-      <DataTable
-        data={items}
-        columns={columns}
-        onEdit={handleEdit}
-        onDelete={handleDelete}
-        searchable={true}
-        filterable={true}
-        customActions={customActions}
-      />
+  <DataTable
+    data={items}
+    columns={columns}
+    onEdit={handleEdit}
+    onDelete={handleDelete}
+    searchable={true}
+    filterable={true}
+  />
     </div>
   );
 };

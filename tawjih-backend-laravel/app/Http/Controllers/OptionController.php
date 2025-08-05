@@ -35,15 +35,12 @@ class OptionController extends Controller
     public function store(Request $request)
     {
         $opt = $request->validate([
-
             'ville_id' => 'required',
             'universite_id' => 'required',
             'branche_id' => 'required',
         ]);
-
-        Option::create($opt);
-
-        return $opt;
+        $option = Option::create($opt);
+        return response()->json($option, 201);
     }
 
     /**
@@ -69,8 +66,7 @@ class OptionController extends Controller
         ]);
 
         $option->update($opt);
-
-        return $opt;
+        return response()->json($option);
     }
 
     /**
@@ -79,6 +75,6 @@ class OptionController extends Controller
     public function destroy(Option $option)
     {
         $option->delete();
-        return ['message' => "option supprimé"];
+        return response()->json(['message' => "option supprimé"]);
     }
 }

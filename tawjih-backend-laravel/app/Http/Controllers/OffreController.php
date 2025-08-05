@@ -12,7 +12,7 @@ class OffreController extends Controller
      */
     public function index()
     {
-        return Offre::all();
+        return response()->json(Offre::all());
     }
 
     /**
@@ -21,15 +21,19 @@ class OffreController extends Controller
     public function store(Request $request)
     {
         $off = $request->validate([
-            'titre'=>'required',
-            'prix'=>'required',
-            'avantage'=>'required',
-            'description'=>'required',
-            'user_id'=>'required',
+            'titre' => 'required',
+            'prix' => 'required',
+            'fonctionnalites' => 'required|array',
+            'fonctionnalites.*' => 'string',
+            'description' => 'required',
+            'user_id' => 'required',
+            'duree' => 'nullable',
+            'duree_unite' => 'nullable',
+            'date_debut' => 'nullable|date',
+            'is_active' => 'nullable|boolean',
         ]);
-
-        Offre::create($off);
-        return $off;
+        $offre = Offre::create($off);
+        return response()->json($offre, 201);
     }
 
     /**
@@ -37,7 +41,7 @@ class OffreController extends Controller
      */
     public function show(Offre $offre)
     {
-        return $offre;
+        return response()->json($offre);
     }
 
     /**
@@ -46,15 +50,19 @@ class OffreController extends Controller
     public function update(Request $request, Offre $offre)
     {
         $off = $request->validate([
-            'titre'=>'required',
-            'prix'=>'required',
-            'avantage'=>'required',
-            'description'=>'required',
-            'user_id'=>'required',
+            'titre' => 'required',
+            'prix' => 'required',
+            'fonctionnalites' => 'required|array',
+            'fonctionnalites.*' => 'string',
+            'description' => 'required',
+            'user_id' => 'required',
+            'duree' => 'nullable',
+            'duree_unite' => 'nullable',
+            'date_debut' => 'nullable|date',
+            'is_active' => 'nullable|boolean',
         ]);
-
         $offre->update($off);
-        return $offre;
+        return response()->json($offre);
     }
 
     /**
@@ -63,7 +71,6 @@ class OffreController extends Controller
     public function destroy(Offre $offre)
     {
         $offre->delete();
-        // return ['message' => "offre supprimé"];
-        return $offre;
+        return response()->json(['message' => "offre supprimé"]);
     }
 }

@@ -93,28 +93,24 @@ class ArticleController extends Controller
      */
     public function show(Article $article)
     {
-        $titre=  $article->titre;
-        $image_principale=  $article->image_principale;
-        $contenu=  $article->contenu;
-        $date_publication=  $article->date_publication;
-        $documents = json_decode($article->documents);
+        $titre = $article->titre;
+        $image_principale = $article->image_principale;
+        $contenu = $article->contenu;
+        $date_publication = $article->date_publication;
+        $documents = $article->documents ? json_decode($article->documents) : [];
         $created_at = $article->created_at;
         $updated_at = $article->updated_at;
 
-
-        return response()->json(
-            [ 
-                'status' => true,
-                // 'message' => "article modifié avec succès !",
-                'titre' => $titre,
-                'image_principale' => $image_principale,
-                'contenu' => $contenu,
-                'date_publication' => $date_publication,
-                'documents' => $documents,
-                'created_at' => $created_at,
-                'updated_at' => $updated_at,
-            ],200
-        );
+        return response()->json([
+            'status' => true,
+            'titre' => $titre,
+            'image_principale' => $image_principale,
+            'contenu' => $contenu,
+            'date_publication' => $date_publication,
+            'documents' => $documents,
+            'created_at' => $created_at,
+            'updated_at' => $updated_at,
+        ], 200);
     }
 
     /**

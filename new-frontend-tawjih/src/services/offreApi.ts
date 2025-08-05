@@ -1,29 +1,44 @@
 import api from './api';
 
-// Services pour les offres
+
+export interface Offre {
+  id: string;
+  titre: string;
+  prix: number;
+  fonctionnalites: string[];
+  description: string;
+  user_id: string;
+  duree?: number | null;
+  duree_unite?: string | null;
+  date_debut?: string | null;
+  is_active?: boolean | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
 export const offreApi = {
-  fetchAll: async () => {
+  fetchAll: async (): Promise<Offre[]> => {
     const response = await api.get('/api/v1/offres');
-    return response.data;
+    return response.data as Offre[];
   },
-  
-  create: async (data: any) => {
+
+  create: async (data: Omit<Offre, 'id' | 'created_at' | 'updated_at'>): Promise<Offre> => {
     const response = await api.post('/api/v1/offres', data);
-    return response.data;
+    return response.data as Offre;
   },
-  
-  update: async (id: string, data: any) => {
+
+  update: async (id: string, data: Omit<Offre, 'id' | 'created_at' | 'updated_at'>): Promise<Offre> => {
     const response = await api.put(`/api/v1/offres/${id}`, data);
-    return response.data;
+    return response.data as Offre;
   },
-  
-  delete: async (id: string) => {
+
+  delete: async (id: string): Promise<string> => {
     await api.delete(`/api/v1/offres/${id}`);
     return id;
   },
-  
-  fetchById: async (id: string) => {
+
+  fetchById: async (id: string): Promise<Offre> => {
     const response = await api.get(`/api/v1/offres/${id}`);
-    return response.data;
+    return response.data as Offre;
   }
 };

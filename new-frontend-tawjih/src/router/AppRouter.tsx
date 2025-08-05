@@ -49,13 +49,11 @@ import SecretaireAffectations from '../pages/secretaire/affectations/Affectation
 // Admin pages
 import AdminDashboard from '../pages/admin/Dashboard.tsx';
 import AdminUsers from '../pages/admin/utilisateurs/UsersList.tsx';
-
-// Imports commentés car routes non utilisées
-// import AdminUniversites from '../pages/admin/universites/UniversitesList';
-// import AdminVilles from '../pages/admin/villes/VillesList';
-// import AdminBranches from '../pages/admin/branches/BranchesList';
-// import AdminOptions from '../pages/admin/options/OptionsList';
-// import AdminOffres from '../pages/admin/offres/OffresList';
+import AdminUniversites from '../pages/admin/universites/UniversitesList';
+import AdminVilles from '../pages/admin/villes/VillesList';
+import AdminBranches from '../pages/admin/branches/BranchesList';
+import AdminOptions from '../pages/admin/options/OptionsList';
+import AdminOffres from '../pages/admin/offres/OffresList';
 // import AdminArticles from '../pages/admin/articles/ArticlesList';
 // import AdminCandidatures from '../pages/admin/candidatures/CandidaturesList';
 // import AdminTransactions from '../pages/admin/transactions/TransactionsList';
@@ -281,31 +279,36 @@ const AppRouter = () => {
               <AdminUsers />
             </AdminRoute>
           } />
-          {/* <Route path="admin/universites" element={
+          <Route path="admin/universites" element={
             <AdminRoute>
               <AdminUniversites />
             </AdminRoute>
           } />
+          
           <Route path="admin/villes" element={
             <AdminRoute>
               <AdminVilles />
             </AdminRoute>
           } />
+          
           <Route path="admin/branches" element={
             <AdminRoute>
               <AdminBranches />
             </AdminRoute>
           } />
+          
           <Route path="admin/options" element={
             <AdminRoute>
               <AdminOptions />
             </AdminRoute>
           } />
+          
           <Route path="admin/offres" element={
             <AdminRoute>
               <AdminOffres />
             </AdminRoute>
           } />
+          {/*
           <Route path="admin/articles" element={
             <AdminRoute>
               <AdminArticles />

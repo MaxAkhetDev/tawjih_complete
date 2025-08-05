@@ -1,17 +1,7 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { offreApi } from '../../services/offreApi';
 
-interface Offre {
-  id: string;
-  nom: string;
-  prix: number;
-  duree: number;
-  fonctionnalites: string[];
-  populaire: boolean;
-  description?: string;
-  created_at?: string;
-  updated_at?: string;
-}
+import type { Offre } from '../../services/offreApi';
 
 interface OffreState {
   items: Offre[];
@@ -45,7 +35,8 @@ export const fetchOffreById = createAsyncThunk('offre/fetchById', async (id: str
 
 export const createOffre = createAsyncThunk('offre/create', async (data: Partial<Offre>, { rejectWithValue }) => {
   try {
-    return await offreApi.create(data);
+    // On exige tous les champs sauf id, created_at, updated_at
+    return await offreApi.create(data as Omit<Offre, 'id' | 'created_at' | 'updated_at'>);
   } catch (error: any) {
     return rejectWithValue(error.response?.data?.message || 'Erreur lors de la création');
   }
@@ -53,7 +44,8 @@ export const createOffre = createAsyncThunk('offre/create', async (data: Partial
 
 export const updateOffre = createAsyncThunk('offre/update', async ({ id, data }: { id: string, data: Partial<Offre> }, { rejectWithValue }) => {
   try {
-    return await offreApi.update(id, data);
+    // On exige tous les champs sauf id, created_at, updated_at
+    return await offreApi.update(id, data as Omit<Offre, 'id' | 'created_at' | 'updated_at'>);
   } catch (error: any) {
     return rejectWithValue(error.response?.data?.message || 'Erreur lors de la modification');
   }
