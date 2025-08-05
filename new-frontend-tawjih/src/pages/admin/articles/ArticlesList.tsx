@@ -32,7 +32,12 @@ const columns: DataTableColumn<Article>[] = [
   { key: 'titre', label: 'Titre', sortable: true },
   { key: 'date_publication', label: 'Date de publication', sortable: true },
   { key: 'image_principale', label: 'Image', render: v => v ? <img src={typeof v === 'string' ? `/storage/articles/${v}` : ''} alt="img" style={{ maxWidth: 60, maxHeight: 40 }} /> : null },
-  { key: 'contenu', label: 'Contenu', render: v => <div dangerouslySetInnerHTML={{ __html: String(v).slice(0, 100) + (String(v).length > 100 ? '...' : '') }} /> },
+  { key: 'contenu', label: 'Contenu', render: v => {
+    // Supprimer les balises HTML et tronquer à 100 caractères
+    const text = String(v).replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ');
+    const short = text.length > 100 ? text.slice(0, 50) + '…' : text;
+    return <span title={text}>{short}</span>;
+  } },
 ];
 
 const AdminArticles = () => {
@@ -102,21 +107,81 @@ const AdminArticles = () => {
     setQuillValue('');
   };
 
+  // Toolbar Quill complète
+  const quillModules = {
+    toolbar: [
+      [{ 'header': [1, 2, 3, false] }],
+      ['bold', 'italic', 'underline', 'strike'],
+      [{ 'color': [] }, { 'background': [] }],
+      [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+      [{ 'align': [] }],
+      ['blockquote', 'code-block'],
+      ['link', 'image', 'video'],
+      ['clean']
+    ]
+  };
+
+  // Plein écran pour Quill
+  const [isQuillFullScreen, setIsQuillFullScreen] = useState(false);
+
   // Custom render for CrudForm to support Quill
   const customRenderField = (field: any, props: any) => {
     if (field.type === 'quill') {
       return (
-        <Suspense fallback={<div>Chargement de l'éditeur...</div>}>
-          <ReactQuill
-            value={props.value ?? quillValue}
-            onChange={val => {
-              setQuillValue(val);
-              props.onChange && props.onChange(val);
-            }}
-            theme="snow"
-            style={{ minHeight: 120 }}
-          />
-        </Suspense>
+        <div>
+          {/* Bouton plein écran toujours visible */}
+          {!isQuillFullScreen && (
+            <div style={{ marginBottom: 8, textAlign: 'right' }}>
+              <button
+                type="button"
+                onClick={() => setIsQuillFullScreen(true)}
+                className="bg-gray-200 hover:bg-gray-300 rounded px-2 py-1 text-xs"
+              >
+                Plein écran
+              </button>
+            </div>
+          )}
+          <Suspense fallback={<div>Chargement de l'éditeur...</div>}>
+            <div
+              style={isQuillFullScreen ? {
+                position: 'fixed',
+                top: 0,
+                left: 0,
+                width: '100vw',
+                height: '100vh',
+                background: 'white',
+                zIndex: 2000,
+                padding: 24,
+                display: 'flex',
+                flexDirection: 'column',
+                boxSizing: 'border-box',
+              } : {}}
+            >
+              {isQuillFullScreen && (
+                <button
+                  type="button"
+                  onClick={() => setIsQuillFullScreen(false)}
+                  style={{ position: 'fixed', top: 24, right: 32, zIndex: 2100 }}
+                  className="bg-gray-800 text-white hover:bg-gray-600 rounded px-3 py-2 text-sm shadow-lg"
+                >
+                  Quitter le plein écran
+                </button>
+              )}
+              <ReactQuill
+                value={props.value ?? quillValue}
+                onChange={val => {
+                  setQuillValue(val);
+                  props.onChange && props.onChange(val);
+                }}
+                theme="snow"
+                modules={quillModules}
+                style={isQuillFullScreen
+                  ? { flex: 1, minHeight: 300, resize: 'none' }
+                  : { minHeight: 120, resize: 'vertical' }}
+              />
+            </div>
+          </Suspense>
+        </div>
       );
     }
     return undefined;
