@@ -19,8 +19,8 @@ class Branche extends Model
         'niveau',
         'domaine_ar',
         'domaine_fr',
-        'spacialite_ar',
-        'spacialite_fr',
+        'specialite_ar',
+        'specialite_fr',
     ];
 
     use SoftDeletes;
