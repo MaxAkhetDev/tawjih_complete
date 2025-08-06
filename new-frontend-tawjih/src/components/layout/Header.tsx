@@ -1,17 +1,21 @@
-// @ts-nocheck
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSelector, useDispatch } from 'react-redux';
+import type { RootState, AppDispatch } from '../../store/store';
 import { Bell, MessageSquare, User, LogOut, Menu } from 'lucide-react';
 import { logoutUser } from '../../store/slices/authSlice';
 import LangSwitcher from './LangSwitcher.tsx';
 
-const Header = ({ onMenuClick }) => {
+interface HeaderProps {
+  onMenuClick: () => void;
+}
+
+const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
   const { t } = useTranslation();
-  const dispatch = useDispatch();
-  const { user } = useSelector(state => state.auth);
-  const { unreadCount: notificationCount } = useSelector(state => state.notification);
-  const { unreadCount: messageCount } = useSelector(state => state.message);
+  const dispatch = useDispatch<AppDispatch>();
+  const { user } = useSelector((state: RootState) => state.auth);
+  const { unreadCount: notificationCount } = useSelector((state: RootState) => state.notification);
+  const { unreadCount: messageCount } = useSelector((state: RootState) => state.message);
 
   const handleLogout = () => {
     dispatch(logoutUser());
