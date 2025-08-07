@@ -8,6 +8,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 class FichierController extends Controller
+
+   
 {
 
 
@@ -137,7 +139,7 @@ class FichierController extends Controller
      */
     public function show(Fichier $fichier)
     {
-        return $fichier;
+        return response()->json($fichier);
     }
 
 
@@ -154,9 +156,17 @@ class FichierController extends Controller
             'categorie' => 'required',
             'etudiant_id' => 'required',
         ]);
-
         $fichier->update($fic);
-        return $fic;
+        return response()->json($fichier);
+    }
+    
+     /**
+     * Récupérer les fichiers d'un étudiant donné.
+     */
+    public function byEtudiant($etudiant_id)
+    {
+        $fichiers = Fichier::where('etudiant_id', $etudiant_id)->get();
+        return response()->json($fichiers);
     }
 
     /**
@@ -165,6 +175,9 @@ class FichierController extends Controller
     public function destroy(Fichier $fichier)
     {
         $fichier->delete();
-        return ['message' => "fichier supprimé"];
+        return response()->json(['message' => "fichier supprimé"]);
     }
+
+    
+
 }

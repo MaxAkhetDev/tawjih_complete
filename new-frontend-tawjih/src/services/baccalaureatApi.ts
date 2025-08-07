@@ -10,8 +10,10 @@ export const baccalaureatApi = {
     return response.data as BaccalaureatNote[];
   },
 
-  create: async (data: Partial<BaccalaureatNote>): Promise<BaccalaureatNote> => {
-    const response = await api.post('/api/v1/bacnotes', data);
+  create: async (data: any): Promise<BaccalaureatNote> => {
+    const response = await api.post('/api/v1/bacnotes', data, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
     return response.data as BaccalaureatNote;
   },
 

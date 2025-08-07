@@ -81,14 +81,7 @@ export const validateParentInfo = (data: Partial<ParentInfo>): ValidationResult 
     }
   }
 
-  // Validation des nombres
-  if (data.nombre_freres !== undefined && data.nombre_freres < 0) {
-    errors.push('Le nombre de frères ne peut pas être négatif');
-  }
-  if (data.nombre_soeurs !== undefined && data.nombre_soeurs < 0) {
-    errors.push('Le nombre de sœurs ne peut pas être négatif');
-  }
-
+ 
   return {
     isValid: errors.length === 0,
     errors,

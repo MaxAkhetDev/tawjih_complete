@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import ProfileForm from './ProfileForm';
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { RootState } from '../../../store/store';
@@ -66,7 +67,7 @@ const ProfileContainer: React.FC = () => {
                     Nom d'utilisateur
                   </label>
                   <p className="text-sm text-gray-900">
-                    {user?.username || 'Non défini'}
+                    {user?.first_name || 'Non défini'}
                   </p>
                 </div>
                 <div>
@@ -75,14 +76,6 @@ const ProfileContainer: React.FC = () => {
                   </label>
                   <p className="text-sm text-gray-900">
                     {user?.email || 'Non défini'}
-                  </p>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700">
-                    Rôle
-                  </label>
-                  <p className="text-sm text-gray-900">
-                    {user?.role || 'Non défini'}
                   </p>
                 </div>
               </div>
@@ -114,19 +107,13 @@ const ProfileContainer: React.FC = () => {
           </div>
           
           <div className="mt-6 pt-6 border-t border-gray-200">
-            <div className="flex space-x-4">
-              <button className="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 transition-colors flex items-center">
-                <Settings className="h-4 w-4 mr-2" />
-                Modifier le profil
-              </button>
-              
-              <button 
-                onClick={handleCompleteInscription}
-                className="bg-green-600 text-white px-6 py-2 rounded-md hover:bg-green-700 transition-colors"
-              >
-                Compléter l'inscription
-              </button>
-            </div>
+            <ProfileForm />
+            <button 
+              onClick={handleCompleteInscription}
+              className="bg-green-600 text-white px-6 py-2 rounded-md hover:bg-green-700 transition-colors mt-4"
+            >
+              Compléter l'inscription
+            </button>
           </div>
         </div>
       </div>

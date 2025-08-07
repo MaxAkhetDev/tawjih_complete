@@ -70,10 +70,13 @@ Route::prefix('v1')->middleware(['auth:sanctum'])->group(function () {
     /* ---- SHARED by any authenticated user ------------------------------*/
     Route::get('user', [\App\Http\Controllers\AuthController::class, 'me']);
     Route::post('logout', [\App\Http\Controllers\AuthController::class, 'logout']);
+    Route::apiResource('users', \App\Http\Controllers\UserController::class);
+
 
     Route::apiResource('articles',      \App\Http\Controllers\ArticleController::class);
     Route::put('articles/{article}',    [\App\Http\Controllers\ArticleController::class, 'update']);
-    Route::apiResource('baccalaureats', \App\Http\Controllers\BaccalaureatController::class);
+    //fichiers endpoints
+    Route::get('fichiers/by-etudiant/{etudiant_id}', [\App\Http\Controllers\FichierController::class, 'byEtudiant']);
     Route::apiResource('fichiers',      \App\Http\Controllers\FichierController::class);
     Route::apiResource('notes',         \App\Http\Controllers\NoteController::class);
     Route::apiResource('options',       \App\Http\Controllers\OptionController::class);
@@ -98,6 +101,9 @@ Route::prefix('v1')->middleware(['auth:sanctum'])->group(function () {
     Route::put('tuteurs/by-etudiant/{etudiant_id}', [\App\Http\Controllers\TuteurController::class, 'updateByEtudiantId']);
 
 
+    //baccalaureat endpoints:
+    Route::get('baccalaureats/by-etudiant/{etudiant_id}', [\App\Http\Controllers\BaccalaureatController::class, 'byEtudiant']);
+    Route::apiResource('baccalaureats', \App\Http\Controllers\BaccalaureatController::class);
 
 
 
@@ -123,4 +129,6 @@ Route::prefix('v1')->middleware(['auth:sanctum'])->group(function () {
         'index', // GET /events (remplacé par my-events, fetchByType, fetchByDateRange, fetchUpcoming)
         'show',  // GET /events/{event} (aucune route show directe, tout est custom)
     ]);
+
+
 });

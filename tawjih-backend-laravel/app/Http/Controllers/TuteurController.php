@@ -44,14 +44,14 @@ class TuteurController extends Controller
         if (isset($tut['id'])) {
             $tuteur = Tuteur::find($tut['id']);
             if (!$tuteur) {
-                
                 $tuteur = Tuteur::create($tut);
                 $message = "Tuteur ajouté avec succès !";
-            }else {
+            } else {
                 $tuteur->update($tut);
                 $message = "Tuteur modifié avec succès !";
             }
         } else {
+            $tuteur = Tuteur::create($tut);
             $message = "Tuteur ajouté avec succès !";
         }
 

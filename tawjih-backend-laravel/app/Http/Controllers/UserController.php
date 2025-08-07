@@ -45,13 +45,16 @@ class UserController extends Controller
     {
         $user = User::find($id);
         $us = $request->validate([
-            'first_name'=>'bail|required',
-            'last_name'=>'bail|required',
-            'email'=>'bail|required|email',
-            'tel'=>'bail|required',
-            'role'=>'bail|required',
-            'password'=>'bail|required|confirmed',
+            'first_name' => 'sometimes|string',
+            'last_name' => 'sometimes|string',
+            'email' => 'sometimes|email',
+            'tel' => 'sometimes|string',
+            'role' => 'sometimes|string',
+            'password' => 'sometimes|confirmed',
         ]);
+        if (isset($us['password'])) {
+            $us['password'] = bcrypt($us['password']);
+        }
         $user->update($us);
         return response()->json($user);
     }

@@ -6,6 +6,8 @@ use App\Models\Baccalaureat;
 use Illuminate\Http\Request;
 
 class BaccalaureatController extends Controller
+
+   
 {
     /**
      * Display a listing of the resource.
@@ -95,5 +97,14 @@ class BaccalaureatController extends Controller
     {
         $baccalaureat->delete();
         return response()->json(['message' => "bacalauriat supprimé"]);
+    }
+
+     /**
+     * Récupérer les baccalauréats d'un étudiant donné.
+     */
+    public function byEtudiant($etudiant_id)
+    {
+        $bacs = Baccalaureat::where('etudiant_id', $etudiant_id)->get();
+        return response()->json($bacs);
     }
 }

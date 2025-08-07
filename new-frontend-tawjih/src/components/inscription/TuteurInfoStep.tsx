@@ -201,7 +201,7 @@ const TuteurInfoStep: React.FC<TuteurInfoStepProps> = ({
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Date de naissance *</label>
-              <input type="text" id="date_naiss" className="w-full px-3 py-2 border border-gray-300 rounded-md" {...register('date_naiss', { required: true })} onChange={onInputChange} value={formData.date_naiss} />
+              <input type="date" id="date_naiss" className="w-full px-3 py-2 border border-gray-300 rounded-md" {...register('date_naiss', { required: true })} onChange={onInputChange} value={formData.date_naiss} />
               {errors.date_naiss && <span className="text-red-500 text-xs mt-1">Ce champ est obligatoire</span>}
             </div>
             <div>

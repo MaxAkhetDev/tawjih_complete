@@ -14,6 +14,8 @@ const Sidebar = ({ isOpen, onClose }) => {
   const { t } = useTranslation();
   const { role } = useSelector(state => state.auth);
 
+  const [studentInfoOpen, setStudentInfoOpen] = React.useState(false);
+
   const getMenuItems = () => {
     const baseItems = [
       { path: '/dashboard', icon: Home, label: t('navigation.dashboard') }
@@ -24,14 +26,23 @@ const Sidebar = ({ isOpen, onClose }) => {
         return [
           ...baseItems,
           { path: '/profil', icon: User, label: t('navigation.profile') },
-          { path: '/famille', icon: Users, label: t('navigation.family') },
-          { path: '/tuteur', icon: User, label: t('navigation.tutor') },
-          { path: '/baccalaureat', icon: GraduationCap, label: t('navigation.baccalaureate') },
-          { path: '/notes', icon: FileText, label: t('navigation.grades') },
-          { path: '/certificats', icon: Award, label: t('navigation.certificates') },
-          { path: '/langues', icon: Languages, label: t('navigation.languages') },
+          {
+            label: 'Informations étudiant',
+            icon: GraduationCap,
+            isDropdown: true,
+            open: studentInfoOpen,
+            onClick: () => setStudentInfoOpen((open) => !open),
+            children: [
+              { path: '/famille', icon: Users, label: t('navigation.family') },
+              { path: '/tuteur', icon: User, label: t('navigation.tutor') },
+              { path: '/baccalaureat', icon: GraduationCap, label: t('navigation.baccalaureate') },
+              { path: '/notes', icon: FileText, label: t('navigation.grades') },
+              { path: '/certificats', icon: Award, label: t('navigation.certificates') },
+              { path: '/langues', icon: Languages, label: t('navigation.languages') },
+              { path: '/documents', icon: FolderOpen, label: t('navigation.documents') },
+            ]
+          },
           { path: '/loisirs', icon: Heart, label: t('navigation.hobbies') },
-          { path: '/documents', icon: FolderOpen, label: t('navigation.documents') },
           { path: '/abonnement', icon: CreditCard, label: t('navigation.subscription') },
           { path: '/paiements', icon: CreditCard, label: t('navigation.payments') },
           { path: '/candidatures', icon: Send, label: t('navigation.applications') },
@@ -114,21 +125,56 @@ const Sidebar = ({ isOpen, onClose }) => {
         <nav className="mt-4 px-2">
           <div className="space-y-1">
             {menuItems.map((item) => (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                onClick={onClose}
-                className={({ isActive }) =>
-                  `flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors ${
-                    isActive
-                      ? 'bg-primary text-white'
-                      : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900'
-                  }`
-                }
-              >
-                <item.icon className="h-5 w-5 mr-3" />
-                {item.label}
-              </NavLink>
+              item.isDropdown ? (
+                <div key={item.label}>
+                  <button
+                    type="button"
+                    onClick={item.onClick}
+                    className="flex items-center w-full px-3 py-2 text-sm font-medium rounded-md transition-colors text-gray-700 hover:bg-gray-100 hover:text-gray-900"
+                  >
+                    <item.icon className="h-5 w-5 mr-3" />
+                    {item.label}
+                    <span className="ml-auto">{item.open ? '▲' : '▼'}</span>
+                  </button>
+                  {item.open && (
+                    <div className="pl-6">
+                      {item.children.map((child) => (
+                        <NavLink
+                          key={child.path}
+                          to={child.path}
+                          onClick={onClose}
+                          className={({ isActive }) =>
+                            `flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+                              isActive
+                                ? 'bg-primary text-white'
+                                : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900'
+                            }`
+                          }
+                        >
+                          <child.icon className="h-5 w-5 mr-3" />
+                          {child.label}
+                        </NavLink>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <NavLink
+                  key={item.path}
+                  to={item.path}
+                  onClick={onClose}
+                  className={({ isActive }) =>
+                    `flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+                      isActive
+                        ? 'bg-primary text-white'
+                        : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900'
+                    }`
+                  }
+                >
+                  <item.icon className="h-5 w-5 mr-3" />
+                  {item.label}
+                </NavLink>
+              )
             ))}
           </div>
         </nav>
