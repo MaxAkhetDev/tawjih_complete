@@ -22,6 +22,7 @@ export interface DataTableProps<T extends { id: string | number }> {
   searchable?: boolean;
   filterable?: boolean; // Not implemented, but kept for API compatibility
   actions?: boolean;
+  customActions?: (row: T) => React.ReactNode;
 }
 
 function DataTable<T extends { id: string | number }>({
@@ -34,6 +35,7 @@ function DataTable<T extends { id: string | number }>({
   searchable = true,
   filterable = true, // Not used
   actions = true,
+  customActions,
 }: DataTableProps<T>) {
   const { t } = useTranslation();
   const [search, setSearch] = useState('');
@@ -200,35 +202,39 @@ function DataTable<T extends { id: string | number }>({
                 ))}
                 {actions && (
                   <td className="px-4 py-3 text-sm text-gray-900">
-                    <div className="flex items-center space-x-2">
-                      {onView && (
-                        <button
-                          onClick={() => onView(item)}
-                          className="p-1 text-blue-600 hover:text-blue-800 transition-colors"
-                          title={t('common.view')}
-                        >
-                          <Eye className="h-4 w-4" />
-                        </button>
+                    {customActions
+                      ? customActions(item)
+                      : (
+                        <div className="flex items-center space-x-2">
+                          {onView && (
+                            <button
+                              onClick={() => onView(item)}
+                              className="p-1 text-blue-600 hover:text-blue-800 transition-colors"
+                              title={t('common.view')}
+                            >
+                              <Eye className="h-4 w-4" />
+                            </button>
+                          )}
+                          {onEdit && (
+                            <button
+                              onClick={() => onEdit(item)}
+                              className="p-1 text-gray-600 hover:text-gray-800 transition-colors"
+                              title={t('common.edit')}
+                            >
+                              <Edit className="h-4 w-4" />
+                            </button>
+                          )}
+                          {onDelete && (
+                            <button
+                              onClick={() => onDelete(item.id)}
+                              className="p-1 text-red-600 hover:text-red-800 transition-colors"
+                              title={t('common.delete')}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          )}
+                        </div>
                       )}
-                      {onEdit && (
-                        <button
-                          onClick={() => onEdit(item)}
-                          className="p-1 text-gray-600 hover:text-gray-800 transition-colors"
-                          title={t('common.edit')}
-                        >
-                          <Edit className="h-4 w-4" />
-                        </button>
-                      )}
-                      {onDelete && (
-                        <button
-                          onClick={() => onDelete(item.id)}
-                          className="p-1 text-red-600 hover:text-red-800 transition-colors"
-                          title={t('common.delete')}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      )}
-                    </div>
                   </td>
                 )}
               </tr>

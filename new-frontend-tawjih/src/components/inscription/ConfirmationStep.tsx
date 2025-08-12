@@ -7,11 +7,15 @@ import { RootState, AppDispatch } from '../../store/store';
 
 interface ConfirmationStepProps extends FormStepProps {
   isSubmitting?: boolean;
+  loading: boolean;
+  setLoading: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
 const ConfirmationStep: React.FC<ConfirmationStepProps> = ({
   onPrevious,
-  isSubmitting: parentIsSubmitting = false
+  isSubmitting: parentIsSubmitting = false,
+  loading,
+  setLoading
 }) => {
   const dispatch = useDispatch<AppDispatch>();
   const { 
@@ -26,18 +30,14 @@ const ConfirmationStep: React.FC<ConfirmationStepProps> = ({
   } = useSelector((state: RootState) => state.inscription);
 
   const [acceptTerms, setAcceptTerms] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
   const handleFinalSubmit = async () => {
     if (!acceptTerms) {
       alert('Vous devez accepter les conditions générales pour finaliser votre inscription.');
       return;
     }
-
+    setLoading(true);
     try {
-      setIsSubmitting(true);
       const result = await dispatch(finalizeInscription()).unwrap();
-      
       if (result) {
         alert('Votre inscription a été finalisée avec succès !');
       }
@@ -45,7 +45,7 @@ const ConfirmationStep: React.FC<ConfirmationStepProps> = ({
       console.error('Erreur lors de la finalisation:', error);
       alert('Une erreur est survenue lors de la finalisation de votre inscription.');
     } finally {
-      setIsSubmitting(false);
+      setLoading(false);
     }
   };
 
@@ -54,7 +54,7 @@ const ConfirmationStep: React.FC<ConfirmationStepProps> = ({
     return new Date(dateString).toLocaleDateString('fr-FR');
   };
 
-  const isLoading = stepLoading[5] || isSubmitting || parentIsSubmitting;
+  const isLoading = loading || parentIsSubmitting;
 
   if (isCompleted) {
     return (
@@ -62,23 +62,15 @@ const ConfirmationStep: React.FC<ConfirmationStepProps> = ({
         <div className="mx-auto flex items-center justify-center w-12 h-12 rounded-full bg-green-100 mb-4">
           <Check className="w-6 h-6 text-green-600" />
         </div>
-        <h3 className="text-xl font-semibold text-gray-900 mb-2">
-          Inscription finalisée avec succès !
-        </h3>
-        <p className="text-gray-600 mb-4">
-          Votre demande d'inscription a été soumise. Vous recevrez une confirmation par email.
-        </p>
-        <p className="text-sm text-gray-500">
-          Numéro de candidature : <span className="font-mono font-semibold">#{etudiantId}</span>
-        </p>
+        <h2 className="text-xl font-semibold text-green-700 mb-2">Inscription finalisée !</h2>
+        <p className="text-gray-700">Votre inscription a été finalisée avec succès.</p>
       </div>
     );
   }
 
+  // Show the summary and finalisation form if not completed
   return (
     <div className="bg-white p-6 rounded-lg border border-gray-200">
-      <h3 className="text-lg font-semibold mb-6">Récapitulatif et confirmation</h3>
-      
       <div className="space-y-6">
         {/* Informations personnelles */}
         <div className="border border-gray-200 rounded-lg p-4">
@@ -86,7 +78,6 @@ const ConfirmationStep: React.FC<ConfirmationStepProps> = ({
             <User className="w-5 h-5 text-primary mr-2" />
             <h4 className="text-md font-medium text-gray-700">Informations personnelles</h4>
           </div>
-          
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
             <div>
               <span className="font-medium">Nom complet :</span>
@@ -137,7 +128,6 @@ const ConfirmationStep: React.FC<ConfirmationStepProps> = ({
             <Users className="w-5 h-5 text-primary mr-2" />
             <h4 className="text-md font-medium text-gray-700">Informations des parents</h4>
           </div>
-          
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
             <div>
               <span className="font-medium">Père :</span>
@@ -165,7 +155,6 @@ const ConfirmationStep: React.FC<ConfirmationStepProps> = ({
               <User className="w-5 h-5 text-primary mr-2" />
               <h4 className="text-md font-medium text-gray-700">Informations du tuteur</h4>
             </div>
-            
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
               <div>
                 <span className="font-medium">Tuteur :</span>
@@ -193,7 +182,6 @@ const ConfirmationStep: React.FC<ConfirmationStepProps> = ({
             <GraduationCap className="w-5 h-5 text-primary mr-2" />
             <h4 className="text-md font-medium text-gray-700">Informations du Baccalauréat</h4>
           </div>
-          
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
             {/* Mention: show if exists in baccalaureatInfo, fallback to mention_bac */}
             {typeof (baccalaureatInfo as any).mention === 'string' && (baccalaureatInfo as any).mention.trim() !== '' ? (
@@ -276,7 +264,6 @@ const ConfirmationStep: React.FC<ConfirmationStepProps> = ({
             <Plus className="w-5 h-5 text-primary mr-2" />
             <h4 className="text-md font-medium text-gray-700">Informations complémentaires</h4>
           </div>
-          
           <div className="space-y-2 text-sm">
             <div>
               <span className="font-medium">Type de logement :</span>
@@ -314,7 +301,6 @@ const ConfirmationStep: React.FC<ConfirmationStepProps> = ({
         {/* Conditions générales */}
         <div className="border border-gray-200 rounded-lg p-4">
           <h4 className="text-md font-medium text-gray-700 mb-3">Conditions générales</h4>
-          
           <div className="bg-gray-50 p-3 rounded text-sm text-gray-600 mb-4 max-h-32 overflow-y-auto">
             <p className="mb-2">
               En soumettant cette demande d'inscription, je certifie que :
@@ -327,7 +313,6 @@ const ConfirmationStep: React.FC<ConfirmationStepProps> = ({
               <li>J'autorise le traitement de mes données personnelles dans le cadre de cette inscription</li>
             </ul>
           </div>
-
           <label className="flex items-start space-x-2">
             <input
               type="checkbox"
@@ -350,7 +335,6 @@ const ConfirmationStep: React.FC<ConfirmationStepProps> = ({
           >
             Précédent
           </button>
-          
           <button
             onClick={handleFinalSubmit}
             disabled={!acceptTerms || isLoading}
@@ -372,6 +356,6 @@ const ConfirmationStep: React.FC<ConfirmationStepProps> = ({
       </div>
     </div>
   );
-};
+}
 
 export default ConfirmationStep;

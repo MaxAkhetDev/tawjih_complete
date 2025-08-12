@@ -13,6 +13,8 @@ import 'react-datepicker/dist/react-datepicker.css';
 interface BaccalaureatInfoStepProps extends FormStepProps {
   data: BaccalaureatNote;
   idEtudiant: string;
+  loading: boolean;
+  setLoading: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
 const BaccalaureatInfoStep: React.FC<BaccalaureatInfoStepProps> = ({
@@ -20,6 +22,7 @@ const BaccalaureatInfoStep: React.FC<BaccalaureatInfoStepProps> = ({
   onNext,
   onPrevious,
   idEtudiant,
+  setLoading,
 }) => {
   const { t } = useTranslation();
   const dispatch = useDispatch<AppDispatch>();
@@ -144,6 +147,7 @@ const BaccalaureatInfoStep: React.FC<BaccalaureatInfoStepProps> = ({
 
   const onSubmit = async (formData: BaccalaureatNote) => {
     setSubmitError('');
+    setLoading(true);
     try {
       if (files.length + existingFiles.length < 8) {
         setSubmitError('Veuillez télécharger tous les documents demandés (8 au total).');
@@ -214,6 +218,8 @@ const BaccalaureatInfoStep: React.FC<BaccalaureatInfoStepProps> = ({
     } catch (error) {
       setSubmitError("Erreur lors de l'enregistrement. Veuillez réessayer.");
       console.error('Erreur lors de l\'enregistrement:', error);
+    } finally {
+      setLoading(false);
     }
   };
 

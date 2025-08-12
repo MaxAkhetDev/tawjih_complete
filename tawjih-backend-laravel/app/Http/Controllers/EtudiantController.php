@@ -12,7 +12,7 @@ class EtudiantController extends Controller{
     public function assignConseiller(Request $request, $etudiant_id)
     {
         $user = $request->user();
-        if (!$user || $user->role !== 'secretaire') {
+        if (!$user || ! $user->hasRole('secretaire')) {
             return response()->json([
                 'status' => false,
                 'message' => 'Seul un secrétaire peut assigner un conseiller à un étudiant.'
@@ -32,7 +32,7 @@ class EtudiantController extends Controller{
     {
         $user = $request->user();
         $allowedRoles = ['admin', 'employee', 'secretaire'];
-        if (!$user || !in_array($user->role, $allowedRoles)) {
+        if (!$user || ! $user->hasAnyRole($allowedRoles)) {
             return response()->json([
                 'status' => false,
                 'message' => "Accès refusé."
@@ -47,7 +47,7 @@ class EtudiantController extends Controller{
     {
         $user = $request->user();
         $allowedRoles = ['admin', 'employee', 'secretaire'];
-        if (!$user || !in_array($user->role, $allowedRoles)) {
+        if (!$user || ! $user->hasAnyRole($allowedRoles)) {
             return response()->json([
                 'status' => false,
                 'message' => "Accès refusé."
@@ -199,9 +199,11 @@ class EtudiantController extends Controller{
         } catch (\Throwable $th) {
             return response()->json(
                 [
-                    "status" => false,
-                    "message" => $th->getMessage(),
-                ], 500
+                    'status' => false,
+                    'message' => "Erreur d'ajout !",
+                    'error' => $th,
+                ],
+                500
             );
         }
     }
@@ -209,33 +211,17 @@ class EtudiantController extends Controller{
     /**
      * Display the specified resource.
      */
-    public function show(Etudiant $etudiant)
+    public function show(string $id)
     {
-        $bac = [];
-        foreach ($etudiant->baccalaureats as $bc) {
-            $bc->note;
-            array_push($bac, $bc);
-        }
-        
-        return
-            response()->json(
-                [
-                    "etudiant" => $etudiant,
-                    "parents"=>$etudiant->parentmps,
-                    "tuteur"=>$etudiant->tuteur,
-                    "baccalaureat"=>$etudiant->baccalaureats,
-                ],
-                200
-            );
+        return Etudiant::find($id);
     }
-
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, Etudiant $etudiant)
+    public function update(Request $request, string $id)
     {
-        $etu = $request->validate([
+        $request->validate([
             'nom' => 'required',
             'prenom' => 'required',
             'nom_ar' => 'required',
@@ -256,144 +242,98 @@ class EtudiantController extends Controller{
             'tel' => 'required',
             'tel_fixe' => 'required',
             'tel_sec' => 'required',
-            'tel_ver' => 'required',
+            'tel_verf' => 'required',
             'adresse_fr' => 'required',
             'adresse_ar' => 'required',
-            'photo' => 'required',
             'taille_poids' => 'required',
             'taille_longueure' => 'required',
             'code_postale' => 'required',
             'couverture_medicale' => 'required',
             'carte_postal' => 'required',
             'compte_bancaire' => 'required',
-            'handicap' => 'required',
-            'identifiant_digitale_cs' => 'required',
-            // 'user_id'=>'required',  
-
+            'handicap' => 'nullable',
+            'user_id' => 'nullable',
+            'id' => 'nullable',
         ]);
 
+        $etu = Etudiant::find($id);
+        $etu->nom = $request->nom;
+        $etu->prenom = $request->prenom;
+        $etu->nom_ar = $request->nom_ar;
+        $etu->prenom_ar = $request->prenom_ar;
+        $etu->cne = $request->cne;
+        $etu->cin = $request->cin;
+        $etu->dfv_cin = $request->dfv_cin;
+        $etu->date_naissance = $request->date_naissance;
+        $etu->genre = $request->genre;
+        $etu->lieu_naissance_fr = $request->lieu_naissance_fr;
+        $etu->lieu_naissance_ar = $request->lieu_naissance_ar;
+        $etu->ville_ar = $request->ville_ar;
+        $etu->ville_fr = $request->ville_fr;
+        $etu->email = $request->email;
+        $etu->email_mdp = $request->email_mdp;
+        $etu->email_aca = $request->email_aca;
+        $etu->email_aca_mdp = $request->email_aca_mdp;
+        $etu->tel = $request->tel;
+        $etu->tel_fixe = $request->tel_fixe;
+        $etu->tel_sec = $request->tel_sec;
+        $etu->tel_verf = $request->tel_verf;
+        $etu->adresse_fr = $request->adresse_fr;
+        $etu->adresse_ar = $request->adresse_ar;
+        $etu->taille_poids = (float)$request->taille_poids;
+        $etu->taille_longueure = (float)$request->taille_longueure;
+        $etu->code_postale = (int)$request->code_postale;
+        $etu->couverture_medicale = $request->couverture_medicale;
+        $etu->carte_postal = (int)$request->carte_postal;
+        $etu->compte_bancaire = (int)$request->compte_bancaire;
+        $etu->handicap = $request->handicap;
+        $etu->user_id = $request->user_id;
 
-        $etudiant->update($etu);
+        $etu->save();
 
-
-        return response()->json(
-            [
-                'status' => true,
-                'message' => "Etudiant modifié avec succès !",
-            ],
-            200
-        );
+        return ["status"=>true,"message"=>"Etudiant modifié avec succès !"];
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Etudiant $etudiant)
+    public function destroy(string $id)
     {
-        $etudiant->delete();
-        return response()->json(
-            [
-                'status' => true,
-                'message' => "Etudiant supprimé avec succès !",
-            ],
-            200
-        );
+        $etu = Etudiant::find($id);
+        $etu->delete();
+        return ["status"=>true,"message"=>"Etudiant supprimé avec succès !"];
     }
 
-
-    public function getEtudiantByUserId($id)
+    // Récupérer un étudiant par son user_id
+    public function getEtudiantByUserId(string $userId)
     {
-        $etudiant = Etudiant::where('user_id', $id)->first();
-        if ($etudiant) {
-            return response()->json(
-                [
-                    'status' => true,
-                    'etudiant' => $etudiant,
-                    'parents' => $etudiant->parentmps,
-                    'tuteur' => $etudiant->tuteur,
-                    "baccalaureat" => $etudiant->baccalaureats,
-                    // 'loisirs' => $etudiant->loisirs,
-                    'langues' => $etudiant->langues,
-                    'abonnements' => $etudiant->abonnements,
-                ],
-                200
-            );
-        } else {
-            return response()->json(
-                [
-                    'status' => false,
-                    'message' => "Aucun étudiant trouvé pour cet utilisateur.",
-                ],
-                404
-            );
+        $etudiant = Etudiant::with(['parentmps','tuteur','baccalaureats','langues','abonnements'])
+            ->where('user_id', $userId)
+            ->first();
+
+        if (!$etudiant) {
+            return response()->json(['message' => 'Etudiant non trouvé'], 404);
         }
-    }
 
-    public function getEtudiantByCne($cne)
-    {
-        $etudiant = Etudiant::where('cne', $cne)->first();
-        if ($etudiant) {
-            return response()->json(
-                [
-                    'status' => true,
-                    'etudiant' => $etudiant,
-                ],
-                200
-            );
-        } else {
-            return response()->json(
-                [
-                    'status' => false,
-                    'message' => "Aucun étudiant trouvé avec ce CNE.",
-                ],
-                404
-            );
-        }
-    }
-    public function getEtudiantByCin($cin)
-    {
-        $etudiant = Etudiant::where('cin', $cin)->first();
-        if ($etudiant) {
-            return response()->json(
-                [
-                    'status' => true,
-                    'etudiant' => $etudiant,
-                ],
-                200
-            );
-        } else {
-            return response()->json(
-                [
-                    'status' => false,
-                    'message' => "Aucun étudiant trouvé avec ce CIN.",
-                ],
-                404
-            );
-        }
-    }
-    public function getEtudiantByEmail($email)
-    {
-        $etudiant = Etudiant::where('email', $email)->first();
-        if ($etudiant) {
-            return response()->json(
-                [
-                    'status' => true,
-                    'etudiant' => $etudiant,
-                ],
-                200
-            );
-        } else {
-            return response()->json(
-                [
-                    'status' => false,
-                    'message' => "Aucun étudiant trouvé avec cet email.",
-                ],
-                404
-            );
-        }
-    }
+        // Récupérer les loisirs via la table pratiques -> loisir
+        $loisirs = \App\Models\Pratique::with('loisir')
+            ->where('etudiant_id', $etudiant->id)
+            ->get()
+            ->pluck('loisir')
+            ->filter()
+            ->values();
 
-    
+        // Optionnel: éviter de dupliquer les relations dans l'objet principal
+        $etudiantClean = (clone $etudiant)->makeHidden(['parentmps','tuteur','baccalaureats','langues','abonnements']);
 
-
+        return response()->json([
+            'etudiant'      => $etudiantClean,
+            'parents'       => $etudiant->parentmps,
+            'tuteur'        => $etudiant->tuteur,
+            'baccalaureat'  => $etudiant->baccalaureats,
+            'loisirs'       => $loisirs,
+            'langues'       => $etudiant->langues,
+            'abonnements'   => $etudiant->abonnements,
+        ]);
+    }
 }

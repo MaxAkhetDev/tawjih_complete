@@ -10,6 +10,7 @@ type ParentsInfoProps = {
   prev: () => void;
   idEtud: string;
   loading: boolean;
+  setLoading: React.Dispatch<React.SetStateAction<boolean>>;
 };
 
 type ParentsFormData = {
@@ -43,7 +44,7 @@ type ParentsFormData = {
 };
 
 
-const ParentsInfo: React.FC<ParentsInfoProps> = ({ next, prev, idEtud, loading }) => {
+const ParentsInfo: React.FC<ParentsInfoProps> = ({ next, prev, idEtud, loading, setLoading }) => {
   const dispatch = useDispatch<AppDispatch>();
   const parents = useSelector((state: RootState) => state.parentmp.items) || {};
   const parentmpLoading = useSelector((state: RootState) => state.parentmp.loading);
@@ -172,46 +173,48 @@ const ParentsInfo: React.FC<ParentsInfoProps> = ({ next, prev, idEtud, loading }
 
   // Création ou mise à jour des parents
   const submitForm = async (formData: ParentsFormData) => {
-    const pere = parents.pere;
-    const mere = parents.mere;
-
-
-    const parentf = {
-      pere_vivant: formData.pere_vivant,
-      nom_pere: formData.nom_pere,
-      nom_ar_pere: formData.nom_ar_pere,
-      prenom_pere: formData.prenom_pere,
-      prenom_ar_pere: formData.prenom_ar_pere,
-      cin_pere: formData.cin_pere,
-      profession_pere: formData.profession_pere,
-      profession_ar_pere: formData.profession_ar_pere,
-      tel_pere: formData.tel_pere,
-      email_pere: formData.email_pere,
-      lieu_travail_pere: formData.lieu_travail_pere,
-      lieu_ar_pere: formData.lieu_ar_pere,
-      date_naiss_pere: formData.date_naiss_pere,
-      mere_vivant: formData.mere_vivant,
-      nom_mere: formData.nom_mere,
-      nom_ar_mere: formData.nom_ar_mere,
-      prenom_mere: formData.prenom_mere,
-      prenom_ar_mere: formData.prenom_ar_mere,
-      cin_mere: formData.cin_mere,
-      profession_mere: formData.profession_mere,
-      profession_ar_mere: formData.profession_ar_mere,
-      tel_mere: formData.tel_mere,
-      email_mere: formData.email_mere,
-      lieu_travail_mere: formData.lieu_travail_mere,
-      lieu_ar_mere: formData.lieu_ar_mere,
-      date_naiss_mere: formData.date_naiss_mere,
-      etudiant_id: idEtud,
-    };
-
-    if (pere && pere.id && mere && mere.id) {
-      await dispatch(updateParent({ data: parentf }));
-    } else {
-      await dispatch(createParent(parentf));
+    setLoading(true);
+    try {
+      const pere = parents.pere;
+      const mere = parents.mere;
+      const parentf = {
+        pere_vivant: formData.pere_vivant,
+        nom_pere: formData.nom_pere,
+        nom_ar_pere: formData.nom_ar_pere,
+        prenom_pere: formData.prenom_pere,
+        prenom_ar_pere: formData.prenom_ar_pere,
+        cin_pere: formData.cin_pere,
+        profession_pere: formData.profession_pere,
+        profession_ar_pere: formData.profession_ar_pere,
+        tel_pere: formData.tel_pere,
+        email_pere: formData.email_pere,
+        lieu_travail_pere: formData.lieu_travail_pere,
+        lieu_ar_pere: formData.lieu_ar_pere,
+        date_naiss_pere: formData.date_naiss_pere,
+        mere_vivant: formData.mere_vivant,
+        nom_mere: formData.nom_mere,
+        nom_ar_mere: formData.nom_ar_mere,
+        prenom_mere: formData.prenom_mere,
+        prenom_ar_mere: formData.prenom_ar_mere,
+        cin_mere: formData.cin_mere,
+        profession_mere: formData.profession_mere,
+        profession_ar_mere: formData.profession_ar_mere,
+        tel_mere: formData.tel_mere,
+        email_mere: formData.email_mere,
+        lieu_travail_mere: formData.lieu_travail_mere,
+        lieu_ar_mere: formData.lieu_ar_mere,
+        date_naiss_mere: formData.date_naiss_mere,
+        etudiant_id: idEtud,
+      };
+      if (pere && pere.id && mere && mere.id) {
+        await dispatch(updateParent({ data: parentf }));
+      } else {
+        await dispatch(createParent(parentf));
+      }
+      next();
+    } finally {
+      setLoading(false);
     }
-    next();
   };
 
   return (
@@ -365,7 +368,7 @@ const ParentsInfo: React.FC<ParentsInfoProps> = ({ next, prev, idEtud, loading }
           </div>
           <div className="flex justify-between mt-8">
             <button type="button" onClick={prev} className="px-6 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600 transition-colors">Précédent</button>
-            <button type="submit" className="px-6 py-2 bg-primary text-white rounded-md hover:bg-primary-600 transition-colors">Suivant</button>
+            <button type="submit" disabled={loading} className="px-6 py-2 bg-primary text-white rounded-md hover:bg-primary-600 transition-colors">{loading ? 'Enregistrement...' : 'Suivant'}</button>
           </div>
         </form>
       )}

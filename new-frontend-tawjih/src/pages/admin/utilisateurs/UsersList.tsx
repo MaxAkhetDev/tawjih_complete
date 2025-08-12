@@ -4,19 +4,28 @@ import { useDispatch, useSelector } from 'react-redux';
 import type { AppDispatch } from '../../../store/store';
 import { Plus, Users } from 'lucide-react';
 import * as yup from 'yup';
-import DataTable from '../../../components/ui/DataTable.tsx';
+import UserDataTable from '../../../components/ui/UserDataTable';
 import CrudForm from '../../../components/ui/CrudForm.tsx';
 import { fetchUsers, createUser, updateUser, deleteUser } from '../../../store/slices/userSlice';
 import type { User } from '../../../services/userApi';
 import { RootState } from '../../../store/hooks.ts';
 
-const schema = yup.object({
-  nom: yup.string().required('Nom requis'),
-  prenom: yup.string().required('Prénom requis'),
-  email: yup.string().email('Email invalide').required('Email requis'),
-  role: yup.string().required('Rôle requis'),
-  password: yup.string().min(6, 'Mot de passe minimum 6 caractères')
-});
+const getSchema = (isEdit: boolean) =>
+  yup.object({
+    first_name: yup.string().required('Prénom requis'),
+    last_name: yup.string().required('Nom requis'),
+    tel: yup.string().required('Téléphone requis'),
+    email: yup.string().email('Email invalide').required('Email requis'),
+    role: yup.string().required('Rôle requis'),
+    password: isEdit
+      ? yup.string().min(6, 'Mot de passe minimum 6 caractères')
+      : yup.string().required('Mot de passe requis').min(6, 'Mot de passe minimum 6 caractères'),
+    password_confirmation: yup.string().when('password', (password, schema) =>
+      password && password.length > 0
+        ? schema.oneOf([yup.ref('password')], 'Les mots de passe ne correspondent pas').required('Confirmation requise')
+        : schema.notRequired()
+    )
+  });
 
 const UsersList = () => {
   const dispatch = useDispatch<AppDispatch>();
@@ -28,9 +37,10 @@ const UsersList = () => {
     dispatch(fetchUsers());
   }, [dispatch]);
 
-  const columns: import('../../../components/ui/DataTable').DataTableColumn<User>[] = [
+  const columns: import('../../../components/ui/UserDataTable').UserDataTableColumn[] = [
     { key: 'first_name', label: 'Prénom', sortable: true },
     { key: 'last_name', label: 'Nom', sortable: true },
+    { key: 'tel', label: 'Téléphone', sortable: true },
     { key: 'email', label: 'Email', sortable: true },
     { key: 'role', label: 'Rôle', sortable: true, render: (value: User['role']) => (
       <span className={`px-2 py-1 rounded-full text-xs font-medium ${
@@ -49,23 +59,29 @@ const UsersList = () => {
   const fields = [
     { name: 'first_name', label: 'Prénom', type: 'text', required: true },
     { name: 'last_name', label: 'Nom', type: 'text', required: true },
+    { name: 'tel', label: 'Téléphone', type: 'text', required: true },
     { name: 'email', label: 'Email', type: 'email', required: true },
     { name: 'role', label: 'Rôle', type: 'select', required: true, options: [
       { value: 'admin', label: 'Administrateur' },
       { value: 'employee', label: 'Employé' },
-      { value: 'secretaire', label: 'Secrétaire' }
+      { value: 'secretaire', label: 'Secrétaire' },
+      { value: 'etudiant', label: 'Étudiant' }
     ]},
-    { name: 'password', label: 'Mot de passe', type: 'password', required: !editingItem }
+    { name: 'password', label: 'Mot de passe', type: 'password', required: !editingItem },
+    { name: 'password_confirmation', label: 'Confirmation du mot de passe', type: 'password', required: false, showIf: (values: any) => !!values.password }
   ];
 
   const handleSubmit = async (data: any) => {
     try {
+      let submitData = { ...data };
+      if (!data.password) {
+        delete submitData.password;
+        delete submitData.password_confirmation;
+      }
       if (editingItem && editingItem.id) {
-        const updateData = { ...data };
-        if (!data.password) delete updateData.password;
-        await dispatch(updateUser({ id: editingItem.id, data: updateData })).unwrap();
+        await dispatch(updateUser({ id: editingItem.id, data: submitData })).unwrap();
       } else {
-        await dispatch(createUser(data)).unwrap();
+        await dispatch(createUser(submitData)).unwrap();
       }
       setShowForm(false);
       setEditingItem(undefined);
@@ -101,16 +117,17 @@ const UsersList = () => {
   //
 
   if (showForm) {
+    const isEdit = !!editingItem && !!editingItem.id;
     return (
       <div>
         <div className="mb-6">
           <h1 className="text-2xl font-bold text-gray-900 flex items-center">
             <Users className="h-6 w-6 mr-2" />
-            {editingItem ? 'Modifier' : 'Ajouter'} un utilisateur
+            {isEdit ? 'Modifier' : 'Ajouter'} un utilisateur
           </h1>
         </div>
         <CrudForm
-          schema={schema}
+          schema={getSchema(isEdit)}
           onSubmit={handleSubmit}
           onCancel={handleCancel}
           initialData={editingItem || {}}
@@ -164,13 +181,11 @@ const UsersList = () => {
         ))}
       </div>
 
-  <DataTable
+  <UserDataTable
     data={items}
     columns={columns}
     onEdit={handleEdit}
     onDelete={handleDelete}
-    searchable={true}
-    filterable={true}
   />
     </div>
   );

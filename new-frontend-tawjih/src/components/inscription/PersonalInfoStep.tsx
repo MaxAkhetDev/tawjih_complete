@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { X, AlertCircle, CheckCircle } from 'lucide-react';
 import { addEtudiant } from '../../store/slices/etudiantSlice';
 import { RootState, AppDispatch } from '../../store/store';
+import {getEtudiantByUser} from '../../store/slices/etudiantSlice';
 import { Etudiant, FileUpload } from '../../models/Etudiant';
 
 interface PersonnalInfoProps {
@@ -12,12 +13,14 @@ interface PersonnalInfoProps {
   errors: { [key: string]: string };
   onNext: () => void;
   onPrevious: () => void;
+  loading: boolean;
+  setLoading: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
-const PersonnalInfo: React.FC<PersonnalInfoProps> = ({ data, onDataChange, errors, onNext, onPrevious }) => {
+const PersonnalInfo: React.FC<PersonnalInfoProps> = ({ data, onDataChange, errors, onNext, onPrevious, loading, setLoading }) => {
   const dispatch = useDispatch<AppDispatch>();
   const { user } = useSelector((state: RootState) => state.auth);
-  const { etudiantInfo } = useSelector((state: RootState) => state.etudiant);
+  const { etudiantInfo = {} } = useSelector((state: RootState) => state.etudiant);
 
   const [files, setFiles] = useState<FileUpload[]>([]);
   const [selectedFileType, setSelectedFileType] = useState('');
@@ -73,6 +76,11 @@ const PersonnalInfo: React.FC<PersonnalInfoProps> = ({ data, onDataChange, error
     },
   });
 
+
+  useEffect(()=>{
+    console.log('user in person..', user)
+    console.log('etudiant in pers', etudiantInfo)
+  }, [user, etudiantInfo])
   // Pré-remplissage si données existantes
   useEffect(() => {
     if (user && etudiantInfo && etudiantInfo.id) {

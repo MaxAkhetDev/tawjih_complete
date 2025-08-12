@@ -9,7 +9,8 @@ class EnsureAdmin
 {
     public function handle(Request $request, Closure $next)
     {
-        if (! $request->user() || $request->user()->role !== 'admin') {
+        $user = $request->user();
+        if (! $user || ! $user->hasRole('admin')) {
             return response()->json(['message' => 'Accès réservé aux administrateurs'], 403);
         }
         return $next($request);

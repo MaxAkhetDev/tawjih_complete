@@ -1,4 +1,5 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import UnauthorizedPage from '../pages/auth/UnauthorizedPage';
 import { useSelector } from 'react-redux';
 import { RootState } from '../store/store.ts';
 
@@ -18,9 +19,9 @@ import ProtectedRoute, { StudentRoute, EmployeeRoute, SecretaireRoute, AdminRout
 // Student pages
 import StudentDashboard from '../pages/student/Dashboard.tsx';
 import StudentProfile from '../pages/student/profil/ProfileContainer.tsx';
-import FamilleList from '../pages/student/famille/FamilleList.tsx';
-import TuteurList from '../pages/student/tuteur/TuteurList.tsx';
-import BaccalaureatList from '../pages/student/baccalaureat/BaccalaureatList.tsx';
+import FamillePage from '../pages/Famille';
+import TuteurPage from '../pages/Tuteur';
+import BaccalaureatPage from '../pages/Baccalaureat';
 import NotesList from '../pages/student/notes/NotesList.tsx';
 import CertificatsList from '../pages/student/certificats/CertificatsList.tsx';
 import LanguesList from '../pages/student/langues/LanguesList.tsx';
@@ -125,17 +126,17 @@ const AppRouter = () => {
           } />
           <Route path="famille" element={
             <StudentRoute>
-              <FamilleList />
+              <FamillePage />
             </StudentRoute>
           } />
           <Route path="tuteur" element={
             <StudentRoute>
-              <TuteurList />
+              <TuteurPage />
             </StudentRoute>
           } />
           <Route path="baccalaureat" element={
             <StudentRoute>
-              <BaccalaureatList />
+              <BaccalaureatPage />
             </StudentRoute>
           } />
           <Route path="notes" element={
@@ -333,7 +334,7 @@ const AppRouter = () => {
         </Route>
 
         {/* 404 and error routes */}
-        <Route path="/unauthorized" element={<div>Unauthorized</div>} />
+        <Route path="/unauthorized" element={<UnauthorizedPage />} />
         <Route path="*" element={<div>Page not found</div>} />
       </Routes>
     </Router>

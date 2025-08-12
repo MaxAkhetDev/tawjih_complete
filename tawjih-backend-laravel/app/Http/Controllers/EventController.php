@@ -54,14 +54,13 @@ class EventController extends Controller
 
     public function index()
     {
-        // Affiche tous les événements liés à l'utilisateur ou à son rôle
+        // Affiche tous les événements liés à l'utilisateur
         $user = Auth::user();
         $query = Event::query();
         if ($user) {
             $query->where(function($q) use ($user) {
                 $q->where('user_id', $user->id)
-                  ->orWhereNull('user_id')
-                  ->orWhere('role', $user->role ?? null);
+                  ->orWhereNull('user_id');
             });
         }
         return response()->json($query->get());

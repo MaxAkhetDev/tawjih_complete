@@ -32,7 +32,7 @@ Route::prefix('v1')->middleware(['auth:sanctum'])->group(function () {
 
 
     /* ---- ADMIN only -----------------------------------------------------*/
-    //Route::middleware('admin')->group(function () {
+    //Route::middleware('role:admin')->group(function () {
         Route::apiResource('users',        \App\Http\Controllers\UserController::class);
         Route::apiResource('offres',       \App\Http\Controllers\OffreController::class);
         Route::apiResource('universites',  \App\Http\Controllers\UniversiteController::class);
@@ -45,7 +45,7 @@ Route::prefix('v1')->middleware(['auth:sanctum'])->group(function () {
     //});
 
     /* ---- EMPLOYEE + ADMIN ----------------------------------------------*/
-    //Route::middleware('employee')->group(function () {
+    //Route::middleware('role:employee|admin|secretaire')->group(function () {
         Route::apiResource('etudiants', \App\Http\Controllers\EtudiantController::class);
         Route::get('conseillers', [\App\Http\Controllers\UserController::class, 'getConseillers']);
         Route::get('conseillers/{id}/etudiants', [\App\Http\Controllers\EtudiantController::class, 'etudiantsDuConseiller']);
@@ -53,19 +53,18 @@ Route::prefix('v1')->middleware(['auth:sanctum'])->group(function () {
     //});
 
     /* ---- SECRETARY = employee + reassign --------------------------------*/
-    Route::middleware('secretary')->group(function () {
+    Route::middleware('role:secretaire|admin')->group(function () {
         // acces aux fonctions d'assignations assignations (secrétaire)
         Route::apiResource('assignations', \App\Http\Controllers\AssignationController::class);
     });
 
     /* ---- STUDENT (+ abonnement actif) ----------------------------------*/
-    //Route::middleware(['student', 'abonnement.actif'])->group(function () {
+    Route::middleware(['role:etudiant', 'abonnement.actif'])->group(function () {
         Route::get('candidatures/{etudiant_id}', [\App\Http\Controllers\CandidatureController::class, 'index']);
         Route::apiResource('candidatures', \App\Http\Controllers\CandidatureController::class)->only(['store', 'update', 'destroy']);
-        Route::get('user/etudiants/{id}', [\App\Http\Controllers\EtudiantController::class, 'getEtudiantByUserId']);
         Route::apiResource('abonnements', \App\Http\Controllers\AbonnementController::class)->only(['index', 'store']);
         Route::get('abonnements/etudiant/{id}', [\App\Http\Controllers\AbonnementController::class, 'getByEtdId']);
-    //});
+    });
 
     /* ---- SHARED by any authenticated user ------------------------------*/
     Route::get('user', [\App\Http\Controllers\AuthController::class, 'me']);
@@ -76,6 +75,8 @@ Route::prefix('v1')->middleware(['auth:sanctum'])->group(function () {
     Route::apiResource('articles',      \App\Http\Controllers\ArticleController::class);
     Route::put('articles/{article}',    [\App\Http\Controllers\ArticleController::class, 'update']);
     //fichiers endpoints
+    Route::put('fichiers/validate/{fichier}', [\App\Http\Controllers\FichierController::class, 'validateDocument']);
+    Route::get('fichiers/by-conseiller/{conseiller_id}', [\App\Http\Controllers\FichierController::class, 'byConseiller']);
     Route::get('fichiers/by-etudiant/{etudiant_id}', [\App\Http\Controllers\FichierController::class, 'byEtudiant']);
     Route::apiResource('fichiers',      \App\Http\Controllers\FichierController::class);
     Route::apiResource('notes',         \App\Http\Controllers\NoteController::class);
@@ -109,7 +110,8 @@ Route::prefix('v1')->middleware(['auth:sanctum'])->group(function () {
 
 
     // Event endpoints for event management and reminders
-   
+    
+    Route::get('user/etudiants/{id}', [\App\Http\Controllers\EtudiantController::class, 'getEtudiantByUserId']);
 
     Route::get('events/my-events', [EventController::class, 'myEvents']);
     Route::post('events/create', [EventController::class, 'store']);

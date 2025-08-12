@@ -22,11 +22,12 @@ return Application::configure(basePath: dirname(__DIR__))
            Enregistrement des alias de middleware
         ------------------------------------------------- */
         $middleware->alias([
-            'student'        => \App\Http\Middleware\EnsureStudent::class,
-            'employee'       => \App\Http\Middleware\EnsureEmployee::class,
-            'secretary'      => \App\Http\Middleware\EnsureSecretary::class,
-            'admin'          => \App\Http\Middleware\EnsureAdmin::class,
+            // Sanctum: 'auth:sanctum' est fourni par Laravel
             'abonnement.actif' => \App\Http\Middleware\AbonnementActif::class,
+            // Spatie role/permission middlewares (FQCN strings)
+            'role'                => 'Spatie\\Permission\\Middlewares\\RoleMiddleware',
+            'permission'          => 'Spatie\\Permission\\Middlewares\\PermissionMiddleware',
+            'role_or_permission'  => 'Spatie\\Permission\\Middlewares\\RoleOrPermissionMiddleware',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

@@ -36,13 +36,14 @@ const Sidebar = ({ isOpen, onClose }) => {
               { path: '/famille', icon: Users, label: t('navigation.family') },
               { path: '/tuteur', icon: User, label: t('navigation.tutor') },
               { path: '/baccalaureat', icon: GraduationCap, label: t('navigation.baccalaureate') },
-              { path: '/notes', icon: FileText, label: t('navigation.grades') },
+              //{ path: '/notes', icon: FileText, label: t('navigation.grades') },
               { path: '/certificats', icon: Award, label: t('navigation.certificates') },
               { path: '/langues', icon: Languages, label: t('navigation.languages') },
               { path: '/documents', icon: FolderOpen, label: t('navigation.documents') },
+              { path: '/loisirs', icon: Heart, label: t('navigation.hobbies') },
             ]
           },
-          { path: '/loisirs', icon: Heart, label: t('navigation.hobbies') },
+         
           { path: '/abonnement', icon: CreditCard, label: t('navigation.subscription') },
           { path: '/paiements', icon: CreditCard, label: t('navigation.payments') },
           { path: '/candidatures', icon: Send, label: t('navigation.applications') },

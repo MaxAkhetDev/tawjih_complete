@@ -27,7 +27,7 @@ const Inscription: React.FC = () => {
   type BaccalaureatBackendResponse = { status: boolean; bacnote?: any };
   const currentBaccalaureatRaw = useSelector((state: RootState) => state.baccalaureat.currentBaccalaureat);
   // Initialiser les données du formulaire
-  const { etudiantInfo } = useSelector((state: RootState) => state.etudiant);
+  const { etudiantInfo = {} } = useSelector((state: RootState) => state.etudiant);
   const parents = useSelector((state: RootState) => state.parentmp.items);
   // Récupérer les parents à chaque changement d'etudiantId
   useEffect(() => {
@@ -47,6 +47,7 @@ const Inscription: React.FC = () => {
 
 
   const [formData, setFormData] = useState<Partial<Etudiant>>(personalInfo || {});
+  const [loading, setLoading] = useState(false);
   
   // Vérifier si l'utilisateur vient de la page d'abonnement
   const fromAbonnement = location.state?.from === '/abonnement' || 
@@ -67,8 +68,9 @@ const Inscription: React.FC = () => {
 
   useEffect(() => {
     // Initialiser l'étape actuelle si elle n'est pas définie
-    console.log("testbc34", currentBaccalaureatRaw);
-  }, [parents]);
+    console.log("testbc34", etudiantInfo);
+    console.log("user?", user)
+  }, [etudiantInfo, user]);
 
   const steps = [
     {
@@ -313,6 +315,8 @@ const Inscription: React.FC = () => {
             onNext={handleNext}
             onPrevious={handlePrevious}
             errors={{}}
+            loading={loading}
+            setLoading={setLoading}
           />
         );
       case 2:
@@ -355,7 +359,8 @@ const Inscription: React.FC = () => {
             next={handleNext}
             prev={handlePrevious}
             idEtud={etudiantInfo.id || ''}
-            loading={false}
+            loading={loading}
+            setLoading={setLoading}
           />
         );
       case 3:
@@ -366,6 +371,8 @@ const Inscription: React.FC = () => {
             onNext={handleNext}
             onPrevious={handlePrevious}
             errors={{}}
+            loading={loading}
+            setLoading={setLoading}
           />
         );
       case 4:
@@ -377,6 +384,8 @@ const Inscription: React.FC = () => {
             onPrevious={handlePrevious}
             idEtudiant={etudiantInfo.id || ''}
             errors={{}}
+            loading={loading}
+            setLoading={setLoading}
           />
         );
       case 5:
@@ -386,6 +395,8 @@ const Inscription: React.FC = () => {
             onDataChange={handleSupplementaryDataChange}
             onNext={handleNext}
             onPrevious={handlePrevious}
+            loading={loading}
+            setLoading={setLoading}
           />
         );
       case 6:
@@ -396,6 +407,8 @@ const Inscription: React.FC = () => {
             onNext={() => {}}
             onPrevious={handlePrevious}
             errors={{}}
+            loading={loading}
+            setLoading={setLoading}
           />
         );
       default:
@@ -404,7 +417,15 @@ const Inscription: React.FC = () => {
   };
 
   return (
-    <div className="max-w-6xl mx-auto p-6">
+    <div className="max-w-6xl mx-auto p-6 relative">
+      {/* Overlay de chargement */}
+      {loading && (
+        <div className="absolute inset-0 bg-white bg-opacity-70 flex flex-col items-center justify-center z-50">
+          <div className="loader mb-2" style={{ borderTopColor: '#3498db', borderWidth: 4, width: 48, height: 48, borderRadius: '50%', borderStyle: 'solid', borderColor: '#e5e7eb', animation: 'spin 1s linear infinite' }} />
+          <span className="text-primary font-semibold">Traitement en cours...</span>
+          <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+        </div>
+      )}
       {/* En-tête avec contexte */}
       <div className="mb-8">
         <div className="flex items-center justify-between mb-4">

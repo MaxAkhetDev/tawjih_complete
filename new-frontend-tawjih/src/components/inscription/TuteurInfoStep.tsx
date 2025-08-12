@@ -8,16 +8,20 @@ import { RootState, AppDispatch } from '../../store/store';
 
 interface TuteurInfoStepProps extends FormStepProps {
   data: TuteurInfo;
+  loading: boolean;
+  setLoading: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
 const TuteurInfoStep: React.FC<TuteurInfoStepProps> = ({
   data,
   onNext,
-  onPrevious
+  onPrevious,
+  loading,
+  setLoading
 }) => {
   const dispatch = useDispatch<AppDispatch>();
-  const { etudiantId, stepLoading } = useSelector((state: RootState) => state.inscription);
-  const { currentTuteur, loading, error } = useSelector((state: any) => state.tuteur || {});
+  const { etudiantId } = useSelector((state: RootState) => state.inscription);
+  const { currentTuteur, error } = useSelector((state: any) => state.tuteur || {});
   const { idEtud } = useSelector((state: any) => state.etudiant || {});
 
   const emptyTuteur = {
@@ -97,6 +101,7 @@ const TuteurInfoStep: React.FC<TuteurInfoStepProps> = ({
   };
 
   const onSubmit = async (formDataSubmit: any) => {
+    setLoading(true);
     try {
       const tuteurPayload = {
         ...formData,
@@ -114,6 +119,8 @@ const TuteurInfoStep: React.FC<TuteurInfoStepProps> = ({
       }
     } catch (error) {
       console.error('Erreur lors de l\'enregistrement:', error);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -124,15 +131,12 @@ const TuteurInfoStep: React.FC<TuteurInfoStepProps> = ({
   const availableFileOptions = fileOptions.filter(
     opt => !files.some(file => file.type === opt.value)
   );
-  const isLoading = stepLoading[2] || loading || false;
+
 
   return (
     <div className="bg-white p-6 rounded-lg border border-gray-200">
       <h3 className="text-lg font-semibold mb-6">Informations du tuteur</h3>
-      {isLoading ? (
-        <div className="flex justify-center items-center"><span>Chargement...</span></div>
-      ) : (
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
           {/* Tuteur selection radio group */}
           <div className="mb-4">
             <label className="block text-sm font-medium text-gray-700 mb-2">Qui est votre tuteur ?</label>
@@ -258,10 +262,9 @@ const TuteurInfoStep: React.FC<TuteurInfoStepProps> = ({
           {/* Navigation buttons */}
           <div className="flex justify-between">
             <button type="button" onClick={onPrevious} className="px-6 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600 transition-colors">Précédent</button>
-            <button type="submit" disabled={isLoading} className="px-6 py-2 bg-primary text-white rounded-md hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">{isLoading ? 'Enregistrement...' : 'Suivant'}</button>
+            <button type="submit" disabled={loading} className="px-6 py-2 bg-primary text-white rounded-md hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">{loading ? 'Enregistrement...' : 'Suivant'}</button>
           </div>
         </form>
-      )}
     </div>
   );
 };

@@ -9,7 +9,8 @@ class EnsureEmployee
 {
     public function handle(Request $request, Closure $next)
     {
-        if (! $request->user() || ! in_array($request->user()->role, ['employee', 'admin', "secretaire"])) {
+        $user = $request->user();
+        if (! $user || ! $user->hasAnyRole(['employee', 'admin', 'secretaire'])) {
             return response()->json(['message' => 'Accès réservé aux employés'], 403);
         }
         return $next($request);

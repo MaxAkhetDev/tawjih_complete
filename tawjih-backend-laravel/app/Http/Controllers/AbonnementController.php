@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Notification;
 
 class AbonnementController extends Controller
 {
+
+    
     /**
      * Display a listing of the resource.
      */

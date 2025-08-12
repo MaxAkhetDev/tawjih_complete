@@ -6,13 +6,17 @@ interface SupplementaryInfoStepProps {
   onDataChange?: (data: any) => void;
   onNext?: () => void;
   onPrevious?: () => void;
+  loading: boolean;
+  setLoading: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
 const SupplementaryInfoStep: React.FC<SupplementaryInfoStepProps> = ({
   data,
   onDataChange,
   onNext,
-  onPrevious
+  onPrevious,
+  loading,
+  setLoading
 }) => {
   // Replace Redux selectors with props or static data as needed
   const dbLoisirs = [
@@ -136,31 +140,36 @@ const SupplementaryInfoStep: React.FC<SupplementaryInfoStepProps> = ({
   };
 
 
-  const onSubmit = (formData: any) => {
-    // Validation personnalisée
-    const hasEmptyLoisir = loisirs.some(loisir => !loisir.nom?.trim());
-    const hasEmptyLangue = langues.some(langue => !langue.nom?.trim());
-    const hasEmptyDiplome = diplomes.some(diplome => !diplome.nom?.trim() || !diplome.domaine?.trim());
-    const hasEmptyPrix = prix.some(pr => !pr.nom?.trim() || !pr.domaine?.trim());
-    if (hasEmptyLoisir || hasEmptyLangue || hasEmptyDiplome || hasEmptyPrix) {
-      return;
+  const onSubmit = async (formData: any) => {
+    setLoading(true);
+    try {
+      // Validation personnalisée
+      const hasEmptyLoisir = loisirs.some(loisir => !loisir.nom?.trim());
+      const hasEmptyLangue = langues.some(langue => !langue.nom?.trim());
+      const hasEmptyDiplome = diplomes.some(diplome => !diplome.nom?.trim() || !diplome.domaine?.trim());
+      const hasEmptyPrix = prix.some(pr => !pr.nom?.trim() || !pr.domaine?.trim());
+      if (hasEmptyLoisir || hasEmptyLangue || hasEmptyDiplome || hasEmptyPrix) {
+        return;
+      }
+      if (selectedLangues.length === 0 || selectedLoisirs.length === 0) {
+        return;
+      }
+      // Mapping frontend fields to backend-required names
+      const submitData: any = {
+        motivation: formData.motivation,
+        diplomes: diplomes,
+        prix: prix,
+        loisirs: selectedLoisirs.map((loisir, i) => ({ loisir_id: loisir, range_loisir: i + 1 })),
+        langues: selectedLangues.map((langue, i) => ({ langue_id: langue, range_langue: i + 1 })),
+        loisir_personalise: loisirs.map((loisir, i) => ({ nom: loisir.nom, range_loisir: i + 1 })),
+        langue_personalise: langues.map((langue, i) => ({ nom: langue.nom, range_langue: i + 1 })),
+        etudiant_id: data?.etudiant_id || idEtud
+      };
+      if (typeof onDataChange === 'function') onDataChange(submitData);
+      if (typeof onNext === 'function') onNext();
+    } finally {
+      setLoading(false);
     }
-    if (selectedLangues.length === 0 || selectedLoisirs.length === 0) {
-      return;
-    }
-    // Mapping frontend fields to backend-required names
-    const submitData: any = {
-      motivation: formData.motivation,
-      diplomes: diplomes,
-      prix: prix,
-      loisirs: selectedLoisirs.map((loisir, i) => ({ loisir_id: loisir, range_loisir: i + 1 })),
-      langues: selectedLangues.map((langue, i) => ({ langue_id: langue, range_langue: i + 1 })),
-      loisir_personalise: loisirs.map((loisir, i) => ({ nom: loisir.nom, range_loisir: i + 1 })),
-      langue_personalise: langues.map((langue, i) => ({ nom: langue.nom, range_langue: i + 1 })),
-      etudiant_id: data?.etudiant_id || idEtud
-    };
-    if (typeof onDataChange === 'function') onDataChange(submitData);
-    if (typeof onNext === 'function') onNext();
   };
 
   return (
@@ -347,7 +356,8 @@ const SupplementaryInfoStep: React.FC<SupplementaryInfoStepProps> = ({
         <button
           type="submit"
           className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded font-semibold transition-colors"
-        >Next</button>
+          disabled={loading}
+        >{loading ? 'Enregistrement...' : 'Next'}</button>
         <button
           type="button"
           className="bg-gray-500 hover:bg-gray-600 text-white px-6 py-2 rounded font-semibold transition-colors"

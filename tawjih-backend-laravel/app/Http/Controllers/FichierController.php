@@ -159,7 +159,7 @@ class FichierController extends Controller
         $fichier->update($fic);
         return response()->json($fichier);
     }
-    
+
      /**
      * Récupérer les fichiers d'un étudiant donné.
      */
@@ -170,6 +170,40 @@ class FichierController extends Controller
     }
 
     /**
+     * Récupérer les fichiers des étudiants suivis par un conseiller donné.
+     */
+    public function byConseiller($conseiller_id)
+    {
+        // On suppose que la table baccalaureats a un champ etudiant_id
+        $etudiantIds = Etudiant::where('conseiller_id', $conseiller_id)->pluck('id');
+        $baccalaureatIds = \App\Models\Baccalaureat::whereIn('etudiant_id', $etudiantIds)->pluck('id');
+        $fichiers = Fichier::whereIn('baccalaureat_id', $baccalaureatIds)->get();
+        return response()->json($fichiers);
+    }
+
+    /**
+     * Valider un fichier (document) par un conseiller.
+     */
+    public function validateDocument(Request $request, Fichier $fichier)
+    {
+        $data = $request->validate([
+            'status' => 'required|in:validated,rejected',
+            'validated_by' => 'nullable|integer', // conseiller id
+            'validation_comment' => 'nullable|string',
+        ]);
+        $fichier->status = $data['status'];
+        $fichier->validated_by = $data['validated_by'] ?? null;
+        $fichier->validated_at = now();
+        $fichier->validation_comment = $data['validation_comment'] ?? null;
+        $fichier->save();
+        return response()->json([
+            'status' => true,
+            'message' => $data['status'] === 'validated' ? 'Fichier validé avec succès.' : 'Fichier rejeté.',
+            'fichier' => $fichier
+        ]);
+    }
+
+    /**
      * Remove the specified resource from storage.
      */
     public function destroy(Fichier $fichier)
@@ -177,7 +211,5 @@ class FichierController extends Controller
         $fichier->delete();
         return response()->json(['message' => "fichier supprimé"]);
     }
-
-    
 
 }

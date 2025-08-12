@@ -87,7 +87,9 @@ export const getEtudiant = createAsyncThunk<any, string>(
 export const getEtudiantByUser = createAsyncThunk<any, string>(
     "etudiant/getEtudiantUser",
     async (data) => {
-        return await Axios.get(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'}/api/v1/user/etudiants/${data}/`).then(res => res.data);
+        const res = await Axios.get(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'}/api/v1/user/etudiants/${data}/`);
+        console.log('payload getEtudiantByUser', res.data);
+        return res.data;
     }
 );
 
@@ -190,6 +192,7 @@ const etudiantSlice = createSlice({
             getEtudiantByUser.rejected, (st: EtudiantState, act) => {
                 st.loading = false;
                 st.error = act.error.message || null;
+                
         })
         .addCase(
             updateEtudiant.pending, (st: EtudiantState) => {

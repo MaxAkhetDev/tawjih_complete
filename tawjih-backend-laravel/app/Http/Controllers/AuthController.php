@@ -18,7 +18,7 @@ class AuthController extends Controller
             'email' => 'required|email|unique:users',
             'password' => 'required|confirmed',
             'tel' => 'required|max:30',
-            'role' => 'required|max:30',
+            'role' => 'required|in:admin,employee,secretaire,etudiant',
         ]);
 
         $user = User::create([
@@ -27,14 +27,17 @@ class AuthController extends Controller
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']), // Hash explicite
             'tel' => $validated['tel'],
-            'role' => $validated['role'],
+            // no legacy 'role' column
         ]);
+
+        // Assigner le rôle Spatie à l'utilisateur
+        $user->assignRole($validated['role']);
 
         $token = $user->createToken('auth_token')->plainTextToken;
 
         // Ajout des champs hasActiveSubscription et hasCompletedInscriptions si étudiant
         $userArr = $user->toArray();
-        if ($user->role === 'etudiant') {
+        if ($user->hasRole('etudiant')) {
             $etudiant = $user->etudiant;
             $hasActive = false;
             $hasCompleted = false;
@@ -73,7 +76,7 @@ class AuthController extends Controller
 
         // Ajout des champs hasActiveSubscription et hasCompletedInscriptions si étudiant
         $userArr = $user->toArray();
-        if ($user->role === 'etudiant') {
+        if ($user->hasRole('etudiant')) {
             $etudiant = $user->etudiant;
             $hasActive = false;
             $hasCompleted = false;
@@ -107,7 +110,7 @@ class AuthController extends Controller
     {
         $user = $req->user();
         $userArr = $user->toArray();
-        if ($user->role === 'etudiant') {
+        if ($user->hasRole('etudiant')) {
             $etudiant = $user->etudiant;
             $hasActive = false;
             $hasCompleted = false;

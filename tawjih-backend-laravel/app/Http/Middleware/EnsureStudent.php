@@ -9,7 +9,8 @@ class EnsureStudent
 {
     public function handle(Request $request, Closure $next)
     {
-        if (! $request->user() || $request->user()->role !== 'etudiant') {
+        $user = $request->user();
+        if (! $user || ! $user->hasRole('etudiant')) {
             return response()->json(['message' => 'Accès réservé aux étudiants'], 403);
         }
         return $next($request);

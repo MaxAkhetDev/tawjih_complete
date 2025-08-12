@@ -7,10 +7,11 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
+use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable
 {
-    use HasFactory, Notifiable, HasApiTokens, SoftDeletes;
+    use HasFactory, Notifiable, HasApiTokens, SoftDeletes, HasRoles;
 
     protected $fillable = [
         'first_name',
@@ -18,16 +19,18 @@ class User extends Authenticatable
         'email',
         'password',
         'tel',
-        'role' 
+        // removed legacy 'role' column from mass assignment
     ];
 
     protected $dates = ['deleted_at'];
 
-    
     protected $hidden = [
         'password',
         'remember_token',
     ];
+
+    // Ensure 'role' accessor shows up in arrays/json
+    protected $appends = ['role'];
 
     protected function casts(): array
     {
@@ -41,6 +44,12 @@ class User extends Authenticatable
     public function getAuthPassword()
     {
         return $this->attributes['password'];
+    }
+
+    // Expose l'attribut virtuel "role" basé sur Spatie pour compatibilité
+    public function getRoleAttribute($value)
+    {
+        return $this->getRoleNames()->first() ?? $value;
     }
 
     public function etudiant()
@@ -57,6 +66,6 @@ class User extends Authenticatable
     // Tous les événements du calendrier liés à cet utilisateur
     public function calendars()
     {
-        return $this->hasMany(Calendar::class);
+        return $this->hasMany(Event::class);
     }
 }
