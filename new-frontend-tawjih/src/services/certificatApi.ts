@@ -49,7 +49,7 @@ export const certificatApi = {
       });
     }
     
-    const response = await api.get(`/certificats?${params.toString()}`);
+    const response = await api.get(`api/v1/certificats?${params.toString()}`);
     const data = response.data as { data?: Certificat[] } | Certificat[];
     if (typeof data === 'object' && data !== null && 'data' in data && Array.isArray(data.data)) {
       return data.data;
@@ -62,7 +62,7 @@ export const certificatApi = {
 
   // Récupérer les certificats d'un étudiant spécifique (admin)
   getByEtudiant: async (etudiantId: string): Promise<Certificat[]> => {
-    const response = await api.get(`/etudiants/${etudiantId}/certificats`);
+    const response = await api.get(`api/v1/etudiants/${etudiantId}/certificats`);
     const data = response.data as { data?: Certificat[] } | Certificat[];
     // If response.data has a 'data' property, return it; otherwise, return response.data directly
     if (typeof data === 'object' && data !== null && 'data' in data && Array.isArray(data.data)) {
@@ -76,7 +76,7 @@ export const certificatApi = {
 
   // Récupérer un certificat par ID
   getById: async (id: string): Promise<Certificat> => {
-    const response = await api.get(`/certificats/${id}`);
+    const response = await api.get(`api/v1/certificats/${id}`);
     const respData = response.data as { data?: Certificat } | Certificat;
     if (typeof respData === 'object' && respData !== null && 'data' in respData) {
       return respData.data as Certificat;
@@ -105,7 +105,7 @@ export const certificatApi = {
       formData.append('commentaire', data.commentaire);
     }
 
-    const response = await api.post('/certificats', formData, {
+    const response = await api.post('api/v1/certificats', formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
@@ -132,7 +132,7 @@ export const certificatApi = {
       }
     });
 
-    const response = await api.post(`/certificats/${id}`, formData, {
+    const response = await api.post(`api/v1/certificats/${id}`, formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
@@ -146,12 +146,12 @@ export const certificatApi = {
 
   // Supprimer un certificat
   delete: async (id: string): Promise<void> => {
-    await api.delete(`/certificats/${id}`);
+    await api.delete(`api/v1/certificats/${id}`);
   },
 
   // Valider/Rejeter un certificat (admin)
   updateStatut: async (id: string, statut: 'Vérifié' | 'Rejeté', commentaire?: string): Promise<Certificat> => {
-    const response = await api.put(`/certificats/${id}/statut`, {
+    const response = await api.put(`api/v1/certificats/${id}/statut`, {
       statut,
       commentaire_admin: commentaire,
     });
@@ -164,7 +164,7 @@ export const certificatApi = {
 
   // Télécharger le fichier d'un certificat
   downloadFile: async (id: string): Promise<Blob> => {
-    const response = await api.get(`/certificats/${id}/download`, {
+    const response = await api.get(`api/v1/certificats/${id}/download`, {
       responseType: 'blob',
     });
     return response.data as Blob;
@@ -179,7 +179,7 @@ export const certificatApi = {
     par_type: Record<string, number>;
     par_organisme: Record<string, number>;
   }> => {
-    const response = await api.get('/certificats/statistiques');
+    const response = await api.get('api/v1/certificats/statistiques');
     const respData = response.data as { data?: any } | any;
     if (typeof respData === 'object' && respData !== null && 'data' in respData) {
       return respData.data;
@@ -206,7 +206,7 @@ export const certificatApi = {
     }
     params.append('format', format);
     
-    const response = await api.get(`/certificats/export?${params.toString()}`, {
+    const response = await api.get(`api/v1/certificats/export?${params.toString()}`, {
       responseType: 'blob',
     });
     return response.data as Blob;

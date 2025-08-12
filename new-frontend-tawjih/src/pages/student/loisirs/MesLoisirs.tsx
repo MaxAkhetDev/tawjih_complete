@@ -6,7 +6,7 @@ import { Plus, Heart } from 'lucide-react';
 import * as yup from 'yup';
 import DataTable from '../../../components/ui/DataTable.tsx';
 import CrudForm from '../../../components/ui/CrudForm.tsx';
-import { fetchLoisirs, createLoisir, updateLoisir, deleteLoisir } from '../../../store/slices/pratiqueSlice';
+import { fetchLoisirs, createLoisir, updateLoisir, deleteLoisir } from '../../../store/slices/pratiqueSlice.ts';
 
 const schema = yup.object({
   nom: yup.string().required('Nom du loisir requis'),

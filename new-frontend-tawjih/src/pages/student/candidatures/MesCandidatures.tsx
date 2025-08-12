@@ -1,21 +1,21 @@
 
 import { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import type { AppDispatch } from '../../../store/store';
+import type { AppDispatch } from '../../../store/store.ts';
 import { Plus, Send, Eye } from 'lucide-react';
 import * as yup from 'yup';
 import DataTable from '../../../components/ui/DataTable.tsx';
 import CrudForm from '../../../components/ui/CrudForm.tsx';
 import StatusBadge from '../../../components/ui/StatusBadge.tsx';
 
-import { fetchCandidatures, createCandidature, updateCandidature, deleteCandidature } from '../../../store/slices/candidatureSlice';
-import { fetchUniversites } from '../../../store/slices/universiteSlice';
-import { fetchOptions } from '../../../store/slices/optionSlice';
+import { fetchCandidatures, createCandidature, updateCandidature, deleteCandidature } from '../../../store/slices/candidatureSlice.ts';
+import { fetchUniversites } from '../../../store/slices/universiteSlice.ts';
+import { fetchOptions } from '../../../store/slices/optionSlice.ts';
 import { RootState } from '../../../store/hooks.ts';
-import type { Candidature } from '../../../models/Candidature';
-import type { Universite } from '../../../models/Universite';
-import type { Option } from '../../../services/optionApi';
-import type { DataTableColumn } from '../../../components/ui/DataTable';
+import type { Candidature } from '../../../models/Candidature.ts';
+import type { Universite } from '../../../models/Universite.ts';
+import type { Option } from '../../../services/optionApi.ts';
+import type { DataTableColumn } from '../../../components/ui/DataTable.tsx';
 
 const schema = yup.object({
   universiteId: yup.string().required('Université requise'),

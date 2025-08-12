@@ -6,7 +6,7 @@ import { Upload, FolderOpen, Download, Eye } from 'lucide-react';
 import DataTable from '../../../components/ui/DataTable.tsx';
 import StatusBadge from '../../../components/ui/StatusBadge.tsx';
 import FileUploader from '../../../components/ui/FileUploader.tsx';
-import { fetchDocuments, uploadDocument, deleteDocument } from '../../../store/slices/documentSlice';
+import { fetchDocuments, uploadDocument, deleteDocument } from '../../../store/slices/documentSlice.ts';
 
 const DocumentsList = () => {
   const { t } = useTranslation();

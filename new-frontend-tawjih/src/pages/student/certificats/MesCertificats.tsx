@@ -2,32 +2,61 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
+import { RootState } from '../../../store/store.ts';
 import { Plus, Award, FileText } from 'lucide-react';
 import * as yup from 'yup';
 import DataTable from '../../../components/ui/DataTable.tsx';
 import CrudForm from '../../../components/ui/CrudForm.tsx';
 import StatusBadge from '../../../components/ui/StatusBadge.tsx';
-import { fetchCertificats, createCertificat, updateCertificat, deleteCertificat } from '../../../store/slices/certificatSlice';
+import { fetchCertificats, createCertificat, updateCertificat, deleteCertificat } from '../../../store/slices/certificatSlice.ts';
+import { getEtudiantByUser } from '../../../store/slices/etudiantSlice.ts';
 
 const schema = yup.object({
   nom: yup.string().required('Nom du certificat requis'),
   type: yup.string().required('Type requis'),
   score: yup.string(),
-  dateObtention: yup.date().required('Date d\'obtention requise'),
+  date_obtention: yup.date().required('Date d\'obtention requise'),
   organisme: yup.string().required('Organisme requis'),
   fichier: yup.string()
 });
 
-const CertificatsList = () => {
+const MesCertificats = () => {
   const { t } = useTranslation();
   const dispatch = useDispatch();
-  const { items, loading } = useSelector(state => state.certificat);
+  const { items, loading } = useSelector((state: RootState) => state.certificat);
+  const etudiantInfo = useSelector((state: RootState) => state.etudiant.etudiantInfo);
+  const user = useSelector((state: RootState) => state.auth.user);
   const [showForm, setShowForm] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
+  const [file, setFile] = useState<File | null>(null);
 
+  // Charger les certificats et l'étudiant connecté
   useEffect(() => {
     dispatch(fetchCertificats());
   }, [dispatch]);
+
+  useEffect(()=>{
+    console.log('user Info74:', user);
+  }, [user]);
+
+  useEffect(() => {
+    if (user && user.id) {
+      dispatch(getEtudiantByUser(user.id));
+    }
+  }, [dispatch,user]);
+
+  useEffect(()=>{
+    console.log('Etudiant Info74:', etudiantInfo);
+  }, [etudiantInfo]);
+
+  // Bloquer l'affichage tant que l'étudiant n'est pas chargé
+  if (!etudiantInfo) {
+    return (
+      <div className="flex items-center justify-center h-40">
+        <span className="text-gray-500">Chargement des informations étudiant...</span>
+      </div>
+    );
+  }
 
   const columns = [
     { key: 'nom', label: 'Nom du certificat', sortable: true },
@@ -42,7 +71,7 @@ const CertificatsList = () => {
       </span>
     )},
     { key: 'score', label: 'Score' },
-    { key: 'dateObtention', label: 'Date d\'obtention', sortable: true, render: (value) => 
+    { key: 'date_obtention', label: 'Date d\'obtention', sortable: true, render: (value) =>
       new Date(value).toLocaleDateString('fr-FR')
     },
     { key: 'organisme', label: 'Organisme' },
@@ -60,21 +89,46 @@ const CertificatsList = () => {
       { value: 'Académique', label: 'Académique' }
     ]},
     { name: 'score', label: 'Score/Résultat', type: 'text' },
-    { name: 'dateObtention', label: 'Date d\'obtention', type: 'date', required: true },
+    { name: 'date_obtention', label: 'Date d\'obtention', type: 'date', required: true },
     { name: 'organisme', label: 'Organisme délivrant', type: 'text', required: true },
-    { name: 'fichier', label: 'Fichier (URL)', type: 'text', fullWidth: true }
+    { name: 'fichier', label: 'Fichier', type: 'file', fullWidth: true, onChange: (e: any) => setFile(e.target.files[0]) }
   ];
 
   const handleSubmit = async (data) => {
     try {
+      // Toujours formatter la date
+      let formattedDate = data.date_obtention;
+      if (formattedDate instanceof Date) {
+        formattedDate = formattedDate.toISOString().slice(0, 10);
+      } else if (typeof formattedDate === 'string') {
+        const d = new Date(formattedDate);
+        if (!isNaN(d.getTime())) {
+          formattedDate = d.toISOString().slice(0, 10);
+        }
+      }
+      // Préparer la payload
+      const toSend = { ...data, date_obtention: formattedDate, etudiant_id: parseInt(etudiantInfo.id, 10) };
+      if (!file) delete toSend.fichier;
+
       if (editingItem) {
-        await dispatch(updateCertificat({ id: editingItem.id, data })).unwrap();
+        await dispatch(updateCertificat({ id: editingItem.id, data: toSend })).unwrap();
       } else {
-        await dispatch(createCertificat(data)).unwrap();
+        if (file) {
+          const formData = new FormData();
+          Object.entries(toSend).forEach(([key, value]) => {
+            formData.append(key, value as any);
+          });
+          formData.append('fichier', file);
+          await dispatch(createCertificat(formData as any)).unwrap();
+        } else {
+          await dispatch(createCertificat(toSend)).unwrap();
+        }
+        setFile(null);
       }
       setShowForm(false);
       setEditingItem(null);
     } catch (error) {
+      alert('Erreur lors de l\'enregistrement du certificat.');
       console.error('Error saving certificat:', error);
     }
   };
@@ -89,6 +143,7 @@ const CertificatsList = () => {
       try {
         await dispatch(deleteCertificat(id)).unwrap();
       } catch (error) {
+        alert('Erreur lors de la suppression.');
         console.error('Error deleting certificat:', error);
       }
     }
@@ -97,6 +152,7 @@ const CertificatsList = () => {
   const handleCancel = () => {
     setShowForm(false);
     setEditingItem(null);
+    setFile(null);
   };
 
   if (showForm) {
@@ -108,12 +164,11 @@ const CertificatsList = () => {
             {editingItem ? 'Modifier' : 'Ajouter'} un certificat
           </h1>
         </div>
-        
         <CrudForm
           schema={schema}
           onSubmit={handleSubmit}
           onCancel={handleCancel}
-          initialData={editingItem}
+          initialData={editingItem || {}}
           fields={fields}
           isLoading={loading}
         />
@@ -127,7 +182,7 @@ const CertificatsList = () => {
         <div>
           <h1 className="text-2xl font-bold text-gray-900 flex items-center">
             <Award className="h-6 w-6 mr-2" />
-            Certificats
+            Mes certificats
           </h1>
           <p className="text-gray-600">Gérez vos certificats et diplômes</p>
         </div>
@@ -140,7 +195,7 @@ const CertificatsList = () => {
         </button>
       </div>
 
-      {/* Statistics */}
+      {/* Statistiques */}
       {items.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
           {['Vérifié', 'En attente', 'Rejeté'].map((status) => {
@@ -181,4 +236,4 @@ const CertificatsList = () => {
   );
 };
 
-export default CertificatsList;
+export default MesCertificats;

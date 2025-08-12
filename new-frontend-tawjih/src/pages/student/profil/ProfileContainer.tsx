@@ -7,7 +7,7 @@ import { AlertCircle, User, Settings } from 'lucide-react';
 
 const ProfileContainer: React.FC = () => {
   const navigate = useNavigate();
-  const user = useSelector((state: RootState) => state.auth.user);
+  const user = useSelector((state: RootState) => (state.auth as any).user);
   const { userOverride } = useSelector((state: RootState) => state.test);
 
   // Utiliser l'override de test si disponible, sinon l'utilisateur réel

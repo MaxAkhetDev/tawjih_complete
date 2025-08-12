@@ -19,17 +19,17 @@ import ProtectedRoute, { StudentRoute, EmployeeRoute, SecretaireRoute, AdminRout
 // Student pages
 import StudentDashboard from '../pages/student/Dashboard.tsx';
 import StudentProfile from '../pages/student/profil/ProfileContainer.tsx';
-import FamillePage from '../pages/Famille';
-import TuteurPage from '../pages/Tuteur';
-import BaccalaureatPage from '../pages/Baccalaureat';
+import FamillePage from '../pages/student/famille/Famille.tsx';
+import TuteurPage from '../pages/student/tuteur/Tuteur.tsx';
+import BaccalaureatPage from '../pages/student/baccalaureat/Baccalaureat.tsx';
 import NotesList from '../pages/student/notes/NotesList.tsx';
-import CertificatsList from '../pages/student/certificats/CertificatsList.tsx';
-import LanguesList from '../pages/student/langues/LanguesList.tsx';
-import LoisirssList from '../pages/student/loisirs/LoisirssList.tsx';
-import DocumentsList from '../pages/student/documents/DocumentsList.tsx';
+import CertificatsList from '../pages/student/certificats/MesCertificats.tsx';
+import LanguesList from '../pages/student/langues/MesLangues.tsx';
+import LoisirssList from '../pages/student/loisirs/MesLoisirs.tsx';
+import DocumentsList from '../pages/student/documents/MesDocuments.tsx';
 import AbonnementPage from '../pages/student/abonnement/AbonnementPage.tsx';
 import PaiementsList from '../pages/student/paiements/PaiementsList.tsx';
-import CandidaturesList from '../pages/student/candidatures/CandidaturesList.tsx';
+import CandidaturesList from '../pages/student/candidatures/MesCandidatures.tsx';
 import UniversitesList from '../pages/student/universites/UniversitesList.tsx';
 import NotificationsList from '../pages/student/notifications/NotificationsList.tsx';
 import MessagerieView from '../pages/student/messagerie/MessagerieView.tsx';

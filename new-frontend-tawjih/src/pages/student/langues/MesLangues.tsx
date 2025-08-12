@@ -7,7 +7,7 @@ import * as yup from 'yup';
 import DataTable from '../../../components/ui/DataTable.tsx';
 import CrudForm from '../../../components/ui/CrudForm.tsx';
 import LevelBadge from '../../../components/ui/LevelBadge.tsx';
-import { fetchLangues, createLangue, updateLangue, deleteLangue } from '../../../store/slices/parleSlice';
+import { fetchLangues, createLangue, updateLangue, deleteLangue } from '../../../store/slices/parleSlice.ts';
 
 const schema = yup.object({
   langue: yup.string().required('Langue requise'),

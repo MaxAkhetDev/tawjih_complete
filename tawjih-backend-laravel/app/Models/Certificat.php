@@ -10,7 +10,32 @@ class Certificat extends Model
 {
     /** @use HasFactory<\Database\Factories\CertificatFactory> */
     use HasFactory;
-    protected $fillable = ['nom','type','domaine','etudiant_id'];
     use SoftDeletes;
+
+    // Allowed mass-assignable attributes to align with frontend types
+    protected $fillable = [
+        'etudiant_id',
+        'nom',
+        'type', // 'Langue' | 'Technique' | 'Académique' | 'Professionnel'
+        'score',
+        'date_obtention',
+        'organisme',
+        'fichier', // stored file path
+        'statut', // 'En attente' | 'Vérifié' | 'Rejeté'
+        'commentaire_admin',
+        'commentaire',
+    ];
+
+    // Casting
+    protected $casts = [
+        'date_obtention' => 'date:Y-m-d',
+    ];
+
     protected $dates = ['deleted_at'];
+
+    // Relations
+    public function etudiant()
+    {
+        return $this->belongsTo(Etudiant::class);
+    }
 }

@@ -18,7 +18,7 @@ export const baccalaureatApi = {
   },
 
   update: async (etu_id: string, data: Partial<BaccalaureatNote>): Promise<BaccalaureatNote> => {
-    const response = await api.put(`/api/v1/bacnotes/by-etudiant/${etu_id}/`, data);
+    const response = await api.put(`/api/v1/bacnote/by-etudiant/${etu_id}/`, data);
     return response.data as BaccalaureatNote;
   },
 

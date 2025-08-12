@@ -106,7 +106,14 @@ Route::prefix('v1')->middleware(['auth:sanctum'])->group(function () {
     Route::get('baccalaureats/by-etudiant/{etudiant_id}', [\App\Http\Controllers\BaccalaureatController::class, 'byEtudiant']);
     Route::apiResource('baccalaureats', \App\Http\Controllers\BaccalaureatController::class);
 
-
+    //endpoints pour la gestion des certificats
+    Route::get('etudiants/{etudiantId}/certificats', [\App\Http\Controllers\CertificatController::class, 'getByEtudiant']);
+    Route::put('certificats/{certificat}/statut', [\App\Http\Controllers\CertificatController::class, 'updateStatut']);
+    Route::get('certificats/{certificat}/download', [\App\Http\Controllers\CertificatController::class, 'downloadFile']);
+    Route::get('certificats/statistiques', [\App\Http\Controllers\CertificatController::class, 'getStats']);
+    Route::post('certificats/batch-validate', [\App\Http\Controllers\CertificatController::class, 'validateBatch']);
+    Route::get('certificats/export', [\App\Http\Controllers\CertificatController::class, 'export']);
+    Route::apiResource('certificats', \App\Http\Controllers\CertificatController::class);
 
 
     // Event endpoints for event management and reminders
