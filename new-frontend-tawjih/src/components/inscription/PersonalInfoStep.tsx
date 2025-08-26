@@ -81,7 +81,8 @@ const PersonnalInfo: React.FC<PersonnalInfoProps> = ({ data, onDataChange, error
     console.log('user in person..', user)
     console.log('etudiant in pers', etudiantInfo)
   }, [user, etudiantInfo])
-  // Pré-remplissage si données existantes
+
+  // Pré-remplissage si données existantes dans le store Redux (pour l'inscription)
   useEffect(() => {
     if (user && etudiantInfo && etudiantInfo.id) {
       reset({
@@ -102,6 +103,36 @@ const PersonnalInfo: React.FC<PersonnalInfoProps> = ({ data, onDataChange, error
       ]);
     }
   }, [user, etudiantInfo, reset]);
+
+  // Pré-remplissage si données passées via props (pour l'édition/visualisation)
+  useEffect(() => {
+    if (data && Object.keys(data).length > 0) {
+      console.log('🔄 Mise à jour du formulaire avec les données props:', data);
+      reset({
+        ...data,
+        date_naissance: data.date_naissance?.split('T')[0] || data.date_naissance || '',
+        dfv_cin: data.dfv_cin?.split('T')[0] || data.dfv_cin || '',
+        display1:
+          !['cnops', 'cnss', 'amo cnss', 'aucun'].includes(data.couverture_medicale || '')
+            ? 'block'
+            : 'none',
+        display2: data.handicap ? 'block' : 'none',
+      });
+      
+      // Mettre à jour les fichiers si présents
+      if (data.photo || data.cin_recto || data.cin_verso) {
+        setFiles([
+          { type: 'photo', file: data.photo },
+          { type: 'cin_recto', file: data.cin_recto },
+          { type: 'cin_verso', file: data.cin_verso },
+        ]);
+      }
+      
+      // Mettre à jour les affichages conditionnels
+      setDisplay1(!['cnops', 'cnss', 'amo cnss', 'aucun'].includes(data.couverture_medicale || '') ? 'block' : 'none');
+      setDisplay2(data.handicap ? 'block' : 'none');
+    }
+  }, [data, reset]);
 
   // Gestion des champs conditionnels
   const handleInputChange = (field: keyof Etudiant, value: any) => {

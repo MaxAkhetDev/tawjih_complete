@@ -1,8 +1,15 @@
-// @ts-nocheck
 import React, { useEffect } from 'react';
 import { X, CheckCircle, AlertCircle, Info, AlertTriangle } from 'lucide-react';
 
-const NotificationToast = ({ 
+interface NotificationToastProps {
+  message: string;
+  type?: 'success' | 'error' | 'warning' | 'info';
+  duration?: number;
+  onClose: () => void;
+  title?: string; // Rendre optionnel
+}
+
+const NotificationToast: React.FC<NotificationToastProps> = ({ 
   message, 
   type = 'info', 
   duration = 5000, 
@@ -78,4 +85,4 @@ const NotificationToast = ({
   );
 };
 
-export default NotificationToast;
+export { NotificationToast };

@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Edit2, Trash2 } from 'lucide-react';
+import { CircleEllipsis, Edit2, Trash2 } from 'lucide-react';
 import type { User } from '../../services/userApi';
 
 export type UserDataTableColumn = {
@@ -14,11 +14,12 @@ interface UserDataTableProps {
   columns: UserDataTableColumn[];
   onEdit?: (user: User) => void;
   onDelete?: (id: string) => void;
+  onShowDetails?: (user: User) => void;
 }
 
 
 
-const UserDataTable: React.FC<UserDataTableProps> = ({ data, columns, onEdit, onDelete }) => {
+const UserDataTable: React.FC<UserDataTableProps> = ({ data, columns, onEdit, onDelete, onShowDetails }) => {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 12;
@@ -96,7 +97,7 @@ const UserDataTable: React.FC<UserDataTableProps> = ({ data, columns, onEdit, on
                 {col.label}
               </th>
             ))}
-            {(onEdit || onDelete) && (
+            {(onEdit || onDelete || onShowDetails) && (
               <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-center">Actions</th>
             )}
           </tr>
@@ -140,7 +141,7 @@ const UserDataTable: React.FC<UserDataTableProps> = ({ data, columns, onEdit, on
                   </td>
                 );
               })}
-              {(onEdit || onDelete) && (
+              {(onEdit || onDelete || onShowDetails) && (
                 <td className="px-6 py-4 whitespace-nowrap text-center">
                   {onEdit && (
                     <button
@@ -160,6 +161,15 @@ const UserDataTable: React.FC<UserDataTableProps> = ({ data, columns, onEdit, on
                       <Trash2 className="h-4 w-4" />
                     </button>
                   )}
+                  {onShowDetails && (
+                    <button
+                      onClick={() => onShowDetails(user)}
+                      className="inline-flex items-center justify-center p-2 bg-primary-100 text-primary-700 rounded-full hover:bg-primary-200 transition ml-2"
+                      title="Voir détails"
+                    >
+                    <CircleEllipsis className="h-4 w-4"/>
+                  </button>
+)}
                 </td>
               )}
             </tr>

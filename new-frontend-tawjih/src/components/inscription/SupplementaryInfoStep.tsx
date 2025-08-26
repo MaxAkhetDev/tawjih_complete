@@ -64,6 +64,7 @@ const SupplementaryInfoStep: React.FC<SupplementaryInfoStepProps> = ({
 
   // Synchroniser le formulaire si data change (ex: navigation entre étapes)
   useEffect(() => {
+    console.log('🔄 Supplémentaire - Mise à jour du formulaire avec les données props:', data);
     reset({
       loisirs: initialLoisirs,
       langues: initialLangues,

@@ -56,6 +56,10 @@ import AdminBranches from '../pages/admin/branches/BranchesList';
 import AdminOptions from '../pages/admin/options/OptionsList';
 import AdminOffres from '../pages/admin/offres/OffresList';
 import AdminArticles from '../pages/admin/articles/ArticlesList';
+import AdminEtudiants from '../pages/admin/etudiants/EtudiantsList';
+import EtudiantCrudManager from '../pages/admin/etudiants/EtudiantCrudManager';
+import EtudiantsAdvancedList from '../pages/admin/etudiants/EtudiantsAdvancedList';
+import SimpleEtudiantCreation from '../pages/admin/etudiants/SimpleEtudiantCreation';
 // import AdminCandidatures from '../pages/admin/candidatures/CandidaturesList';
 // import AdminTransactions from '../pages/admin/transactions/TransactionsList';
 // import AdminStatistiques from '../pages/admin/statistiques/StatistiquesView';
@@ -280,6 +284,46 @@ const AppRouter = () => {
               <AdminUsers />
             </AdminRoute>
           } />
+          {/* Routes des étudiants - Nouveau système CRUD avancé */}
+          <Route path="admin/etudiants" element={
+            <AdminRoute>
+              <EtudiantsAdvancedList />
+            </AdminRoute>
+          } />
+          
+          {/* Route de compatibilité pour l'ancienne liste */}
+          <Route path="admin/etudiants/simple" element={
+            <AdminRoute>
+              <AdminEtudiants />
+            </AdminRoute>
+          } />
+          
+          {/* Routes CRUD pour gestion des étudiants */}
+          <Route path="admin/etudiants/create" element={
+            <AdminRoute>
+              <EtudiantCrudManager />
+            </AdminRoute>
+          } />
+          <Route path="admin/etudiants/:id/edit" element={
+            <AdminRoute>
+              <EtudiantCrudManager />
+            </AdminRoute>
+          } />
+          <Route path="admin/etudiants/:id/view" element={
+            <AdminRoute>
+              <EtudiantCrudManager />
+            </AdminRoute>
+          } />
+          
+          {/* Route générique pour le mode CRUD */}
+          <Route path="admin/etudiants/:mode/:id?" element={
+            <AdminRoute>
+              <EtudiantCrudManager />
+            </AdminRoute>
+          } />
+          
+          {/* Redirection des anciennes routes vers les nouvelles */}
+          <Route path="admin/etudiants/nouveau" element={<Navigate to="/admin/etudiants/create" replace />} />
           <Route path="admin/universites" element={
             <AdminRoute>
               <AdminUniversites />
@@ -315,6 +359,7 @@ const AppRouter = () => {
               <AdminArticles />
             </AdminRoute>
           } />
+          
            {/*
           <Route path="admin/candidatures" element={
             <AdminRoute>

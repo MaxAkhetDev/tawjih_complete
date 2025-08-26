@@ -7,7 +7,7 @@ import { TuteurInfo, FormStepProps, FileUpload } from '../../models/Etudiant';
 import { RootState, AppDispatch } from '../../store/store';
 
 interface TuteurInfoStepProps extends FormStepProps {
-  data: TuteurInfo;
+  data: any; // Changé de TuteurInfo à any pour plus de flexibilité
   loading: boolean;
   setLoading: React.Dispatch<React.SetStateAction<boolean>>;
 }
@@ -63,7 +63,7 @@ const TuteurInfoStep: React.FC<TuteurInfoStepProps> = ({
     }
   }, [dispatch, idEtud, etudiantId, currentTuteur]);
 
-  // Met à jour le formData si le tuteur existe
+  // Met à jour le formData si le tuteur existe dans le store Redux
   useEffect(() => {
     if (currentTuteur) {
       setFormData({ ...emptyTuteur, ...currentTuteur });
@@ -73,6 +73,36 @@ const TuteurInfoStep: React.FC<TuteurInfoStepProps> = ({
       reset(emptyTuteur);
     }
   }, [currentTuteur, reset]);
+
+  // Met à jour le formData si les données sont passées via props (pour l'édition/visualisation)
+  useEffect(() => {
+    if (data && Object.keys(data).length > 0) {
+      console.log('🔄 Tuteur - Mise à jour du formulaire avec les données props:', data);
+      
+      // Transformation des données de l'API vers la structure du formulaire
+      const tuteurData = {
+        ...emptyTuteur,
+        relation: data.tuteur_relation || data.relation || '',
+        nom: data.tuteur_nom || data.nom || '',
+        nom_ar: data.tuteur_nom_ar || data.nom_ar || '',
+        prenom: data.tuteur_prenom || data.prenom || '',
+        prenom_ar: data.tuteur_prenom_ar || data.prenom_ar || '',
+        cin: data.tuteur_cin || data.cin || '',
+        profession_ar: data.tuteur_profession_ar || data.profession_ar || '',
+        profession_fr: data.tuteur_profession || data.profession_fr || '',
+        tel: data.tuteur_tel || data.tel || '',
+        email: data.tuteur_email || data.email || '',
+        lieu_travail_fr: data.tuteur_lieu_travail || data.lieu_travail_fr || '',
+        lieu_travail_ar: data.tuteur_lieu_travail_ar || data.lieu_travail_ar || '',
+        date_naiss: data.tuteur_date_naissance || data.date_naiss || '',
+        etudiant_id: data.etudiant_id || idEtud || etudiantId || ''
+      };
+      
+      console.log('🔄 Tuteur - Données transformées:', tuteurData);
+      setFormData(tuteurData);
+      reset(tuteurData);
+    }
+  }, [data, reset]);
 
   // Radio tuteur selection logic (simplifiée, car on ne récupère que le tuteur principal)
   const handleTuteurRadio = (type: 'autre' | 'pere' | 'mere') => {

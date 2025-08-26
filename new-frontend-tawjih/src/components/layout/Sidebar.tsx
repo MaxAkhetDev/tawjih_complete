@@ -78,6 +78,7 @@ const Sidebar = ({ isOpen, onClose }) => {
         return [
           ...baseItems,
           { path: '/admin/utilisateurs', icon: Users, label: t('navigation.users') },
+          {path: '/admin/etudiants', icon: Users, label: t('navigation.students') },
           { path: '/admin/universites', icon: School, label: t('navigation.universities') },
           { path: '/admin/villes', icon: Home, label: t('navigation.cities') },
           { path: '/admin/branches', icon: BarChart3, label: t('navigation.branches') },
@@ -86,7 +87,8 @@ const Sidebar = ({ isOpen, onClose }) => {
           { path: '/admin/articles', icon: FileText, label: t('navigation.articles') },
           { path: '/admin/candidatures', icon: Send, label: t('navigation.applications') },
           { path: '/admin/transactions', icon: CreditCard, label: t('navigation.transactions') },
-          { path: '/admin/statistiques', icon: BarChart3, label: t('navigation.statistics') }
+          { path: '/admin/statistiques', icon: BarChart3, label: t('navigation.statistics') },
+          
         ];
 
       default:

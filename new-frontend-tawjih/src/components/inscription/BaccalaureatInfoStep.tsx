@@ -98,8 +98,12 @@ const BaccalaureatInfoStep: React.FC<BaccalaureatInfoStepProps> = ({
 
   // Préremplissage si bacnote existe déjà
   useEffect(() => {
-    if (idEtudiant) {
-      dispatch(fetchBaccalaureatsByEtudiant(idEtudiant)).then((action: any) => {
+    const studentId = idEtudiant || etudiantId;
+    console.log('🔍 Baccalauréat - IDs disponibles:', { idEtudiant, etudiantId, studentId });
+    
+    if (studentId) {
+      console.log('🔄 Chargement des données baccalauréat pour étudiant:', studentId);
+      dispatch(fetchBaccalaureatsByEtudiant(studentId)).then((action: any) => {
         const bacnotes = action.payload;
         if (Array.isArray(bacnotes) && bacnotes.length > 0) {
           const bac = bacnotes[0];
@@ -124,6 +128,31 @@ const BaccalaureatInfoStep: React.FC<BaccalaureatInfoStepProps> = ({
       });
     }
   }, [dispatch, idEtudiant, reset]);
+
+  // Préremplissage si les données sont passées via props (pour l'édition/visualisation)
+  useEffect(() => {
+    if (data && Object.keys(data).length > 0) {
+      console.log('🔄 Baccalauréat - Mise à jour du formulaire avec les données props:', data);
+      setBacnoteId(data.id || null);
+      reset({
+        ...defaultValues,
+        ...data
+      });
+      
+      // Préremplir les fichiers existants (URLs)
+      const docTypes = [
+        { type: 'attestation_bac', url: data.attestation_bac_url },
+        { type: 'attestation_bac_digital', url: data.attestation_bac_digital_url },
+        { type: 'releve_note_national', url: data.releve_note_national_url },
+        { type: 'releve_note_regional', url: data.releve_note_regional_url },
+        { type: 'releve_note_s1_2bac', url: data.releve_note_s1_2bac_url },
+        { type: 'releve_note_s2_2bac', url: data.releve_note_s2_2bac_url },
+        { type: 'releve_note_s1_1bac', url: data.releve_note_s1_1bac_url },
+        { type: 'releve_note_s2_1bac', url: data.releve_note_s2_1bac_url },
+      ];
+      setExistingFiles(docTypes.filter(doc => doc.url) as { type: string; url: string; }[]);
+    }
+  }, [data, reset]);
 
   useEffect(() => {
     console.log("testbac", data);
@@ -207,9 +236,20 @@ const BaccalaureatInfoStep: React.FC<BaccalaureatInfoStepProps> = ({
         dataToSend.append(fileUpload.type, fileUpload.file);
       });
       let result;
+      // Utiliser idEtudiant des props en priorité, puis etudiantId du Redux
+      const studentId = idEtudiant || etudiantId;
+      
+      if (!studentId) {
+        setSubmitError("ID étudiant manquant. Impossible d'enregistrer les données.");
+        console.error('❌ ID étudiant manquant:', { idEtudiant, etudiantId });
+        return;
+      }
+      
       if (bacnoteId) {
-        result = await dispatch(updateBaccalaureat({ etu_id: etudiantId ? String(etudiantId) : '', data: dataToSend as any })).unwrap();
+        console.log('🔄 Mise à jour baccalauréat pour étudiant:', studentId);
+        result = await dispatch(updateBaccalaureat({ etu_id: String(studentId), data: dataToSend as any })).unwrap();
       } else {
+        console.log('➕ Création baccalauréat pour étudiant:', studentId);
         result = await dispatch(createBaccalaureat(dataToSend as any)).unwrap();
       }
       if (result) {

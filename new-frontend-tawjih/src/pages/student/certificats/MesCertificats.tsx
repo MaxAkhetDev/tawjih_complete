@@ -49,6 +49,11 @@ const MesCertificats = () => {
     console.log('Etudiant Info74:', etudiantInfo);
   }, [etudiantInfo]);
 
+  
+  useEffect(()=>{
+    console.log('Etudiant file:', file);
+  }, [file]);
+
   // Bloquer l'affichage tant que l'étudiant n'est pas chargé
   if (!etudiantInfo) {
     return (
@@ -91,7 +96,10 @@ const MesCertificats = () => {
     { name: 'score', label: 'Score/Résultat', type: 'text' },
     { name: 'date_obtention', label: 'Date d\'obtention', type: 'date', required: true },
     { name: 'organisme', label: 'Organisme délivrant', type: 'text', required: true },
-    { name: 'fichier', label: 'Fichier', type: 'file', fullWidth: true, onChange: (e: any) => setFile(e.target.files[0]) }
+    { name: 'fichier', label: 'Fichier', type: 'file', fullWidth: true, onChange: (e: any) =>{
+      setFile(e.target.files[0]);
+      
+    }  }
   ];
 
   const handleSubmit = async (data) => {
@@ -108,7 +116,7 @@ const MesCertificats = () => {
       }
       // Préparer la payload
       const toSend = { ...data, date_obtention: formattedDate, etudiant_id: parseInt(etudiantInfo.id, 10) };
-      if (!file) delete toSend.fichier;
+      // if (!file) delete toSend.fichier;
 
       if (editingItem) {
         await dispatch(updateCertificat({ id: editingItem.id, data: toSend })).unwrap();

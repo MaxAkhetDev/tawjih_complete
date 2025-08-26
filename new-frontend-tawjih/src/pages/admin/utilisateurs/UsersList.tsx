@@ -95,6 +95,13 @@ const UsersList = () => {
     setShowForm(true);
   };
 
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
+
+
+  const handleShowUser = (user: User) => {
+    setSelectedUser(user);
+  }
+
   const handleDelete = async (id: string) => {
     if (window.confirm('Êtes-vous sûr de vouloir supprimer cet utilisateur ?')) {
       try {
@@ -142,6 +149,7 @@ const UsersList = () => {
     { label: 'Administrateurs', count: items.filter(u => u.role === 'admin').length, color: 'text-red-600' },
     { label: 'Employés', count: items.filter(u => u.role === 'employee').length, color: 'text-blue-600' },
     { label: 'Secrétaires', count: items.filter(u => u.role === 'secretaire').length, color: 'text-purple-600' },
+    { label: 'Non Assignés', count: items.filter(u => u.role === null).length, color: 'text-purple-600' },
     { label: 'Total', count: items.length, color: 'text-gray-900' }
   ];
 
@@ -186,7 +194,67 @@ const UsersList = () => {
     columns={columns}
     onEdit={handleEdit}
     onDelete={handleDelete}
+    onShowDetails={handleShowUser}
   />
+
+{selectedUser && (
+  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40 animate-fade-in">
+    <div className="bg-white rounded-xl shadow-2xl border border-gray-200 p-8 min-w-[340px] relative animate-slide-up">
+      <button
+        className="absolute top-3 right-3 text-gray-400 hover:text-primary transition"
+        onClick={() => setSelectedUser(null)}
+        title="Fermer"
+      >
+        <svg width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2">
+          <line x1="6" y1="6" x2="18" y2="18" />
+          <line x1="6" y1="18" x2="18" y2="6" />
+        </svg>
+      </button>
+      <div className="flex items-center mb-6">
+        <Users className="h-10 w-10 text-primary mr-3" />
+        <div>
+          <h2 className="text-2xl font-bold text-primary mb-1">Détails utilisateur</h2>
+          <span className="text-sm text-gray-500">{selectedUser.role ? selectedUser.role.charAt(0).toUpperCase() + selectedUser.role.slice(1) : ''}</span>
+        </div>
+      </div>
+      <div className="space-y-3">
+        <div>
+          <span className="block text-xs text-gray-500">Prénom</span>
+          <span className="block text-base font-semibold text-gray-900">{selectedUser.first_name}</span>
+        </div>
+        <div>
+          <span className="block text-xs text-gray-500">Nom</span>
+          <span className="block text-base font-semibold text-gray-900">{selectedUser.last_name}</span>
+        </div>
+        <div>
+          <span className="block text-xs text-gray-500">Email</span>
+          <span className="block text-base font-semibold text-gray-900">{selectedUser.email}</span>
+        </div>
+        <div>
+          <span className="block text-xs text-gray-500">Téléphone</span>
+          <span className="block text-base font-semibold text-gray-900">{selectedUser.tel}</span>
+        </div>
+        <div>
+          <span className="block text-xs text-gray-500">Role</span>
+          <span className="block text-base font-semibold text-gray-900">{selectedUser.role?selectedUser.role:"Non assigné"}</span>
+        </div>
+      </div>
+      <button
+        className="mt-8 w-full py-2 rounded-lg bg-primary text-white font-semibold hover:bg-primary-600 transition"
+        onClick={() => setSelectedUser(null)}
+      >
+        Fermer
+      </button>
+    </div>
+    {/* Animations CSS */}
+    <style>{`
+      .animate-fade-in { animation: fadeIn 0.2s; }
+      .animate-slide-up { animation: slideUp 0.3s; }
+      @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+      @keyframes slideUp { from { transform: translateY(40px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    `}</style>
+  </div>
+)}
     </div>
   );
 };
