@@ -18,13 +18,16 @@ export const SimpleEtudiantForm: React.FC<SimpleEtudiantFormProps> = ({
     prenom: '',
     nom: '',
     email: '',
-    telephone: ''
+    telephone: '',
+    password: ''
   });
 
-  const [errors, setErrors] = useState<Partial<EtudiantCreateData>>({});
+  const [passwordConfirmation, setPasswordConfirmation] = useState('');
+
+  const [errors, setErrors] = useState<Partial<EtudiantCreateData & { passwordConfirmation: string }>>({});
 
   const validateForm = (): boolean => {
-    const newErrors: Partial<EtudiantCreateData> = {};
+    const newErrors: Partial<EtudiantCreateData & { passwordConfirmation: string }> = {};
     
     if (!formData.prenom.trim()) {
       newErrors.prenom = 'Le prénom est requis';
@@ -40,6 +43,18 @@ export const SimpleEtudiantForm: React.FC<SimpleEtudiantFormProps> = ({
       newErrors.email = 'Format d\'email invalide';
     }
 
+    if (!formData.password?.trim()) {
+      newErrors.password = 'Le mot de passe est requis';
+    } else if (formData.password.length < 6) {
+      newErrors.password = 'Le mot de passe doit contenir au moins 6 caractères';
+    }
+
+    if (!passwordConfirmation.trim()) {
+      newErrors.passwordConfirmation = 'La confirmation du mot de passe est requise';
+    } else if (formData.password !== passwordConfirmation) {
+      newErrors.passwordConfirmation = 'Les mots de passe ne correspondent pas';
+    }
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -51,7 +66,13 @@ export const SimpleEtudiantForm: React.FC<SimpleEtudiantFormProps> = ({
       return;
     }
 
-    const result = await createSimpleEtudiant(formData);
+    // Ajouter la confirmation du mot de passe pour Laravel
+    const dataToSend: EtudiantCreateData = {
+      ...formData,
+      password_confirmation: passwordConfirmation
+    };
+
+    const result = await createSimpleEtudiant(dataToSend);
     
     if (result.success && result.user) {
       onSuccess?.(result.user);
@@ -64,6 +85,27 @@ export const SimpleEtudiantForm: React.FC<SimpleEtudiantFormProps> = ({
     // Supprimer l'erreur du champ quand l'utilisateur commence à taper
     if (errors[field]) {
       setErrors(prev => ({ ...prev, [field]: undefined }));
+    }
+
+    // Si on modifie le mot de passe, vérifier aussi la confirmation
+    if (field === 'password' && passwordConfirmation && value !== passwordConfirmation) {
+      setErrors(prev => ({ ...prev, passwordConfirmation: 'Les mots de passe ne correspondent pas' }));
+    } else if (field === 'password' && passwordConfirmation && value === passwordConfirmation) {
+      setErrors(prev => ({ ...prev, passwordConfirmation: undefined }));
+    }
+  };
+
+  const handlePasswordConfirmationChange = (value: string) => {
+    setPasswordConfirmation(value);
+    
+    // Supprimer l'erreur quand l'utilisateur commence à taper
+    if (errors.passwordConfirmation) {
+      setErrors(prev => ({ ...prev, passwordConfirmation: undefined }));
+    }
+
+    // Vérifier si les mots de passe correspondent
+    if (formData.password && value !== formData.password) {
+      setErrors(prev => ({ ...prev, passwordConfirmation: 'Les mots de passe ne correspondent pas' }));
     }
   };
 
@@ -143,6 +185,44 @@ export const SimpleEtudiantForm: React.FC<SimpleEtudiantFormProps> = ({
             className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
             placeholder="Entrez le numéro de téléphone"
           />
+        </div>
+
+        <div>
+          <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
+            Mot de passe *
+          </label>
+          <input
+            type="password"
+            id="password"
+            value={formData.password || ''}
+            onChange={(e) => handleInputChange('password', e.target.value)}
+            className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+              errors.password ? 'border-red-500' : 'border-gray-300'
+            }`}
+            placeholder="Entrez le mot de passe (min. 6 caractères)"
+          />
+          {errors.password && (
+            <p className="text-red-500 text-sm mt-1">{errors.password}</p>
+          )}
+        </div>
+
+        <div>
+          <label htmlFor="passwordConfirmation" className="block text-sm font-medium text-gray-700 mb-1">
+            Confirmer le mot de passe *
+          </label>
+          <input
+            type="password"
+            id="passwordConfirmation"
+            value={passwordConfirmation}
+            onChange={(e) => handlePasswordConfirmationChange(e.target.value)}
+            className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+              errors.passwordConfirmation ? 'border-red-500' : 'border-gray-300'
+            }`}
+            placeholder="Confirmez le mot de passe"
+          />
+          {errors.passwordConfirmation && (
+            <p className="text-red-500 text-sm mt-1">{errors.passwordConfirmation}</p>
+          )}
         </div>
 
         {error && (

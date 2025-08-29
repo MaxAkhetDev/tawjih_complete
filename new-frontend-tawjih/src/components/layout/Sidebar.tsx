@@ -66,7 +66,7 @@ const Sidebar = ({ isOpen, onClose }) => {
       case 'secretaire':
         return [
           ...baseItems,
-          { path: '/secretaire/etudiants', icon: Users, label: t('navigation.students') },
+          { path: '/secretaire/etudiants/gestion', icon: Users, label: t('navigation.students') },
           { path: '/secretaire/candidatures', icon: Send, label: t('navigation.applications') },
           { path: '/secretaire/documents', icon: FolderOpen, label: t('navigation.documents') },
           { path: '/secretaire/paiements', icon: CreditCard, label: t('navigation.payments') },

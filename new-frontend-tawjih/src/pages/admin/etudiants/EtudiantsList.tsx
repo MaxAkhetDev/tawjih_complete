@@ -143,6 +143,10 @@ const EtudiantsList: React.FC = () => {
     }
   };
 
+  const handleManageConseiller = (id: string) => {
+    navigate(`/admin/etudiants/${id}/conseiller`);
+  };
+
   const handleFilterChange = (field: keyof FilterState, value: string) => {
     setFilters(prev => ({
       ...prev,
@@ -379,6 +383,7 @@ const EtudiantsList: React.FC = () => {
                 onEdit={handleEditEtudiant}
                 onView={handleViewEtudiant}
                 onDelete={handleDeleteEtudiant}
+                onManageConseiller={handleManageConseiller}
               />
             )}
           </CardContent>

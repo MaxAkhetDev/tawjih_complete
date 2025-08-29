@@ -50,6 +50,7 @@ Route::prefix('v1')->middleware(['auth:sanctum'])->group(function () {
         Route::get('conseillers', [\App\Http\Controllers\UserController::class, 'getConseillers']);
         Route::get('conseillers/{id}/etudiants', [\App\Http\Controllers\EtudiantController::class, 'etudiantsDuConseiller']);
         Route::get('etudiants/{id}/conseiller', [\App\Http\Controllers\EtudiantController::class, 'conseillerDeEtudiant']);
+        Route::post('etudiants/{id}/assign-conseiller', [\App\Http\Controllers\EtudiantController::class, 'assignConseiller']);
     //});
 
     /* ---- SECRETARY = employee + reassign --------------------------------*/

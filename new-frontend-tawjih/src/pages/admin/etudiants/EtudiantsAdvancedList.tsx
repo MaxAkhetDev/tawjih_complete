@@ -623,6 +623,16 @@ const EtudiantsAdvancedList: React.FC = () => {
                             <Edit size={16} />
                             Modifier
                           </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => navigate(`/admin/etudiants/${etudiant.id}/conseiller`)}
+                            className="flex items-center gap-2 border-purple-200 text-purple-600 hover:bg-purple-50"
+                            title="Gérer le conseiller"
+                          >
+                            <Users size={16} />
+                            Conseiller
+                          </Button>
                         </div>
                       </div>
                     </div>

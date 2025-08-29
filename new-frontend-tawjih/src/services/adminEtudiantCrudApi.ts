@@ -1,18 +1,21 @@
 import { adminEtudiantApi, AdminEtudiantFormData, EtudiantWithRelations } from './adminEtudiantApi';
 import { userApi, User } from './userApi';
+import { authApi } from './authApi';
+import { conseillerApi, Conseiller } from './conseillerApi';
 
 // Interface simplifiée pour la création d'étudiant
 export interface EtudiantCreateData {
   nom: string;
   prenom: string;
   email: string;
+  password: string;
+  password_confirmation?: string; // Ajouté pour Laravel
   telephone?: string;
   genre?: 'masculin' | 'feminin';
   date_naissance?: string;
   lieu_naissance?: string;
   adresse?: string;
   ville?: string;
-  password?: string;
 }
 
 // Interface pour les données complètes d'inscription
@@ -69,28 +72,62 @@ export const adminEtudiantCrudApi = {
     errors?: any 
   }> => {
     try {
-      // Créer l'utilisateur avec le rôle étudiant
-      const userData: Partial<User> = {
+      // Préparer les données pour l'API register
+      const registrationData = {
         first_name: data.prenom,
         last_name: data.nom,
         email: data.email,
         tel: data.telephone,
-        role: 'etudiant'
+        role: 'etudiant',
+        password: data.password,
+        password_confirmation: data.password_confirmation || data.password
       };
 
-      const newUser = await userApi.create(userData);
+      console.log('Tentative de création d\'étudiant avec:', {
+        ...registrationData,
+        password: '***',
+        password_confirmation: '***'
+      });
 
-      return {
-        status: true,
-        message: 'Étudiant créé avec succès',
-        user: newUser
-      };
+      // Utiliser l'API register pour créer l'utilisateur
+      const result = await authApi.register(registrationData);
+      const typedResult = result as { token: string; user: User };
+
+      if (result && typedResult.user) {
+        return {
+          status: true,
+          message: 'Étudiant créé avec succès',
+          user: typedResult.user
+        };
+      } else {
+        return {
+          status: false,
+          message: 'Erreur lors de la création de l\'étudiant'
+        };
+      }
 
     } catch (error: any) {
       console.error('Erreur lors de la création de l\'étudiant:', error);
+      
+      // Gestion des erreurs de validation Laravel
+      if (error.response?.status === 422) {
+        const validationErrors = error.response.data.errors;
+        let errorMessage = 'Erreurs de validation:\n';
+        
+        Object.keys(validationErrors).forEach(field => {
+          errorMessage += `- ${field}: ${validationErrors[field].join(', ')}\n`;
+        });
+        
+        return {
+          status: false,
+          message: errorMessage,
+          errors: validationErrors
+        };
+      }
+      
       return {
         status: false,
-        message: error.response?.data?.message || 'Erreur lors de la création de l\'étudiant',
+        message: error.response?.data?.message || error.message || 'Erreur lors de la création de l\'étudiant',
         errors: error.response?.data?.errors || error
       };
     }
@@ -386,6 +423,51 @@ export const adminEtudiantCrudApi = {
     } catch (error) {
       console.error('Erreur lors de l\'export:', error);
       throw new Error('Erreur lors de l\'export des données');
+    }
+  },
+
+  // Méthodes pour la gestion des conseillers
+  
+  /**
+   * Assigner un conseiller à un étudiant
+   */
+  assignConseiller: async (etudiantId: string, conseillerId: string): Promise<{
+    status: boolean;
+    message: string;
+  }> => {
+    try {
+      const result = await conseillerApi.assignConseiller(etudiantId, conseillerId);
+      return result;
+    } catch (error: any) {
+      console.error('Erreur lors de l\'assignation du conseiller:', error);
+      return {
+        status: false,
+        message: error.response?.data?.message || 'Erreur lors de l\'assignation du conseiller'
+      };
+    }
+  },
+
+  /**
+   * Récupérer le conseiller d'un étudiant
+   */
+  getConseillerDeEtudiant: async (etudiantId: string): Promise<Conseiller | null> => {
+    try {
+      return await conseillerApi.getConseillerDeEtudiant(etudiantId);
+    } catch (error: any) {
+      console.error('Erreur lors de la récupération du conseiller:', error);
+      return null;
+    }
+  },
+
+  /**
+   * Récupérer tous les conseillers disponibles
+   */
+  getConseillers: async (): Promise<Conseiller[]> => {
+    try {
+      return await conseillerApi.fetchConseillers();
+    } catch (error: any) {
+      console.error('Erreur lors de la récupération des conseillers:', error);
+      return [];
     }
   }
 };

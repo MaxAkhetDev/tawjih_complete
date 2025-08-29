@@ -8,14 +8,14 @@ use App\Models\Parentmp;
 use Illuminate\Http\Request;
 
 class EtudiantController extends Controller{
-    // Attribuer un conseiller à un étudiant (secrétaire uniquement)
+    // Attribuer un conseiller à un étudiant (secrétaire et admin uniquement)
     public function assignConseiller(Request $request, $etudiant_id)
     {
         $user = $request->user();
-        if (!$user || ! $user->hasRole('secretaire')) {
+        if (!$user || ! $user->hasAnyRole(['admin', 'secretaire'])) {
             return response()->json([
                 'status' => false,
-                'message' => 'Seul un secrétaire peut assigner un conseiller à un étudiant.'
+                'message' => 'Seul un secrétaire ou l\'admin peut assigner un conseiller à un étudiant.'
             ], 403);
         }
         $request->validate([

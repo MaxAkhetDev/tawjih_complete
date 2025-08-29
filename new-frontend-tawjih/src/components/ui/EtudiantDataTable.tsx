@@ -1,5 +1,5 @@
 import React from 'react';
-import { Eye, Edit, Trash2, UserCheck, UserX, Award } from 'lucide-react';
+import { Eye, Edit, Trash2, UserCheck, UserX, Award, Users } from 'lucide-react';
 import { Button } from './Button';
 import { EtudiantWithRelations } from '../../services/adminEtudiantApi';
 import {
@@ -28,6 +28,7 @@ interface EtudiantDataTableProps {
   onEdit: (id: string) => void;
   onView: (id: string) => void;
   onDelete: (id: string) => void;
+  onManageConseiller?: (id: string) => void;
 }
 
 const EtudiantDataTable: React.FC<EtudiantDataTableProps> = ({ 
@@ -35,7 +36,8 @@ const EtudiantDataTable: React.FC<EtudiantDataTableProps> = ({
   loading, 
   onEdit, 
   onView, 
-  onDelete 
+  onDelete,
+  onManageConseiller
 }) => {
   // Fonction pour déterminer le statut de l'inscription
   const getInscriptionStatus = (etudiant: EtudiantWithRelations) => {
@@ -227,6 +229,17 @@ const EtudiantDataTable: React.FC<EtudiantDataTableProps> = ({
                     >
                       <Edit size={14} />
                     </Button>
+                    {onManageConseiller && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => onManageConseiller(etudiant.id)}
+                        title="Gérer le conseiller"
+                        className="h-8 w-8 p-0 hover:bg-purple-50 hover:text-purple-600"
+                      >
+                        <Users size={14} />
+                      </Button>
+                    )}
                     {etudiant.baccalaureats && etudiant.baccalaureats.length > 0 && (
                       <Button
                         variant="ghost"

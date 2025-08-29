@@ -14,7 +14,7 @@ import Register from '../pages/auth/Register.tsx';
 import Inscription from '../pages/Inscription.tsx';
 
 // Protected route components
-import ProtectedRoute, { StudentRoute, EmployeeRoute, SecretaireRoute, AdminRoute } from './ProtectedRoute.tsx';
+import ProtectedRoute, { StudentRoute, EmployeeRoute, SecretaireRoute, AdminRoute, AdminSecretaireRoute } from './ProtectedRoute.tsx';
 
 // Student pages
 import StudentDashboard from '../pages/student/Dashboard.tsx';
@@ -58,6 +58,8 @@ import AdminOffres from '../pages/admin/offres/OffresList';
 import AdminArticles from '../pages/admin/articles/ArticlesList';
 import AdminEtudiants from '../pages/admin/etudiants/EtudiantsList';
 import EtudiantCrudManager from '../pages/admin/etudiants/EtudiantCrudManager';
+import EtudiantConseillerManager from '../pages/admin/etudiants/EtudiantConseillerManager';
+import ConseillerTestPage from '../pages/admin/etudiants/ConseillerTestPage';
 import EtudiantsAdvancedList from '../pages/admin/etudiants/EtudiantsAdvancedList';
 import SimpleEtudiantCreation from '../pages/admin/etudiants/SimpleEtudiantCreation';
 // import AdminCandidatures from '../pages/admin/candidatures/CandidaturesList';
@@ -247,6 +249,43 @@ const AppRouter = () => {
               <EmployeeEtudiants />
             </SecretaireRoute>
           } />
+          
+          {/* Routes avancées de gestion des étudiants pour secrétaires */}
+          <Route path="secretaire/etudiants/gestion" element={
+            <AdminSecretaireRoute>
+              <EtudiantsAdvancedList />
+            </AdminSecretaireRoute>
+          } />
+          <Route path="secretaire/etudiants/create" element={
+            <AdminSecretaireRoute>
+              <SimpleEtudiantCreation />
+            </AdminSecretaireRoute>
+          } />
+          <Route path="secretaire/etudiants/create-complet" element={
+            <AdminSecretaireRoute>
+              <EtudiantCrudManager />
+            </AdminSecretaireRoute>
+          } />
+          <Route path="secretaire/etudiants/:id/edit" element={
+            <AdminSecretaireRoute>
+              <EtudiantCrudManager />
+            </AdminSecretaireRoute>
+          } />
+          <Route path="secretaire/etudiants/:id/view" element={
+            <AdminSecretaireRoute>
+              <EtudiantCrudManager />
+            </AdminSecretaireRoute>
+          } />
+          <Route path="secretaire/etudiants/:etudiantId/conseiller" element={
+            <AdminSecretaireRoute>
+              <EtudiantConseillerManager />
+            </AdminSecretaireRoute>
+          } />
+          <Route path="secretaire/etudiants/:mode/:id?" element={
+            <AdminSecretaireRoute>
+              <EtudiantCrudManager />
+            </AdminSecretaireRoute>
+          } />
           <Route path="secretaire/candidatures" element={
             <SecretaireRoute>
               <EmployeeCandidatures />
@@ -286,48 +325,62 @@ const AppRouter = () => {
           } />
           {/* Routes des étudiants - Nouveau système CRUD avancé */}
           <Route path="admin/etudiants" element={
-            <AdminRoute>
+            <AdminSecretaireRoute>
               <EtudiantsAdvancedList />
-            </AdminRoute>
+            </AdminSecretaireRoute>
           } />
           
           {/* Route de compatibilité pour l'ancienne liste */}
           <Route path="admin/etudiants/simple" element={
-            <AdminRoute>
+            <AdminSecretaireRoute>
               <AdminEtudiants />
-            </AdminRoute>
+            </AdminSecretaireRoute>
           } />
           
           {/* Routes CRUD pour gestion des étudiants */}
           <Route path="admin/etudiants/create" element={
-            <AdminRoute>
+            <AdminSecretaireRoute>
               <SimpleEtudiantCreation />
-            </AdminRoute>
+            </AdminSecretaireRoute>
           } />
           
           {/* Route pour le formulaire d'inscription complet */}
           <Route path="admin/etudiants/create-complet" element={
-            <AdminRoute>
+            <AdminSecretaireRoute>
               <EtudiantCrudManager />
-            </AdminRoute>
+            </AdminSecretaireRoute>
           } />
           
           <Route path="admin/etudiants/:id/edit" element={
-            <AdminRoute>
+            <AdminSecretaireRoute>
               <EtudiantCrudManager />
-            </AdminRoute>
+            </AdminSecretaireRoute>
           } />
           <Route path="admin/etudiants/:id/view" element={
-            <AdminRoute>
+            <AdminSecretaireRoute>
               <EtudiantCrudManager />
-            </AdminRoute>
+            </AdminSecretaireRoute>
+          } />
+          
+          {/* Route pour la gestion des conseillers d'étudiants */}
+          <Route path="admin/etudiants/:etudiantId/conseiller" element={
+            <AdminSecretaireRoute>
+              <EtudiantConseillerManager />
+            </AdminSecretaireRoute>
+          } />
+          
+          {/* Route de test pour les conseillers (temporaire) */}
+          <Route path="admin/test-conseillers" element={
+            <AdminSecretaireRoute>
+              <ConseillerTestPage />
+            </AdminSecretaireRoute>
           } />
           
           {/* Route générique pour le mode CRUD */}
           <Route path="admin/etudiants/:mode/:id?" element={
-            <AdminRoute>
+            <AdminSecretaireRoute>
               <EtudiantCrudManager />
-            </AdminRoute>
+            </AdminSecretaireRoute>
           } />
           
           {/* Redirection des anciennes routes vers les nouvelles */}

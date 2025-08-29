@@ -81,4 +81,20 @@ export const AdminRoute = ({ children }: { children: React.ReactNode }) => (
   </ProtectedRoute>
 );
 
+// Route pour Admin et Secrétaire (gestion des étudiants)
+export const AdminSecretaireRoute = ({ children }: { children: React.ReactNode }) => {
+  const { isAuthenticated, role } = useSelector((state: RootState) => state.auth);
+  const location = useLocation();
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  if (role !== 'admin' && role !== 'secretaire') {
+    return <Navigate to="/unauthorized" replace />;
+  }
+
+  return children;
+};
+
 export default ProtectedRoute;
