@@ -301,9 +301,17 @@ const AppRouter = () => {
           {/* Routes CRUD pour gestion des étudiants */}
           <Route path="admin/etudiants/create" element={
             <AdminRoute>
+              <SimpleEtudiantCreation />
+            </AdminRoute>
+          } />
+          
+          {/* Route pour le formulaire d'inscription complet */}
+          <Route path="admin/etudiants/create-complet" element={
+            <AdminRoute>
               <EtudiantCrudManager />
             </AdminRoute>
           } />
+          
           <Route path="admin/etudiants/:id/edit" element={
             <AdminRoute>
               <EtudiantCrudManager />
