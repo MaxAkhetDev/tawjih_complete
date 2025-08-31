@@ -131,51 +131,62 @@ class CandidatureController extends Controller
      */
     public function getAllCandidaturesByStudents()
     {
-        $candidatures = Candidature::with([
-            'etudiant:id,nom,prenom,cne,email',  // Sélectionner seulement les champs nécessaires de l'étudiant
-            'option.ville:id,nom',
-            'option.universite:id,nom',
-            'option.branche:id,nom'
-        ])
-            ->orderBy('etudiant_id')
-            ->orderBy('ordre_c')
-            ->get()
-            ->groupBy('etudiant_id');
+        try {
+            // Version simplifiée pour déboguer
+            $candidatures = Candidature::with([
+                'etudiant:id,nom,prenom,cne,email',
+                'option'
+            ])
+                ->get();
 
-        // Formater la réponse pour être plus lisible
-        $result = $candidatures->map(function ($studentCandidatures) {
-            $etudiant = $studentCandidatures->first()->etudiant;
-            return [
-                'etudiant' => [
-                    'id' => $etudiant->id,
-                    'nom' => $etudiant->nom,
-                    'prenom' => $etudiant->prenom,
-                    'cne' => $etudiant->cne,
-                    'email' => $etudiant->email,
-                ],
-                'candidatures_count' => $studentCandidatures->count(),
-                'candidatures' => $studentCandidatures->map(function ($candidature) {
-                    return [
-                        'id' => $candidature->id,
-                        'date_c' => $candidature->date_c,
-                        'ordre_c' => $candidature->ordre_c,
-                        'status' => $candidature->status,
-                        'option' => [
-                            'id' => $candidature->option->id,
-                            'ville' => $candidature->option->ville->nom ?? null,
-                            'universite' => $candidature->option->universite->nom ?? null,
-                            'branche' => $candidature->option->branche->nom ?? null,
-                        ]
-                    ];
-                })
-            ];
-        })->values();
+            if ($candidatures->isEmpty()) {
+                return response()->json([
+                    'message' => 'Aucune candidature trouvée',
+                    'total_students' => 0,
+                    'total_candidatures' => 0,
+                    'data' => []
+                ]);
+            }
 
-        return response()->json([
-            'total_students' => $result->count(),
-            'total_candidatures' => Candidature::count(),
-            'data' => $result
-        ]);
+            $groupedCandidatures = $candidatures->groupBy('etudiant_id');
+
+            $result = $groupedCandidatures->map(function ($studentCandidatures) {
+                $etudiant = $studentCandidatures->first()->etudiant;
+                return [
+                    'etudiant' => [
+                        'id' => $etudiant->id,
+                        'nom' => $etudiant->nom,
+                        'prenom' => $etudiant->prenom,
+                        'cne' => $etudiant->cne,
+                        'email' => $etudiant->email,
+                    ],
+                    'candidatures_count' => $studentCandidatures->count(),
+                    'candidatures' => $studentCandidatures->map(function ($candidature) {
+                        return [
+                            'id' => $candidature->id,
+                            'date_c' => $candidature->date_c,
+                            'ordre_c' => $candidature->ordre_c,
+                            'status' => $candidature->status,
+                            'option_id' => $candidature->option_id,
+                        ];
+                    })
+                ];
+            })->values();
+
+            return response()->json([
+                'total_students' => $result->count(),
+                'total_candidatures' => $candidatures->count(),
+                'data' => $result
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'error' => 'Erreur lors de la récupération des candidatures',
+                'message' => $e->getMessage(),
+                'line' => $e->getLine(),
+                'file' => $e->getFile()
+            ], 500);
+        }
     }
 
     /**
@@ -186,19 +197,25 @@ class CandidatureController extends Controller
      */
     public function getAllCandidatures()
     {
-        $candidatures = Candidature::with([
-            'etudiant:id,nom,prenom,cne,email',
-            'option.ville:id,nom',
-            'option.universite:id,nom',
-            'option.branche:id,nom'
-        ])
-            ->orderBy('created_at', 'desc')
-            ->get();
+        try {
+            $candidatures = Candidature::with([
+                'etudiant:id,nom,prenom,cne,email',
+                'option'
+            ])
+                ->orderBy('created_at', 'desc')
+                ->get();
 
-        return response()->json([
-            'total' => $candidatures->count(),
-            'candidatures' => $candidatures
-        ]);
+            return response()->json([
+                'total' => $candidatures->count(),
+                'candidatures' => $candidatures
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'error' => 'Erreur lors de la récupération des candidatures',
+                'message' => $e->getMessage(),
+                'line' => $e->getLine()
+            ], 500);
+        }
     }
 
     /**
@@ -209,33 +226,28 @@ class CandidatureController extends Controller
      */
     public function getCandidaturesStats()
     {
-        $stats = [
-            'by_status' => Candidature::selectRaw('status, COUNT(*) as count')
-                ->groupBy('status')
-                ->pluck('count', 'status'),
-                
-            'by_university' => Candidature::join('options', 'candidatures.option_id', '=', 'options.id')
-                ->join('universites', 'options.universite_id', '=', 'universites.id')
-                ->selectRaw('universites.nom as universite, COUNT(*) as count')
-                ->groupBy('universites.id', 'universites.nom')
-                ->orderBy('count', 'desc')
-                ->pluck('count', 'universite'),
-                
-            'by_branch' => Candidature::join('options', 'candidatures.option_id', '=', 'options.id')
-                ->join('branches', 'options.branche_id', '=', 'branches.id')
-                ->selectRaw('branches.nom as branche, COUNT(*) as count')
-                ->groupBy('branches.id', 'branches.nom')
-                ->orderBy('count', 'desc')
-                ->pluck('count', 'branche'),
-                
-            'total_candidatures' => Candidature::count(),
-            'students_with_candidatures' => Candidature::distinct('etudiant_id')->count(),
-            'average_candidatures_per_student' => round(
-                Candidature::count() / max(Candidature::distinct('etudiant_id')->count(), 1), 
-                2
-            )
-        ];
+        try {
+            $totalCandidatures = Candidature::count();
+            $studentsWithCandidatures = Candidature::distinct('etudiant_id')->count();
 
-        return response()->json($stats);
+            $stats = [
+                'by_status' => Candidature::selectRaw('status, COUNT(*) as count')
+                    ->groupBy('status')
+                    ->pluck('count', 'status'),
+                    
+                'total_candidatures' => $totalCandidatures,
+                'students_with_candidatures' => $studentsWithCandidatures,
+                'average_candidatures_per_student' => $studentsWithCandidatures > 0 ? 
+                    round($totalCandidatures / $studentsWithCandidatures, 2) : 0
+            ];
+
+            return response()->json($stats);
+        } catch (\Exception $e) {
+            return response()->json([
+                'error' => 'Erreur lors de la récupération des statistiques',
+                'message' => $e->getMessage(),
+                'line' => $e->getLine()
+            ], 500);
+        }
     }
 }

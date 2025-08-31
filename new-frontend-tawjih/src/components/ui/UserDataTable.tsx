@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { CircleEllipsis, Edit2, Trash2 } from 'lucide-react';
+import { Eye, Edit2, Trash2, Download, Search, Users } from 'lucide-react';
 import type { User } from '../../services/userApi';
 
 export type UserDataTableColumn = {
@@ -15,26 +15,58 @@ interface UserDataTableProps {
   onEdit?: (user: User) => void;
   onDelete?: (id: string) => void;
   onShowDetails?: (user: User) => void;
+  hideSearch?: boolean;
 }
 
 
 
-const UserDataTable: React.FC<UserDataTableProps> = ({ data, columns, onEdit, onDelete, onShowDetails }) => {
+const UserDataTable: React.FC<UserDataTableProps> = ({ 
+  data, 
+  columns, 
+  onEdit, 
+  onDelete, 
+  onShowDetails, 
+  hideSearch = false 
+}) => {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
-  const PAGE_SIZE = 12;
+  const [sortConfig, setSortConfig] = useState<{ key: keyof User; direction: 'asc' | 'desc' } | null>(null);
+  const PAGE_SIZE = 10;
 
-  // Filtrage sur prénom, nom, email, tel
+  // Tri des données
+  const sortedData = useMemo(() => {
+    if (!sortConfig) return data;
+    
+    return [...data].sort((a, b) => {
+      const aValue = a[sortConfig.key];
+      const bValue = b[sortConfig.key];
+      
+      // Gestion des valeurs undefined/null
+      if (aValue == null && bValue == null) return 0;
+      if (aValue == null) return sortConfig.direction === 'asc' ? 1 : -1;
+      if (bValue == null) return sortConfig.direction === 'asc' ? -1 : 1;
+      
+      if (aValue < bValue) {
+        return sortConfig.direction === 'asc' ? -1 : 1;
+      }
+      if (aValue > bValue) {
+        return sortConfig.direction === 'asc' ? 1 : -1;
+      }
+      return 0;
+    });
+  }, [data, sortConfig]);
+
+  // Filtrage sur prénom, nom, email, tel (seulement si search interne activé)
   const filteredData = useMemo(() => {
-    if (!search) return data;
+    if (hideSearch || !search) return sortedData;
     const s = search.toLowerCase();
-    return data.filter(u =>
+    return sortedData.filter(u =>
       (u.first_name && u.first_name.toLowerCase().includes(s)) ||
       (u.last_name && u.last_name.toLowerCase().includes(s)) ||
       (u.email && u.email.toLowerCase().includes(s)) ||
       (u.tel && u.tel.toLowerCase().includes(s))
     );
-  }, [data, search]);
+  }, [sortedData, search, hideSearch]);
 
   // Pagination
   const totalPages = Math.ceil(filteredData.length / PAGE_SIZE) || 1;
@@ -45,6 +77,15 @@ const UserDataTable: React.FC<UserDataTableProps> = ({ data, columns, onEdit, on
 
   // Si la recherche change, on revient à la page 1
   React.useEffect(() => { setPage(1); }, [search]);
+
+  // Fonction de tri
+  const handleSort = (key: keyof User) => {
+    let direction: 'asc' | 'desc' = 'asc';
+    if (sortConfig && sortConfig.key === key && sortConfig.direction === 'asc') {
+      direction = 'desc';
+    }
+    setSortConfig({ key, direction });
+  };
 
   // Export CSV (exporte tout le filtré, pas juste la page)
   const handleExportCSV = () => {
@@ -70,130 +111,241 @@ const UserDataTable: React.FC<UserDataTableProps> = ({ data, columns, onEdit, on
   };
 
   return (
-    <div className="overflow-x-auto rounded-xl shadow-lg bg-white">
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 px-4 pt-4 pb-2">
-        <input
-          type="text"
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          placeholder="Rechercher..."
-          className="w-full md:w-64 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-        />
-        <button
-          onClick={handleExportCSV}
-          className="mt-2 md:mt-0 px-4 py-2 bg-green-500 text-white rounded-md hover:bg-green-600 transition-colors text-sm font-semibold shadow"
-        >
-          Télécharger CSV
-        </button>
-      </div>
-      <table className="min-w-full divide-y divide-gray-200">
-        <thead className="bg-gradient-to-r from-primary to-blue-500 text-white sticky top-0 z-10">
-          <tr>
-            {columns.map(col => (
-              <th
-                key={col.key as string}
-                className="px-6 py-4 text-left text-xs font-bold uppercase tracking-wider"
-              >
-                {col.label}
-              </th>
-            ))}
-            {(onEdit || onDelete || onShowDetails) && (
-              <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-center">Actions</th>
+    <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+      {/* Header avec statistiques et actions */}
+      <div className="px-6 py-4 bg-gray-50 border-b border-gray-200">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          {/* Informations et recherche */}
+          <div className="flex flex-col sm:flex-row sm:items-center gap-4 flex-1">
+            <div className="flex items-center text-gray-600">
+              <Users className="h-5 w-5 mr-2 text-orange-500" />
+              <span className="font-medium">
+                {filteredData.length} utilisateur{filteredData.length > 1 ? 's' : ''}
+                {search && ' trouvé(s)'}
+              </span>
+            </div>
+            
+            {/* Barre de recherche intégrée */}
+            {!hideSearch && (
+              <div className="relative flex-1 max-w-md">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={e => setSearch(e.target.value)}
+                  placeholder="Rechercher un utilisateur..."
+                  className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all duration-200 text-sm"
+                />
+                {search && (
+                  <button
+                    onClick={() => setSearch('')}
+                    className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  >
+                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                )}
+              </div>
             )}
-          </tr>
-        </thead>
-        <tbody className="bg-white divide-y divide-gray-100">
-          {paginatedData.length === 0 && (
+          </div>
+
+          {/* Bouton d'export */}
+          <button
+            onClick={handleExportCSV}
+            className="flex items-center px-4 py-2 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-lg hover:from-green-600 hover:to-green-700 transition-all duration-200 shadow-md hover:shadow-lg transform hover:-translate-y-0.5 font-medium text-sm"
+          >
+            <Download className="h-4 w-4 mr-2" />
+            Exporter CSV
+          </button>
+        </div>
+      </div>
+      {/* Tableau */}
+      <div className="overflow-x-auto">
+        <table className="min-w-full divide-y divide-gray-200">
+          <thead className="bg-gradient-to-r from-orange-500 to-red-500">
             <tr>
-              <td colSpan={columns.length + 1} className="text-center py-8 text-gray-400 text-lg">
-                Aucun utilisateur trouvé.
-              </td>
+              {columns.map(col => (
+                <th
+                  key={col.key as string}
+                  className={`px-6 py-4 text-left text-xs font-bold uppercase tracking-wider text-white ${
+                    col.sortable ? 'cursor-pointer hover:bg-white/10 transition-colors duration-200 select-none' : ''
+                  }`}
+                  onClick={col.sortable ? () => handleSort(col.key) : undefined}
+                >
+                  <div className="flex items-center space-x-1">
+                    <span>{col.label}</span>
+                    {col.sortable && (
+                      <div className="flex flex-col">
+                        <svg 
+                          className={`h-3 w-3 ${
+                            sortConfig?.key === col.key && sortConfig.direction === 'asc' 
+                              ? 'text-white' : 'text-white/50'
+                          }`} 
+                          fill="currentColor" 
+                          viewBox="0 0 20 20"
+                        >
+                          <path fillRule="evenodd" d="M14.707 12.707a1 1 0 01-1.414 0L10 9.414l-3.293 3.293a1 1 0 01-1.414-1.414l4-4a1 1 0 011.414 0l4 4a1 1 0 010 1.414z" clipRule="evenodd" />
+                        </svg>
+                        <svg 
+                          className={`h-3 w-3 -mt-1 ${
+                            sortConfig?.key === col.key && sortConfig.direction === 'desc' 
+                              ? 'text-white' : 'text-white/50'
+                          }`} 
+                          fill="currentColor" 
+                          viewBox="0 0 20 20"
+                        >
+                          <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                        </svg>
+                      </div>
+                    )}
+                  </div>
+                </th>
+              ))}
+              {(onEdit || onDelete || onShowDetails) && (
+                <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-white text-center">
+                  Actions
+                </th>
+              )}
             </tr>
-          )}
-          {paginatedData.map((user, idx) => (
-            <tr
-              key={user.id}
-              className={
-                `transition-colors duration-150 ${idx % 2 === 0 ? 'bg-gray-50' : 'bg-white'} hover:bg-blue-50`
-              }
-            >
-              {columns.map(col => {
-                // Champs à compacter (email, tel)
-                const compactKeys = ['email', 'tel'];
-                const value = user[col.key];
-                if (compactKeys.includes(col.key as string) && typeof value === 'string') {
-                  const shortVal = value.length > 4 ? value.slice(0, 4) + '…' : value;
+          </thead>
+          <tbody className="bg-white divide-y divide-gray-200">
+            {paginatedData.length === 0 && (
+              <tr>
+                <td colSpan={columns.length + 1} className="text-center py-12">
+                  <div className="flex flex-col items-center justify-center text-gray-400">
+                    <Users className="h-12 w-12 mb-4" />
+                    <p className="text-lg font-medium">Aucun utilisateur trouvé</p>
+                    <p className="text-sm">
+                      {search ? 'Essayez de modifier votre recherche' : 'Commencez par ajouter des utilisateurs'}
+                    </p>
+                  </div>
+                </td>
+              </tr>
+            )}
+            {paginatedData.map((user) => (
+              <tr
+                key={user.id}
+                className="hover:bg-orange-50 transition-all duration-200 group"
+              >
+                {columns.map(col => {
+                  const value = user[col.key];
                   return (
                     <td
                       key={col.key as string}
-                      className="px-6 py-4 whitespace-nowrap text-sm text-gray-700 max-w-[60px] md:max-w-xs overflow-hidden text-ellipsis"
+                      className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 group-hover:text-orange-900 transition-colors duration-200"
                     >
-                      <span title={value}>{shortVal}</span>
+                      {col.render ? col.render(value, user) : value}
                     </td>
                   );
-                }
-                return (
-                  <td
-                    key={col.key as string}
-                    className="px-6 py-4 whitespace-nowrap text-sm text-gray-700"
-                  >
-                    {col.render ? col.render(value, user) : value}
+                })}
+                {(onEdit || onDelete || onShowDetails) && (
+                  <td className="px-6 py-4 whitespace-nowrap text-center">
+                    <div className="flex items-center justify-center space-x-2">
+                      {onShowDetails && (
+                        <button
+                          onClick={() => onShowDetails(user)}
+                          className="p-2 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition-all duration-200 group/btn"
+                          title="Voir détails"
+                        >
+                          <Eye className="h-4 w-4 group-hover/btn:scale-110 transition-transform duration-200" />
+                        </button>
+                      )}
+                      {onEdit && (
+                        <button
+                          onClick={() => onEdit(user)}
+                          className="p-2 text-orange-600 hover:text-orange-800 hover:bg-orange-50 rounded-lg transition-all duration-200 group/btn"
+                          title="Modifier"
+                        >
+                          <Edit2 className="h-4 w-4 group-hover/btn:scale-110 transition-transform duration-200" />
+                        </button>
+                      )}
+                      {onDelete && (
+                        <button
+                          onClick={() => onDelete(user.id)}
+                          className="p-2 text-red-600 hover:text-red-800 hover:bg-red-50 rounded-lg transition-all duration-200 group/btn"
+                          title="Supprimer"
+                        >
+                          <Trash2 className="h-4 w-4 group-hover/btn:scale-110 transition-transform duration-200" />
+                        </button>
+                      )}
+                    </div>
                   </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {/* Pagination améliorée */}
+      {totalPages > 1 && (
+        <div className="px-6 py-4 bg-gray-50 border-t border-gray-200">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="text-sm text-gray-600">
+              Affichage de {((page - 1) * PAGE_SIZE) + 1} à {Math.min(page * PAGE_SIZE, filteredData.length)} sur {filteredData.length} résultats
+            </div>
+            <div className="flex items-center space-x-2">
+              <button
+                onClick={() => setPage(1)}
+                disabled={page === 1}
+                className="px-3 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-l-lg hover:bg-gray-50 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
+              >
+                Premier
+              </button>
+              <button
+                onClick={() => setPage(p => Math.max(1, p - 1))}
+                disabled={page === 1}
+                className="px-3 py-2 text-sm font-medium text-gray-500 bg-white border-t border-b border-gray-300 hover:bg-gray-50 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
+              >
+                Précédent
+              </button>
+              
+              {/* Pages numériques */}
+              {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                let pageNum;
+                if (totalPages <= 5) {
+                  pageNum = i + 1;
+                } else {
+                  if (page <= 3) {
+                    pageNum = i + 1;
+                  } else if (page >= totalPages - 2) {
+                    pageNum = totalPages - 4 + i;
+                  } else {
+                    pageNum = page - 2 + i;
+                  }
+                }
+                
+                return (
+                  <button
+                    key={pageNum}
+                    onClick={() => setPage(pageNum)}
+                    className={`px-3 py-2 text-sm font-medium border-t border-b border-gray-300 transition-all duration-200 ${
+                      page === pageNum
+                        ? 'bg-gradient-to-r from-orange-500 to-red-500 text-white border-orange-500'
+                        : 'bg-white text-gray-500 hover:bg-gray-50 hover:text-gray-700'
+                    }`}
+                  >
+                    {pageNum}
+                  </button>
                 );
               })}
-              {(onEdit || onDelete || onShowDetails) && (
-                <td className="px-6 py-4 whitespace-nowrap text-center">
-                  {onEdit && (
-                    <button
-                      onClick={() => onEdit(user)}
-                      className="inline-flex items-center justify-center p-2 bg-blue-100 text-blue-700 rounded-full hover:bg-blue-200 transition"
-                      title="Modifier"
-                    >
-                      <Edit2 className="h-4 w-4" />
-                    </button>
-                  )}
-                  {onDelete && (
-                    <button
-                      onClick={() => onDelete(user.id)}
-                      className="inline-flex items-center justify-center p-2 bg-red-100 text-red-700 rounded-full hover:bg-red-200 transition ml-2"
-                      title="Supprimer"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  )}
-                  {onShowDetails && (
-                    <button
-                      onClick={() => onShowDetails(user)}
-                      className="inline-flex items-center justify-center p-2 bg-primary-100 text-primary-700 rounded-full hover:bg-primary-200 transition ml-2"
-                      title="Voir détails"
-                    >
-                    <CircleEllipsis className="h-4 w-4"/>
-                  </button>
-)}
-                </td>
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex justify-center items-center gap-2 py-4">
-          <button
-            onClick={() => setPage(p => Math.max(1, p - 1))}
-            disabled={page === 1}
-            className="px-3 py-1 rounded bg-gray-100 text-gray-700 hover:bg-gray-200 disabled:opacity-50"
-          >
-            Précédent
-          </button>
-          <span className="text-sm text-gray-600">Page {page} / {totalPages}</span>
-          <button
-            onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-            disabled={page === totalPages}
-            className="px-3 py-1 rounded bg-gray-100 text-gray-700 hover:bg-gray-200 disabled:opacity-50"
-          >
-            Suivant
-          </button>
+              
+              <button
+                onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                disabled={page === totalPages}
+                className="px-3 py-2 text-sm font-medium text-gray-500 bg-white border-t border-b border-gray-300 hover:bg-gray-50 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
+              >
+                Suivant
+              </button>
+              <button
+                onClick={() => setPage(totalPages)}
+                disabled={page === totalPages}
+                className="px-3 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-r-lg hover:bg-gray-50 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
+              >
+                Dernier
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

@@ -1,5 +1,5 @@
 // @ts-nocheck
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 import { NavLink, useLocation } from 'react-router-dom';
@@ -7,15 +7,32 @@ import {
   Home, User, Users, GraduationCap, FileText, Award,
   Languages, Heart, FolderOpen, CreditCard, Send,
   School, Bell, MessageSquare, Calendar,
-  BarChart3, Settings, X, ChevronDown, ChevronRight
+  BarChart3, Settings, X, ChevronDown, ChevronRight,
+  Menu, ChevronLeft
 } from 'lucide-react';
 
-const Sidebar = ({ isOpen, onClose }) => {
+const Sidebar = ({ isOpen, onClose, onCollapseChange, onHoverChange }) => {
   const { t } = useTranslation();
   const { role, user } = useSelector(state => state.auth);
   const location = useLocation();
 
   const [openSubmenus, setOpenSubmenus] = useState<string[]>([]);
+  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+
+  // Notifier le parent quand l'état collapsed change
+  useEffect(() => {
+    if (onCollapseChange) {
+      onCollapseChange(isCollapsed);
+    }
+  }, [isCollapsed, onCollapseChange]);
+
+  // Notifier le parent quand l'état hover change
+  useEffect(() => {
+    if (onHoverChange) {
+      onHoverChange(isHovered);
+    }
+  }, [isHovered, onHoverChange]);
 
   // Messages de bienvenue par rôle
   const messages = {
@@ -128,11 +145,16 @@ const Sidebar = ({ isOpen, onClose }) => {
       )}
       
       {/* Sidebar fixe avec défilement interne */}
-      <div className={`
-        fixed left-0 top-0 h-screen w-72 bg-white shadow-lg transform transition-transform duration-300 ease-in-out z-50
-        ${isOpen ? 'translate-x-0' : '-translate-x-full'}
-        md:translate-x-0 flex flex-col border-r border-gray-200
-      `}>
+      <div 
+        className={`
+          fixed left-0 top-0 h-screen bg-white shadow-lg transform transition-all duration-300 ease-in-out z-50
+          ${isOpen ? 'translate-x-0' : '-translate-x-full'}
+          ${isCollapsed && !isHovered ? 'w-16' : 'w-72'}
+          md:translate-x-0 flex flex-col border-r border-gray-200 group
+        `}
+        onMouseEnter={() => isCollapsed && setIsHovered(true)}
+        onMouseLeave={() => isCollapsed && setIsHovered(false)}
+      >
         {/* Header avec gradient orange */}
         <div className="bg-gradient-to-r from-orange-500 via-orange-600 to-red-500 p-4 relative overflow-hidden">
           {/* Décorations subtiles */}
@@ -145,49 +167,75 @@ const Sidebar = ({ isOpen, onClose }) => {
               <div className="p-2 bg-white/20 backdrop-blur-sm rounded-xl border border-white/20">
                 <GraduationCap className="h-6 w-6 text-white" />
               </div>
-              <div className="text-white">
-                <h2 className="text-lg font-bold">Tawjih Pro</h2>
-                <p className="text-orange-100 text-xs">Orientation académique</p>
-              </div>
+              {(!isCollapsed || isHovered) && (
+                <div className="text-white">
+                  <h2 className="text-lg font-bold">Tawjih Pro</h2>
+                  <p className="text-orange-100 text-xs">Orientation académique</p>
+                </div>
+              )}
             </div>
             
             {/* Message de bienvenue compact */}
-            <div className="bg-white/20 backdrop-blur-sm rounded-lg p-2 border border-white/20">
-              <p className="text-white text-sm font-medium">
-                {messages[user?.role as keyof typeof messages] || '👋 Bienvenue'}
-              </p>
-              {user?.nom && (
-                <p className="text-orange-100 text-xs mt-0.5 truncate">
-                  {user.prenom} {user.nom}
+            {(!isCollapsed || isHovered) && (
+              <div className="bg-white/20 backdrop-blur-sm rounded-lg p-2 border border-white/20">
+                <p className="text-white text-sm font-medium">
+                  {messages[user?.role as keyof typeof messages] || '👋 Bienvenue'}
                 </p>
-              )}
-            </div>
+                {user?.nom && (
+                  <p className="text-orange-100 text-xs mt-0.5 truncate">
+                    {user.prenom} {user.nom}
+                  </p>
+                )}
+              </div>
+            )}
+            
+            {/* Bouton de collapse - visible uniquement sur desktop */}
+            <button
+              onClick={() => setIsCollapsed(!isCollapsed)}
+              className="hidden md:flex absolute -right-3 top-1/2 -translate-y-1/2 w-6 h-6 bg-white text-orange-600 rounded-full items-center justify-center shadow-md hover:shadow-lg transition-all duration-200 border border-orange-200 hover:bg-orange-50"
+              title={isCollapsed ? 'Développer la sidebar' : 'Réduire la sidebar'}
+            >
+              <ChevronLeft className={`h-3 w-3 transition-transform duration-200 ${isCollapsed ? 'rotate-180' : ''}`} />
+            </button>
           </div>
         </div>
 
         {/* Navigation avec défilement interne */}
         <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-orange-300 scrollbar-track-gray-100">
-          <nav className="p-3 space-y-1">
+          <nav className={`p-3 space-y-1 ${isCollapsed && !isHovered ? 'px-2' : ''}`}>
             {getMenuItems().map((item) => (
               <div key={item.path || item.label}>
                 {item.submenu ? (
-                  <div>
+                  <div className="relative group">
                     <button
-                      onClick={() => toggleSubmenu(item.label)}
-                      className="w-full flex items-center justify-between p-2.5 text-gray-700 hover:bg-gradient-to-r hover:from-orange-50 hover:to-red-50 hover:text-orange-600 rounded-lg transition-all duration-200 group"
+                      onClick={() => (!isCollapsed || isHovered) && toggleSubmenu(item.label)}
+                      className={`w-full flex items-center justify-between p-2.5 text-gray-700 hover:bg-gradient-to-r hover:from-orange-50 hover:to-red-50 hover:text-orange-600 rounded-lg transition-all duration-200 group ${
+                        isCollapsed && !isHovered ? 'justify-center' : ''
+                      }`}
+                      title={isCollapsed && !isHovered ? item.label : ''}
                     >
-                      <div className="flex items-center space-x-2.5">
+                      <div className={`flex items-center ${isCollapsed && !isHovered ? 'justify-center' : 'space-x-2.5'}`}>
                         <div className="p-1.5 bg-gradient-to-r from-orange-100 to-red-100 rounded-md group-hover:from-orange-200 group-hover:to-red-200 transition-all duration-200">
                           <item.icon className="h-4 w-4" />
                         </div>
-                        <span className="font-medium text-sm">{item.label}</span>
+                        {(!isCollapsed || isHovered) && <span className="font-medium text-sm">{item.label}</span>}
                       </div>
-                      <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${
-                        openSubmenus.includes(item.label) ? 'rotate-180' : ''
-                      }`} />
+                      {(!isCollapsed || isHovered) && (
+                        <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${
+                          openSubmenus.includes(item.label) ? 'rotate-180' : ''
+                        }`} />
+                      )}
                     </button>
                     
-                    {openSubmenus.includes(item.label) && (
+                    {/* Tooltip pour mode collapsed */}
+                    {isCollapsed && !isHovered && (
+                      <div className="absolute left-full top-0 ml-2 px-3 py-2 bg-gray-900 text-white text-sm rounded-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 whitespace-nowrap z-50 shadow-lg">
+                        {item.label}
+                        <div className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-1 w-2 h-2 bg-gray-900 rotate-45"></div>
+                      </div>
+                    )}
+                    
+                    {(!isCollapsed || isHovered) && openSubmenus.includes(item.label) && (
                       <div className="mt-1 ml-3 space-y-0.5">
                         {item.submenu.map((subItem) => (
                           <NavLink
@@ -212,25 +260,37 @@ const Sidebar = ({ isOpen, onClose }) => {
                     )}
                   </div>
                 ) : (
-                  <NavLink
-                    to={item.path!}
-                    className={({ isActive }) => `
-                      flex items-center space-x-2.5 p-2.5 rounded-lg transition-all duration-200 group
-                      ${isActive 
-                        ? 'bg-gradient-to-r from-orange-500 to-red-500 text-white shadow-md' 
-                        : 'text-gray-700 hover:bg-gradient-to-r hover:from-orange-50 hover:to-red-50 hover:text-orange-600'
-                      }
-                    `}
-                  >
-                    <div className={`p-1.5 rounded-md transition-all duration-200 ${
-                      location.pathname === item.path 
-                        ? 'bg-white/20' 
-                        : 'bg-gradient-to-r from-orange-100 to-red-100 group-hover:from-orange-200 group-hover:to-red-200'
-                    }`}>
-                      <item.icon className="h-4 w-4" />
-                    </div>
-                    <span className="font-medium text-sm">{item.label}</span>
-                  </NavLink>
+                  <div className="relative group">
+                    <NavLink
+                      to={item.path!}
+                      className={({ isActive }) => `
+                        flex items-center rounded-lg transition-all duration-200 group
+                        ${isCollapsed && !isHovered ? 'justify-center p-2.5' : 'space-x-2.5 p-2.5'}
+                        ${isActive 
+                          ? 'bg-gradient-to-r from-orange-500 to-red-500 text-white shadow-md' 
+                          : 'text-gray-700 hover:bg-gradient-to-r hover:from-orange-50 hover:to-red-50 hover:text-orange-600'
+                        }
+                      `}
+                      title={isCollapsed && !isHovered ? item.label : ''}
+                    >
+                      <div className={`p-1.5 rounded-md transition-all duration-200 ${
+                        location.pathname === item.path 
+                          ? 'bg-white/20' 
+                          : 'bg-gradient-to-r from-orange-100 to-red-100 group-hover:from-orange-200 group-hover:to-red-200'
+                      }`}>
+                        <item.icon className="h-4 w-4" />
+                      </div>
+                      {(!isCollapsed || isHovered) && <span className="font-medium text-sm">{item.label}</span>}
+                    </NavLink>
+                    
+                    {/* Tooltip pour mode collapsed */}
+                    {isCollapsed && !isHovered && (
+                      <div className="absolute left-full top-0 ml-2 px-3 py-2 bg-gray-900 text-white text-sm rounded-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 whitespace-nowrap z-50 shadow-lg">
+                        {item.label}
+                        <div className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-1 w-2 h-2 bg-gray-900 rotate-45"></div>
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
             ))}
@@ -239,9 +299,19 @@ const Sidebar = ({ isOpen, onClose }) => {
 
         {/* Footer compact */}
         <div className="p-3 border-t border-gray-200 bg-gray-50/50">
-          <div className="text-center">
-            <p className="text-xs text-gray-500 font-medium">Tawjih Pro v2.0</p>
-            <p className="text-xs text-gray-400">© 2025</p>
+          <div className={`text-center ${isCollapsed && !isHovered ? 'px-0' : ''}`}>
+            {(!isCollapsed || isHovered) ? (
+              <>
+                <p className="text-xs text-gray-500 font-medium">Tawjih Pro v2.0</p>
+                <p className="text-xs text-gray-400">© 2025</p>
+              </>
+            ) : (
+              <div className="flex justify-center">
+                <div className="p-1.5 bg-gradient-to-r from-orange-100 to-red-100 rounded-md">
+                  <GraduationCap className="h-3 w-3 text-orange-600" />
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
