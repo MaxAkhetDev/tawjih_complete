@@ -1,20 +1,37 @@
 // @ts-nocheck
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import {
   Home, User, Users, GraduationCap, FileText, Award,
   Languages, Heart, FolderOpen, CreditCard, Send,
   School, Bell, MessageSquare, Calendar,
-  BarChart3, Settings, X
+  BarChart3, Settings, X, ChevronDown, ChevronRight
 } from 'lucide-react';
 
 const Sidebar = ({ isOpen, onClose }) => {
   const { t } = useTranslation();
-  const { role } = useSelector(state => state.auth);
+  const { role, user } = useSelector(state => state.auth);
+  const location = useLocation();
 
-  const [studentInfoOpen, setStudentInfoOpen] = React.useState(false);
+  const [openSubmenus, setOpenSubmenus] = useState<string[]>([]);
+
+  // Messages de bienvenue par rôle
+  const messages = {
+    'etudiant': '🎓 Espace Étudiant',
+    'admin': '⚙️ Administration',
+    'secretaire': '📋 Secrétariat',
+    'employee': '👨‍💼 Conseiller'
+  };
+
+  const toggleSubmenu = (menuLabel: string) => {
+    setOpenSubmenus(prev => 
+      prev.includes(menuLabel) 
+        ? prev.filter(item => item !== menuLabel)
+        : [...prev, menuLabel]
+    );
+  };
 
   const getMenuItems = () => {
     const baseItems = [
@@ -29,10 +46,7 @@ const Sidebar = ({ isOpen, onClose }) => {
           {
             label: 'Informations étudiant',
             icon: GraduationCap,
-            isDropdown: true,
-            open: studentInfoOpen,
-            onClick: () => setStudentInfoOpen((open) => !open),
-            children: [
+            submenu: [
               { path: '/famille', icon: Users, label: t('navigation.family') },
               { path: '/tuteur', icon: User, label: t('navigation.tutor') },
               { path: '/baccalaureat', icon: GraduationCap, label: t('navigation.baccalaureate') },
@@ -78,17 +92,22 @@ const Sidebar = ({ isOpen, onClose }) => {
         return [
           ...baseItems,
           { path: '/admin/utilisateurs', icon: Users, label: t('navigation.users') },
-          {path: '/admin/etudiants', icon: Users, label: t('navigation.students') },
-          { path: '/admin/universites', icon: School, label: t('navigation.universities') },
-          { path: '/admin/villes', icon: Home, label: t('navigation.cities') },
-          { path: '/admin/branches', icon: BarChart3, label: t('navigation.branches') },
-          { path: '/admin/options', icon: Settings, label: t('navigation.options') },
-          { path: '/admin/offres', icon: CreditCard, label: t('navigation.offers') },
+          { path: '/admin/etudiants', icon: Users, label: t('navigation.students') },
+          {
+            label: 'Configuration',
+            icon: Settings,
+            submenu: [
+              { path: '/admin/universites', icon: School, label: t('navigation.universities') },
+              { path: '/admin/villes', icon: Home, label: t('navigation.cities') },
+              { path: '/admin/branches', icon: BarChart3, label: t('navigation.branches') },
+              { path: '/admin/options', icon: Settings, label: t('navigation.options') },
+              { path: '/admin/offres', icon: CreditCard, label: t('navigation.offers') },
+            ]
+          },
           { path: '/admin/articles', icon: FileText, label: t('navigation.articles') },
           { path: '/admin/candidatures', icon: Send, label: t('navigation.applications') },
           { path: '/admin/transactions', icon: CreditCard, label: t('navigation.transactions') },
           { path: '/admin/statistiques', icon: BarChart3, label: t('navigation.statistics') },
-          
         ];
 
       default:
@@ -100,87 +119,139 @@ const Sidebar = ({ isOpen, onClose }) => {
 
   return (
     <>
-      {/* Mobile overlay */}
+      {/* Overlay pour mobile */}
       {isOpen && (
-        <div
-          className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden"
+        <div 
+          className="fixed inset-0 bg-black/50 z-40 md:hidden"
           onClick={onClose}
         />
       )}
-
-      {/* Sidebar */}
+      
+      {/* Sidebar fixe avec défilement interne */}
       <div className={`
-        fixed lg:static inset-y-0 left-0 z-50 w-64 bg-white shadow-lg transform transition-transform duration-300 ease-in-out
-        ${isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
+        fixed left-0 top-0 h-screen w-72 bg-white shadow-lg transform transition-transform duration-300 ease-in-out z-50
+        ${isOpen ? 'translate-x-0' : '-translate-x-full'}
+        md:translate-x-0 flex flex-col border-r border-gray-200
       `}>
-        <div className="flex items-center justify-between p-4 border-b border-gray-200">
-          <h2 className="text-lg font-semibold text-primary">
-            TAWJIH BA3D LBAC
-          </h2>
-          <button
-            onClick={onClose}
-            className="lg:hidden p-1 rounded-md hover:bg-gray-100 transition-colors"
-          >
-            <X className="h-5 w-5 text-gray-600" />
-          </button>
+        {/* Header avec gradient orange */}
+        <div className="bg-gradient-to-r from-orange-500 via-orange-600 to-red-500 p-4 relative overflow-hidden">
+          {/* Décorations subtiles */}
+          <div className="absolute top-0 right-0 w-24 h-24 bg-white/10 rounded-full -translate-y-12 translate-x-12"></div>
+          <div className="absolute bottom-0 left-0 w-20 h-20 bg-white/5 rounded-full translate-y-10 -translate-x-10"></div>
+          
+          <div className="relative z-10">
+            {/* Logo compact */}
+            <div className="flex items-center space-x-3 mb-3">
+              <div className="p-2 bg-white/20 backdrop-blur-sm rounded-xl border border-white/20">
+                <GraduationCap className="h-6 w-6 text-white" />
+              </div>
+              <div className="text-white">
+                <h2 className="text-lg font-bold">Tawjih Pro</h2>
+                <p className="text-orange-100 text-xs">Orientation académique</p>
+              </div>
+            </div>
+            
+            {/* Message de bienvenue compact */}
+            <div className="bg-white/20 backdrop-blur-sm rounded-lg p-2 border border-white/20">
+              <p className="text-white text-sm font-medium">
+                {messages[user?.role as keyof typeof messages] || '👋 Bienvenue'}
+              </p>
+              {user?.nom && (
+                <p className="text-orange-100 text-xs mt-0.5 truncate">
+                  {user.prenom} {user.nom}
+                </p>
+              )}
+            </div>
+          </div>
         </div>
 
-        <nav className="mt-4 px-2">
-          <div className="space-y-1">
-            {menuItems.map((item) => (
-              item.isDropdown ? (
-                <div key={item.label}>
-                  <button
-                    type="button"
-                    onClick={item.onClick}
-                    className="flex items-center w-full px-3 py-2 text-sm font-medium rounded-md transition-colors text-gray-700 hover:bg-gray-100 hover:text-gray-900"
+        {/* Navigation avec défilement interne */}
+        <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-orange-300 scrollbar-track-gray-100">
+          <nav className="p-3 space-y-1">
+            {getMenuItems().map((item) => (
+              <div key={item.path || item.label}>
+                {item.submenu ? (
+                  <div>
+                    <button
+                      onClick={() => toggleSubmenu(item.label)}
+                      className="w-full flex items-center justify-between p-2.5 text-gray-700 hover:bg-gradient-to-r hover:from-orange-50 hover:to-red-50 hover:text-orange-600 rounded-lg transition-all duration-200 group"
+                    >
+                      <div className="flex items-center space-x-2.5">
+                        <div className="p-1.5 bg-gradient-to-r from-orange-100 to-red-100 rounded-md group-hover:from-orange-200 group-hover:to-red-200 transition-all duration-200">
+                          <item.icon className="h-4 w-4" />
+                        </div>
+                        <span className="font-medium text-sm">{item.label}</span>
+                      </div>
+                      <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${
+                        openSubmenus.includes(item.label) ? 'rotate-180' : ''
+                      }`} />
+                    </button>
+                    
+                    {openSubmenus.includes(item.label) && (
+                      <div className="mt-1 ml-3 space-y-0.5">
+                        {item.submenu.map((subItem) => (
+                          <NavLink
+                            key={subItem.path}
+                            to={subItem.path}
+                            className={({ isActive }) => `
+                              flex items-center space-x-2.5 p-2 rounded-md transition-all duration-200 group text-sm
+                              border-l-2 pl-3
+                              ${isActive 
+                                ? 'bg-gradient-to-r from-orange-500 to-red-500 text-white border-orange-500 shadow-md' 
+                                : 'text-gray-600 hover:bg-gradient-to-r hover:from-orange-50 hover:to-red-50 hover:text-orange-600 border-gray-200 hover:border-orange-300'
+                              }
+                            `}
+                          >
+                            <div className="p-1 bg-current/10 rounded-sm">
+                              <subItem.icon className="h-3.5 w-3.5" />
+                            </div>
+                            <span>{subItem.label}</span>
+                          </NavLink>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <NavLink
+                    to={item.path!}
+                    className={({ isActive }) => `
+                      flex items-center space-x-2.5 p-2.5 rounded-lg transition-all duration-200 group
+                      ${isActive 
+                        ? 'bg-gradient-to-r from-orange-500 to-red-500 text-white shadow-md' 
+                        : 'text-gray-700 hover:bg-gradient-to-r hover:from-orange-50 hover:to-red-50 hover:text-orange-600'
+                      }
+                    `}
                   >
-                    <item.icon className="h-5 w-5 mr-3" />
-                    {item.label}
-                    <span className="ml-auto">{item.open ? '▲' : '▼'}</span>
-                  </button>
-                  {item.open && (
-                    <div className="pl-6">
-                      {item.children.map((child) => (
-                        <NavLink
-                          key={child.path}
-                          to={child.path}
-                          onClick={onClose}
-                          className={({ isActive }) =>
-                            `flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors ${
-                              isActive
-                                ? 'bg-primary text-white'
-                                : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900'
-                            }`
-                          }
-                        >
-                          <child.icon className="h-5 w-5 mr-3" />
-                          {child.label}
-                        </NavLink>
-                      ))}
+                    <div className={`p-1.5 rounded-md transition-all duration-200 ${
+                      location.pathname === item.path 
+                        ? 'bg-white/20' 
+                        : 'bg-gradient-to-r from-orange-100 to-red-100 group-hover:from-orange-200 group-hover:to-red-200'
+                    }`}>
+                      <item.icon className="h-4 w-4" />
                     </div>
-                  )}
-                </div>
-              ) : (
-                <NavLink
-                  key={item.path}
-                  to={item.path}
-                  onClick={onClose}
-                  className={({ isActive }) =>
-                    `flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors ${
-                      isActive
-                        ? 'bg-primary text-white'
-                        : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900'
-                    }`
-                  }
-                >
-                  <item.icon className="h-5 w-5 mr-3" />
-                  {item.label}
-                </NavLink>
-              )
+                    <span className="font-medium text-sm">{item.label}</span>
+                  </NavLink>
+                )}
+              </div>
             ))}
+          </nav>
+        </div>
+
+        {/* Footer compact */}
+        <div className="p-3 border-t border-gray-200 bg-gray-50/50">
+          <div className="text-center">
+            <p className="text-xs text-gray-500 font-medium">Tawjih Pro v2.0</p>
+            <p className="text-xs text-gray-400">© 2025</p>
           </div>
-        </nav>
+        </div>
+
+        {/* Bouton de fermeture mobile */}
+        <button
+          onClick={onClose}
+          className="absolute top-4 right-4 p-1.5 rounded-lg bg-white/20 text-white hover:bg-white/30 transition-colors md:hidden"
+        >
+          <X className="h-4 w-4" />
+        </button>
       </div>
     </>
   );

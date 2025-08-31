@@ -18,7 +18,7 @@ import ProtectedRoute, { StudentRoute, EmployeeRoute, SecretaireRoute, AdminRout
 
 // Student pages
 import StudentDashboard from '../pages/student/Dashboard.tsx';
-import StudentProfile from '../pages/student/profil/ProfileContainer.tsx';
+import StudentProfile from '../pages/student/profil/StudentProfile.tsx';
 import FamillePage from '../pages/student/famille/Famille.tsx';
 import TuteurPage from '../pages/student/tuteur/Tuteur.tsx';
 import BaccalaureatPage from '../pages/student/baccalaureat/Baccalaureat.tsx';
@@ -37,18 +37,22 @@ import CalendrierView from '../pages/student/calendrier/CalendrierView.tsx';
 
 // Employee pages
 import EmployeeDashboard from '../pages/employee/Dashboard.tsx';
+import EmployeeProfile from '../pages/employee/profil/EmployeeProfile.tsx';
 import EmployeeEtudiants from '../pages/employee/etudiants/EtudiantsList.tsx';
-import EmployeeCandidatures from '../pages/employee/candidatures/CandidaturesList.tsx';
+import EmployeeCandidatures from '../pages/employee/candidatures/GestionCandidatures.tsx';
 import EmployeeDocuments from '../pages/employee/documents/DocumentsList.tsx';
 import EmployeePaiements from '../pages/employee/paiements/PaiementsList.tsx';
 import EmployeeMessagerie from '../pages/employee/messagerie/MessagerieView.tsx';
 
 // Secretaire pages
 import SecretaireDashboard from '../pages/secretaire/Dashboard.tsx';
+import SecretaireProfile from '../pages/secretaire/profil/SecretaireProfile.tsx';
 import SecretaireAffectations from '../pages/secretaire/affectations/AffectationsList.tsx';
+import SecretaireCandidatures from '../pages/secretaire/candidatures/GestionCandidatures.tsx';
 
 // Admin pages
 import AdminDashboard from '../pages/admin/Dashboard.tsx';
+import AdminProfile from '../pages/admin/profil/AdminProfile.tsx';
 import AdminUsers from '../pages/admin/utilisateurs/UsersList.tsx';
 import AdminUniversites from '../pages/admin/universites/UniversitesList';
 import AdminVilles from '../pages/admin/villes/VillesList';
@@ -62,7 +66,7 @@ import EtudiantConseillerManager from '../pages/admin/etudiants/EtudiantConseill
 import ConseillerTestPage from '../pages/admin/etudiants/ConseillerTestPage';
 import EtudiantsAdvancedList from '../pages/admin/etudiants/EtudiantsAdvancedList';
 import SimpleEtudiantCreation from '../pages/admin/etudiants/SimpleEtudiantCreation';
-// import AdminCandidatures from '../pages/admin/candidatures/CandidaturesList';
+import AdminCandidatures from '../pages/admin/candidatures/GestionCandidatures.tsx';
 // import AdminTransactions from '../pages/admin/transactions/TransactionsList';
 // import AdminStatistiques from '../pages/admin/statistiques/StatistiquesView';
 
@@ -212,6 +216,11 @@ const AppRouter = () => {
               <EmployeeDashboard />
             </EmployeeRoute>
           } />
+          <Route path="employee/profil" element={
+            <EmployeeRoute>
+              <EmployeeProfile />
+            </EmployeeRoute>
+          } />
           <Route path="employee/etudiants" element={
             <EmployeeRoute>
               <EmployeeEtudiants />
@@ -242,6 +251,11 @@ const AppRouter = () => {
           <Route path="secretaire/dashboard" element={
             <SecretaireRoute>
               <SecretaireDashboard />
+            </SecretaireRoute>
+          } />
+          <Route path="secretaire/profil" element={
+            <SecretaireRoute>
+              <SecretaireProfile />
             </SecretaireRoute>
           } />
           <Route path="secretaire/etudiants" element={
@@ -288,7 +302,7 @@ const AppRouter = () => {
           } />
           <Route path="secretaire/candidatures" element={
             <SecretaireRoute>
-              <EmployeeCandidatures />
+              <SecretaireCandidatures />
             </SecretaireRoute>
           } />
           <Route path="secretaire/documents" element={
@@ -316,6 +330,11 @@ const AppRouter = () => {
           <Route path="admin/dashboard" element={
             <AdminRoute>
               <AdminDashboard />
+            </AdminRoute>
+          } />
+          <Route path="admin/profil" element={
+            <AdminRoute>
+              <AdminProfile />
             </AdminRoute>
           } />
           <Route path="admin/utilisateurs" element={
@@ -421,12 +440,13 @@ const AppRouter = () => {
             </AdminRoute>
           } />
           
-           {/*
           <Route path="admin/candidatures" element={
             <AdminRoute>
               <AdminCandidatures />
             </AdminRoute>
           } />
+          
+           {/*
           <Route path="admin/transactions" element={
             <AdminRoute>
               <AdminTransactions />

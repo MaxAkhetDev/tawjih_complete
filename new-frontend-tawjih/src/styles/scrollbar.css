@@ -1,0 +1,65 @@
+/* Scrollbars personnalisées pour le sidebar */
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: #fed7aa #f1f5f9;
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 4px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 2px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: #fed7aa;
+  border-radius: 2px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background: #fdba74;
+}
+
+.scrollbar-thumb-orange-300::-webkit-scrollbar-thumb {
+  background: #fdba74;
+}
+
+.scrollbar-track-gray-100::-webkit-scrollbar-track {
+  background: #f3f4f6;
+}
+
+/* Responsive sidebar overlay */
+@media (max-width: 768px) {
+  .sidebar-overlay {
+    backdrop-filter: blur(4px);
+  }
+}
+
+/* Smooth transitions pour mobile */
+@media (prefers-reduced-motion: no-preference) {
+  .sidebar-transition {
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}
+
+/* Focus states pour accessibilité */
+.sidebar-link:focus {
+  outline: 2px solid #f97316;
+  outline-offset: 2px;
+}
+
+/* Animation pour les notifications */
+@keyframes pulse-orange {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}
+
+.animate-pulse-orange {
+  animation: pulse-orange 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}

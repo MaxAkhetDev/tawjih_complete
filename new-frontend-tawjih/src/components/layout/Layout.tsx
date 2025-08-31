@@ -17,18 +17,20 @@ const Layout = () => {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* <Header onMenuClick={handleMenuClick} /> */}
+      {/* Sidebar fixe */}
+      <Sidebar isOpen={sidebarOpen} onClose={handleSidebarClose} />
       
-      <div className="flex">
-        <Sidebar isOpen={sidebarOpen} onClose={handleSidebarClose} />
-        <div className={`flex-1 transition-all duration-300 ${sidebarOpen ? 'ml-64' : 'ml-0'}`}>
-            <Header onMenuClick={handleMenuClick} />
-            <main className="flex-1 p-6">
-              <div className="max-w-7xl mx-auto">
-                <Outlet />
-              </div>
-            </main>
-        </div>
+      {/* Contenu principal avec marge correcte pour le sidebar */}
+      <div className="md:ml-72">
+        {/* Header */}
+        <Header onMenuClick={handleMenuClick} />
+        
+        {/* Main content */}
+        <main className="p-4">
+          <div className="max-w-7xl mx-auto">
+            <Outlet />
+          </div>
+        </main>
       </div>
     </div>
   );

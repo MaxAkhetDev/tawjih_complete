@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Models\Abonnement;
+use App\Http\Resources\UserProfileResource;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
@@ -19,7 +20,19 @@ class AuthController extends Controller
             'password' => 'required|confirmed',
             'tel' => 'required|max:30',
             'role' => 'required|in:admin,employee,secretaire,etudiant',
+            // Nouveaux champs optionnels
+            'address' => 'nullable|string|max:500',
+            'profile_picture' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'status' => 'nullable|in:active,inactive,pending',
+            'position' => 'nullable|string|max:255',
         ]);
+
+        // Gestion de l'upload de la photo de profil
+        $profilePicturePath = null;
+        if ($req->hasFile('profile_picture')) {
+            $fileName = 'profile_pictures/' . \Illuminate\Support\Str::random(20) . '.' . $req->file('profile_picture')->getClientOriginalExtension();
+            $profilePicturePath = $req->file('profile_picture')->storeAs('profile_pictures', basename($fileName), 'public');
+        }
 
         $user = User::create([
             'first_name' => $validated['first_name'],
@@ -27,6 +40,10 @@ class AuthController extends Controller
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']), // Hash explicite
             'tel' => $validated['tel'],
+            'address' => $validated['address'] ?? null,
+            'profile_picture' => $profilePicturePath,
+            'status' => $validated['status'] ?? 'active',
+            'position' => $validated['position'] ?? null,
             // no legacy 'role' column
         ]);
 
@@ -71,6 +88,9 @@ class AuthController extends Controller
         if (!$user || !Hash::check($credentials['password'], (string) $user->password)) {
             return response()->json(['message' => 'Invalid credentials'], 401);
         }
+
+        // Mettre à jour le last_login
+        $user->updateLastLogin();
 
         $token = $user->createToken('auth_token')->plainTextToken;
 

@@ -34,6 +34,13 @@ Route::prefix('v1')->middleware(['auth:sanctum'])->group(function () {
     /* ---- ADMIN only -----------------------------------------------------*/
     //Route::middleware('role:admin')->group(function () {
         Route::apiResource('users',        \App\Http\Controllers\UserController::class);
+        
+        // Routes pour la gestion des photos de profil
+        Route::post('users/{id}/profile-picture', [\App\Http\Controllers\UserController::class, 'uploadProfilePicture']);
+        Route::delete('users/{id}/profile-picture', [\App\Http\Controllers\UserController::class, 'deleteProfilePicture']);
+        Route::get('profile', [\App\Http\Controllers\UserController::class, 'profile']);
+        Route::put('profile', [\App\Http\Controllers\UserController::class, 'updateProfile']);
+        
         Route::apiResource('offres',       \App\Http\Controllers\OffreController::class);
         Route::apiResource('universites',  \App\Http\Controllers\UniversiteController::class);
         Route::apiResource('branches',     \App\Http\Controllers\BrancheController::class);
@@ -60,15 +67,22 @@ Route::prefix('v1')->middleware(['auth:sanctum'])->group(function () {
     });
 
     /* ---- STUDENT (+ abonnement actif) ----------------------------------*/
-    Route::middleware(['role:etudiant', 'abonnement.actif'])->group(function () {
         Route::get('candidatures/{etudiant_id}', [\App\Http\Controllers\CandidatureController::class, 'index']);
+        
+        // Nouvelles routes pour obtenir toutes les candidatures
+        Route::get('all-candidatures/by-students', [\App\Http\Controllers\CandidatureController::class, 'getAllCandidaturesByStudents']);
+        Route::get('all-candidatures', [\App\Http\Controllers\CandidatureController::class, 'getAllCandidatures']);
+        Route::get('candidatures-stats', [\App\Http\Controllers\CandidatureController::class, 'getCandidaturesStats']);
+        
         Route::apiResource('candidatures', \App\Http\Controllers\CandidatureController::class)->only(['store', 'update', 'destroy']);
+
         Route::apiResource('abonnements', \App\Http\Controllers\AbonnementController::class)->only(['index', 'store']);
         Route::get('abonnements/etudiant/{id}', [\App\Http\Controllers\AbonnementController::class, 'getByEtdId']);
-    });
 
     /* ---- SHARED by any authenticated user ------------------------------*/
     Route::get('user', [\App\Http\Controllers\AuthController::class, 'me']);
+    Route::get('profile', [\App\Http\Controllers\UserController::class, 'profile']);
+    Route::put('profile', [\App\Http\Controllers\UserController::class, 'updateProfile']);
     Route::post('logout', [\App\Http\Controllers\AuthController::class, 'logout']);
     Route::apiResource('users', \App\Http\Controllers\UserController::class);
 

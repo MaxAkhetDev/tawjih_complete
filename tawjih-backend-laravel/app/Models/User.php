@@ -18,7 +18,12 @@ class User extends Authenticatable
         'last_name',
         'email',
         'password',
-        'tel',
+        'tel', // garde le nom original
+        'address',
+        'profile_picture',
+        'status',
+        'position',
+        'last_login',
         // removed legacy 'role' column from mass assignment
     ];
 
@@ -36,6 +41,8 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'last_login' => 'datetime',
+            'status' => 'string',
             // SUPPRIMER LE CAST 'hashed' POUR LE PASSWORD
         ];
     }
@@ -50,6 +57,12 @@ class User extends Authenticatable
     public function getRoleAttribute($value)
     {
         return $this->getRoleNames()->first() ?? $value;
+    }
+
+    // Méthode pour mettre à jour le last_login
+    public function updateLastLogin()
+    {
+        $this->update(['last_login' => now()]);
     }
 
     public function etudiant()
