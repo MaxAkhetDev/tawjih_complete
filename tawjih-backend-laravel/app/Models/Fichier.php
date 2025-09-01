@@ -24,4 +24,20 @@ class Fichier extends Model
     ];
     use SoftDeletes;
     protected $dates = ['deleted_at'];
+
+    /**
+     * Relation avec le baccalauréat
+     */
+    public function baccalaureat()
+    {
+        return $this->belongsTo(Baccalaureat::class);
+    }
+
+    /**
+     * Relation avec l'étudiant via le baccalauréat
+     */
+    public function etudiant()
+    {
+        return $this->hasOneThrough(Etudiant::class, Baccalaureat::class, 'id', 'id', 'baccalaureat_id', 'etudiant_id');
+    }
 }

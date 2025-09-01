@@ -5,120 +5,169 @@ export interface CandidatureData {
   option_id: number;
   date_c: string;
   ordre_c: number;
-  status: string;
+  status: 'En attente' | 'Approuvé' | 'Rejeté';
+}
+
+export interface Ville {
+  id: number;
+  nom_fr: string;
+  nom_ar: string;
+  region_fr?: string;
+  region_ar?: string;
+  pays_fr?: string;
+  pays_ar?: string;
+}
+
+export interface Universite {
+  id: number;
+  nom_fr: string;
+  nom_ar: string;
+  abr?: string;
+  tel?: string;
+  email?: string;
+  duree_formation?: number;
+  tarif?: number;
+  internat?: boolean;
+  status?: string;
+}
+
+export interface Branche {
+  id: number;
+  nom_fr: string;
+  nom_ar: string;
+  description_fr?: string;
+  description_ar?: string;
+  niveau?: string;
+  domaine_fr?: string;
+  domaine_ar?: string;
+  specialite_fr?: string;
+  specialite_ar?: string;
+}
+
+export interface Option {
+  id: number;
+  ville: Ville;
+  universite: Universite;
+  branche: Branche;
+}
+
+export interface Candidature extends CandidatureData {
+  id: number;
+  created_at?: string;
+  updated_at?: string;
+  option: Option;
+  etudiant?: {
+    id: number;
+    nom: string;
+    prenom: string;
+    nom_complet?: string;
+    cne: string;
+    email: string;
+    tel?: string;
+  };
+}
+
+export interface CandidaturesByStudent {
+  etudiant: {
+    id: number;
+    nom: string;
+    prenom: string;
+    cne: string;
+    email: string;
+    tel?: string;
+  };
+  candidatures_count: number;
+  candidatures: Candidature[];
+}
+
+export interface CandidaturesStats {
+  by_status: Record<string, number>;
+  total_candidatures: number;
+  students_with_candidatures: number;
+  average_candidatures_per_student: number;
 }
 
 export interface CandidatureUpdate {
   ordre_c?: number;
-  status?: string;
+  status?: 'En attente' | 'Approuvé' | 'Rejeté';
 }
 
-// Services pour les candidatures
+// Services pour les candidatures - Mis à jour selon les vraies routes Laravel
 export const candidatureApi = {
-  // Récupérer toutes les candidatures (pour les administrateurs/employés)
-  fetchAll: async () => {
-    try {
-      // Essayer le nouveau endpoint d'abord
-      const response = await api.get('/api/v1/all-candidatures');
-      return response.data;
-    } catch (error: any) {
-      // Si le nouveau endpoint n'existe pas, utiliser l'ancien
-      if (error?.response?.status === 404 || error?.response?.status === 500) {
-        console.warn('Nouveau endpoint non disponible, utilisation de l\'ancien endpoint');
-        const response = await api.get('/api/candidatures');
-        // Adapter le format de l'ancienne réponse au nouveau format
-        const candidatures = Array.isArray(response.data) ? response.data : [];
-        return {
-          total: candidatures.length,
-          candidatures: candidatures
-        };
-      }
-      throw error;
-    }
-  },
-
-  // Récupérer toutes les candidatures groupées par étudiants
-  getAllByStudents: async () => {
-    try {
-      const response = await api.get('/api/v1/all-candidatures/by-students');
-      return response.data;
-    } catch (error: any) {
-      if (error?.response?.status === 404 || error?.response?.status === 500) {
-        console.warn('Endpoint by-students non disponible, utilisation de l\'endpoint standard');
-        const response = await api.get('/api/candidatures');
-        const candidatures = Array.isArray(response.data) ? response.data : [];
-        return {
-          total: candidatures.length,
-          candidatures: candidatures
-        };
-      }
-      throw error;
-    }
-  },
-
-  // Récupérer les statistiques des candidatures
-  getStats: async () => {
-    try {
-      const response = await api.get('/api/v1/candidatures-stats');
-      return response.data;
-    } catch (error: any) {
-      if (error?.response?.status === 404 || error?.response?.status === 500) {
-        console.warn('Endpoint stats non disponible, calcul des statistiques côté client');
-        const candidaturesResponse = await api.get('/api/candidatures');
-        const candidatures = Array.isArray(candidaturesResponse.data) ? candidaturesResponse.data : [];
-        
-        // Calculer les statistiques côté client
-        const stats = {
-          total: candidatures.length,
-          en_attente: candidatures.filter((c: any) => c.status === 'en_attente').length,
-          acceptee: candidatures.filter((c: any) => c.status === 'acceptee').length,
-          refusee: candidatures.filter((c: any) => c.status === 'refusee').length
-        };
-        return stats;
-      }
-      throw error;
-    }
-  },
-  
-  // Récupérer les candidatures d'un étudiant spécifique (correspond à index($etudiant_id))
-  getByStudent: async (etudiantId: number) => {
+  // Récupérer les candidatures d'un étudiant spécifique
+  getByStudent: async (etudiantId: number): Promise<{
+    etudiant_id: number;
+    candidatures_count: number;
+    candidatures: Candidature[];
+  }> => {
     const response = await api.get(`/api/v1/candidatures/${etudiantId}`);
-    return response.data;
+    return response.data as {
+      etudiant_id: number;
+      candidatures_count: number;
+      candidatures: Candidature[];
+    };
   },
   
-  // Récupérer les options disponibles (correspond à getOptions())
+  // Récupérer toutes les options disponibles pour les candidatures
   getOptions: async () => {
     const response = await api.get('/api/v1/options');
-    return response.data;
+    return response.data as any[];
   },
   
   // Créer une nouvelle candidature
-  create: async (data: CandidatureData) => {
+  create: async (data: CandidatureData): Promise<Candidature> => {
     const response = await api.post('/api/v1/candidatures', data);
-    return response.data;
+    return response.data as Candidature;
   },
   
-  // Mettre à jour une candidature (notamment l'ordre)
-  update: async (id: number, data: CandidatureUpdate) => {
+  // Mettre à jour une candidature (ordre, statut)
+  update: async (id: number, data: CandidatureUpdate): Promise<Candidature> => {
     const response = await api.put(`/api/v1/candidatures/${id}`, data);
-    return response.data;
+    return response.data as Candidature;
   },
   
   // Supprimer une candidature
-  delete: async (id: number) => {
-    const response = await api.delete(`/api/v1/candidatures/${id}`);
-    return response.data;
+  delete: async (id: number): Promise<void> => {
+    await api.delete(`/api/v1/candidatures/${id}`);
   },
   
-  // Récupérer une candidature spécifique
-  fetchById: async (id: number) => {
-    const response = await api.get(`/api/v1/candidatures/${id}`);
-    return response.data;
-  },
+  // **NOUVELLES MÉTHODES** basées sur les vraies routes Laravel
   
-  // Pour compatibilité avec l'ancien code
-  fetchByEtudiant: async (etudiantId: string) => {
-    const response = await api.get(`/api/v1/candidatures/${etudiantId}`);
-    return response.data;
+  // Récupérer toutes les candidatures groupées par étudiants
+  getAllByStudents: async (): Promise<{
+    total_students: number;
+    total_candidatures: number;
+    data: CandidaturesByStudent[];
+  }> => {
+    const response = await api.get('/api/v1/all-candidatures/by-students');
+    return response.data as {
+      total_students: number;
+      total_candidatures: number;
+      data: CandidaturesByStudent[];
+    };
+  },
+
+  // Récupérer toutes les candidatures (liste plate)
+  fetchAll: async (): Promise<{
+    total: number;
+    candidatures: Candidature[];
+  }> => {
+    const response = await api.get('/api/v1/all-candidatures');
+    return response.data as {
+      total: number;
+      candidatures: Candidature[];
+    };
+  },
+
+  // Récupérer les statistiques des candidatures
+  getStats: async (): Promise<CandidaturesStats> => {
+    const response = await api.get('/api/v1/candidatures-stats');
+    return response.data as CandidaturesStats;
+  },
+
+  // Méthodes de compatibilité avec l'ancien code
+  fetchByEtudiant: async (etudiantId: string): Promise<Candidature[]> => {
+    const response = await candidatureApi.getByStudent(parseInt(etudiantId));
+    return response.candidatures; // Retourner seulement le tableau de candidatures
   }
 };

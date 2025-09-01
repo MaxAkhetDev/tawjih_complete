@@ -1,10 +1,12 @@
 import React, { useEffect } from 'react';
 import { Provider, useDispatch, useSelector } from 'react-redux';
 import { I18nextProvider } from 'react-i18next';
+import { ToastContainer } from 'react-toastify';
 import { store, RootState, AppDispatch } from './store/store';
 import i18n from './i18n/index';
 import AppRouter from './router/AppRouter';
 import { checkAuthStatus } from './store/slices/authSlice';
+import 'react-toastify/dist/ReactToastify.css';
 
 // Composant pour vérifier l'authentification au démarrage
 const AuthChecker: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -39,6 +41,18 @@ function App() {
       <I18nextProvider i18n={i18n}>
         <AuthChecker>
           <AppRouter />
+          <ToastContainer
+            position="top-right"
+            autoClose={5000}
+            hideProgressBar={false}
+            newestOnTop={false}
+            closeOnClick
+            rtl={false}
+            pauseOnFocusLoss
+            draggable
+            pauseOnHover
+            theme="light"
+          />
         </AuthChecker>
       </I18nextProvider>
     </Provider>

@@ -3,12 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useSelector, useDispatch } from 'react-redux';
 import type { RootState, AppDispatch } from '../../store/store';
-import { Bell, MessageSquare, User, LogOut, Menu, Settings, ChevronDown, Search } from 'lucide-react';
+import { Bell, User, LogOut, Menu, Settings, ChevronDown, Search } from 'lucide-react';
 import { logoutUser } from '../../store/slices/authSlice';
 import LangSwitcher from './LangSwitcher.tsx';
 import FileDisplay from '../shared/FileDisplay';
 import Avatar from '../ui/Avatar';
 import { useUserData, useUserProfilePicture } from '../../hooks/useUserData';
+import { MessageNotificationBadge } from '../messaging/MessageNotificationBadge';
 import logoImage from '../../images/logo.png';
 
 interface HeaderProps {
@@ -23,7 +24,6 @@ const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
   const userData = useUserData();
   const profilePicture = useUserProfilePicture();
   const { unreadCount: notificationCount } = useSelector((state: RootState) => state.notification);
-  const { unreadCount: messageCount } = useSelector((state: RootState) => state.message);
   
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -154,15 +154,22 @@ const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
 
             {/* Messages */}
             <div className="relative">
-              <button className="p-2 rounded-xl hover:bg-orange-100 hover:text-orange-600 transition-all duration-200 active:scale-95 relative">
-                <MessageSquare className="h-5 w-5 text-gray-600" />
-                {messageCount > 0 && (
-                  <div className="absolute -top-1 -right-1">
-                    <span className="bg-orange-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center animate-pulse shadow-lg">
-                      {messageCount > 9 ? '9+' : messageCount}
-                    </span>
-                  </div>
-                )}
+              <button 
+                onClick={() => {
+                  const role = userData?.role;
+                  if (role === 'etudiant') {
+                    navigate('/messagerie');
+                  } else if (role === 'employee') {
+                    navigate('/employee/messagerie');
+                  } else if (role === 'secretaire') {
+                    navigate('/secretaire/messagerie');
+                  } else if (role === 'admin') {
+                    navigate('/admin/messagerie');
+                  }
+                }}
+                className="p-2 rounded-xl hover:bg-orange-100 hover:text-orange-600 transition-all duration-200 active:scale-95 relative"
+              >
+                <MessageNotificationBadge className="text-gray-600 hover:text-orange-600" />
               </button>
             </div>
 

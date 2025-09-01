@@ -90,6 +90,7 @@ Route::prefix('v1')->middleware(['auth:sanctum'])->group(function () {
     Route::apiResource('articles',      \App\Http\Controllers\ArticleController::class);
     Route::put('articles/{article}',    [\App\Http\Controllers\ArticleController::class, 'update']);
     //fichiers endpoints
+    Route::get('fichiers/grouped-by-students', [\App\Http\Controllers\FichierController::class, 'getGroupedByStudents']);
     Route::put('fichiers/validate/{fichier}', [\App\Http\Controllers\FichierController::class, 'validateDocument']);
     Route::get('fichiers/by-conseiller/{conseiller_id}', [\App\Http\Controllers\FichierController::class, 'byConseiller']);
     Route::get('fichiers/by-etudiant/{etudiant_id}', [\App\Http\Controllers\FichierController::class, 'byEtudiant']);
@@ -153,6 +154,20 @@ Route::prefix('v1')->middleware(['auth:sanctum'])->group(function () {
         'index', // GET /events (remplacé par my-events, fetchByType, fetchByDateRange, fetchUpcoming)
         'show',  // GET /events/{event} (aucune route show directe, tout est custom)
     ]);
+
+    // Simple Messaging System endpoints
+    Route::prefix('messages')->group(function () {
+        Route::get('/', [\App\Http\Controllers\MessageController::class, 'index']); // Lister tous les messages
+        Route::post('/send-private', [\App\Http\Controllers\MessageController::class, 'sendPrivate']); // Envoyer message privé
+        Route::post('/send-broadcast', [\App\Http\Controllers\MessageController::class, 'sendBroadcast']); // Envoyer message broadcast
+        Route::get('/conversation/{userId}', [\App\Http\Controllers\MessageController::class, 'getConversation']); // Conversation avec un utilisateur
+        Route::post('/mark-read', [\App\Http\Controllers\MessageController::class, 'markAsRead']); // Marquer comme lu
+        Route::get('/unread-count', [\App\Http\Controllers\MessageController::class, 'getUnreadCount']); // Compter non lus
+        Route::get('/contacts', [\App\Http\Controllers\MessageController::class, 'getContacts']); // Liste des contacts
+        Route::get('/available-users', [\App\Http\Controllers\MessageController::class, 'getAvailableUsers']); // Utilisateurs disponibles pour nouvelle conversation
+        Route::get('/my-counselor', [\App\Http\Controllers\MessageController::class, 'getMyCounselor']); // Info conseiller (étudiants seulement)
+        Route::delete('/{id}', [\App\Http\Controllers\MessageController::class, 'destroy']); // Supprimer message
+    });
 
 
 });

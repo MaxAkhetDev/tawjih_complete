@@ -127,13 +127,24 @@ const MesCandidatures: React.FC = () => {
     try {
       setLoading(true);
       console.log('🔄 Chargement des candidatures pour l\'étudiant:', etudiantId);
-      const candidatures = await candidatureApi.getByStudent(etudiantId);
-      console.log('📥 Candidatures reçues:', candidatures);
-      // Le service retourne maintenant directement les données
-      setCandidatures((candidatures as Candidature[]) || []);
+      const response = await candidatureApi.getByStudent(etudiantId);
+      console.log('📥 Candidatures reçues:', response);
+      
+      // Adapter la réponse du nouveau contrôleur Laravel
+      if (response && typeof response === 'object' && 'candidatures' in response) {
+        // Nouveau format: {etudiant_id, candidatures_count, candidatures: [...]}
+        setCandidatures(response.candidatures || []);
+      } else if (Array.isArray(response)) {
+        // Ancien format: directement un tableau
+        setCandidatures(response);
+      } else {
+        // Fallback
+        setCandidatures([]);
+      }
     } catch (error: any) {
       console.error('❌ Erreur lors du chargement des candidatures:', error);
       console.error('❌ Détails de l\'erreur:', error.response?.data);
+      setCandidatures([]); // Assurer qu'on a toujours un tableau
     } finally {
       setLoading(false);
     }
@@ -289,9 +300,13 @@ const MesCandidatures: React.FC = () => {
   };
 
   // Filtrer les options déjà sélectionnées
-  const filteredOptions = availableOptions.filter(option => 
-    !candidatures.some(candidature => candidature.option_id === option.id)
-  );
+  const filteredOptions = availableOptions.filter(option => {
+    // S'assurer que candidatures est un tableau avant d'utiliser .some()
+    if (!Array.isArray(candidatures)) {
+      return true; // Si pas encore chargé, montrer toutes les options
+    }
+    return !candidatures.some(candidature => candidature.option_id === option.id);
+  });
 
   // Debug logs
   console.log('🔍 Debug info:');

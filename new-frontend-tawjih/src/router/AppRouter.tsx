@@ -32,7 +32,7 @@ import PaiementsList from '../pages/student/paiements/PaiementsList.tsx';
 import CandidaturesList from '../pages/student/candidatures/MesCandidatures.tsx';
 import UniversitesList from '../pages/student/universites/UniversitesList.tsx';
 import NotificationsList from '../pages/student/notifications/NotificationsList.tsx';
-import MessagerieView from '../pages/student/messagerie/MessagerieView.tsx';
+import { MessagerieEtudiant } from '../pages/student/MessagerieEtudiant.tsx';
 import CalendrierView from '../pages/student/calendrier/CalendrierView.tsx';
 
 // Employee pages
@@ -42,13 +42,14 @@ import EmployeeEtudiants from '../pages/employee/etudiants/EtudiantsList.tsx';
 import EmployeeCandidatures from '../pages/employee/candidatures/GestionCandidatures.tsx';
 import EmployeeDocuments from '../pages/employee/documents/DocumentsList.tsx';
 import EmployeePaiements from '../pages/employee/paiements/PaiementsList.tsx';
-import EmployeeMessagerie from '../pages/employee/messagerie/MessagerieView.tsx';
+import { MessagerieEmployee } from '../pages/employee/MessagerieEmployee.tsx';
 
 // Secretaire pages
 import SecretaireDashboard from '../pages/secretaire/Dashboard.tsx';
 import SecretaireProfile from '../pages/secretaire/profil/SecretaireProfile.tsx';
 import SecretaireAffectations from '../pages/secretaire/affectations/AffectationsList.tsx';
 import SecretaireCandidatures from '../pages/secretaire/candidatures/GestionCandidatures.tsx';
+import { MessagerieSecretaire } from '../pages/secretaire/MessagerieSecretaire.tsx';
 
 // Admin pages
 import AdminDashboard from '../pages/admin/Dashboard.tsx';
@@ -67,6 +68,7 @@ import ConseillerTestPage from '../pages/admin/etudiants/ConseillerTestPage';
 import EtudiantsAdvancedList from '../pages/admin/etudiants/EtudiantsAdvancedList';
 import SimpleEtudiantCreation from '../pages/admin/etudiants/SimpleEtudiantCreation';
 import AdminCandidatures from '../pages/admin/candidatures/GestionCandidatures.tsx';
+import { MessagerieAdmin } from '../pages/admin/MessagerieAdmin.tsx';
 // import AdminTransactions from '../pages/admin/transactions/TransactionsList';
 // import AdminStatistiques from '../pages/admin/statistiques/StatistiquesView';
 
@@ -201,7 +203,7 @@ const AppRouter = () => {
           } />
           <Route path="messagerie" element={
             <StudentRoute>
-              <MessagerieView />
+              <MessagerieEtudiant />
             </StudentRoute>
           } />
           <Route path="calendrier" element={
@@ -243,7 +245,7 @@ const AppRouter = () => {
           } />
           <Route path="employee/messagerie" element={
             <EmployeeRoute>
-              <EmployeeMessagerie />
+              <MessagerieEmployee />
             </EmployeeRoute>
           } />
 
@@ -317,7 +319,7 @@ const AppRouter = () => {
           } />
           <Route path="secretaire/messagerie" element={
             <SecretaireRoute>
-              <EmployeeMessagerie />
+              <MessagerieSecretaire />
             </SecretaireRoute>
           } />
           <Route path="secretaire/affectations" element={
@@ -443,6 +445,12 @@ const AppRouter = () => {
           <Route path="admin/candidatures" element={
             <AdminRoute>
               <AdminCandidatures />
+            </AdminRoute>
+          } />
+          
+          <Route path="admin/messagerie" element={
+            <AdminRoute>
+              <MessagerieAdmin />
             </AdminRoute>
           } />
           

@@ -204,6 +204,80 @@ class FichierController extends Controller
     }
 
     /**
+     * Récupérer tous les fichiers groupés par étudiant.
+     */
+    public function getGroupedByStudents()
+    {
+        try {
+            // Récupérer tous les fichiers avec leurs relations
+            $fichiers = Fichier::with([
+                'baccalaureat.etudiant:id,nom,prenom,email,tel'
+            ])->get();
+
+            // Grouper les fichiers par étudiant
+            $groupedFichiers = [];
+
+            foreach ($fichiers as $fichier) {
+                if ($fichier->baccalaureat && $fichier->baccalaureat->etudiant) {
+                    $etudiant = $fichier->baccalaureat->etudiant;
+                    $etudiantId = $etudiant->id;
+
+                    // Initialiser le groupe pour cet étudiant s'il n'existe pas
+                    if (!isset($groupedFichiers[$etudiantId])) {
+                        $groupedFichiers[$etudiantId] = [
+                            'etudiant' => [
+                                'id' => $etudiant->id,
+                                'nom' => $etudiant->nom,
+                                'prenom' => $etudiant->prenom,
+                                'email' => $etudiant->email,
+                                'tel' => $etudiant->tel,
+                            ],
+                            'fichiers_count' => 0,
+                            'fichiers' => []
+                        ];
+                    }
+
+                    // Ajouter le fichier au groupe de cet étudiant
+                    $groupedFichiers[$etudiantId]['fichiers'][] = [
+                        'id' => $fichier->id,
+                        'nom' => $fichier->nom,
+                        'url' => $fichier->url,
+                        'type' => $fichier->type,
+                        'categorie' => $fichier->categorie,
+                        'status' => $fichier->status,
+                        'validated_by' => $fichier->validated_by,
+                        'validated_at' => $fichier->validated_at,
+                        'validation_comment' => $fichier->validation_comment,
+                        'created_at' => $fichier->created_at,
+                        'updated_at' => $fichier->updated_at,
+                        'baccalaureat_id' => $fichier->baccalaureat_id
+                    ];
+
+                    // Mettre à jour le compteur
+                    $groupedFichiers[$etudiantId]['fichiers_count'] = count($groupedFichiers[$etudiantId]['fichiers']);
+                }
+            }
+
+            // Convertir en array indexé pour un meilleur JSON
+            $result = array_values($groupedFichiers);
+
+            return response()->json([
+                'status' => true,
+                'total_students' => count($result),
+                'total_files' => $fichiers->count(),
+                'data' => $result
+            ]);
+
+        } catch (\Throwable $th) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Erreur lors de la récupération des fichiers groupés par étudiant.',
+                'error' => $th->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
      * Remove the specified resource from storage.
      */
     public function destroy(Fichier $fichier)

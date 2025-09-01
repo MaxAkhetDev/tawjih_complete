@@ -42,6 +42,11 @@ export const documentApi = {
     return response.data;
   },
 
+  fetchAllByStudents: async () => {
+    const response = await api.get('/api/v1/fichiers/grouped-by-students');
+    return response.data;
+  },
+
   validate: async (id: string, data: { status: 'validated' | 'rejected'; validated_by: number; validation_comment?: string }) => {
     const response = await api.put(`/api/v1/fichiers/validate/${id}`, data);
     return response.data;

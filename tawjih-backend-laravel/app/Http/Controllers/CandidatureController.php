@@ -18,15 +18,65 @@ class CandidatureController extends Controller
     public function index($etudiant_id)
     {
         $candidatures = Candidature::with([
-            'option.ville',
-            'option.universite',
-            'option.branche'
+            'option.ville:id,nom_fr,nom_ar,region_fr,region_ar,pays_fr,pays_ar',
+            'option.universite:id,nom_fr,nom_ar,abr,tel,email,duree_formation,tarif,internat,status',
+            'option.branche:id,nom_fr,nom_ar,description_fr,description_ar,niveau,domaine_fr,domaine_ar,specialite_fr,specialite_ar'
         ])
             ->where('etudiant_id', $etudiant_id)
             ->orderBy('ordre_c')
-            ->get();
+            ->get()
+            ->map(function ($candidature) {
+                return [
+                    'id' => $candidature->id,
+                    'date_c' => $candidature->date_c,
+                    'ordre_c' => $candidature->ordre_c,
+                    'status' => $candidature->status,
+                    'created_at' => $candidature->created_at,
+                    'updated_at' => $candidature->updated_at,
+                    'option' => [
+                        'id' => $candidature->option->id,
+                        'ville' => [
+                            'id' => $candidature->option->ville->id,
+                            'nom_fr' => $candidature->option->ville->nom_fr,
+                            'nom_ar' => $candidature->option->ville->nom_ar,
+                            'region_fr' => $candidature->option->ville->region_fr,
+                            'region_ar' => $candidature->option->ville->region_ar,
+                            'pays_fr' => $candidature->option->ville->pays_fr,
+                            'pays_ar' => $candidature->option->ville->pays_ar,
+                        ],
+                        'universite' => [
+                            'id' => $candidature->option->universite->id,
+                            'nom_fr' => $candidature->option->universite->nom_fr,
+                            'nom_ar' => $candidature->option->universite->nom_ar,
+                            'abr' => $candidature->option->universite->abr,
+                            'tel' => $candidature->option->universite->tel,
+                            'email' => $candidature->option->universite->email,
+                            'duree_formation' => $candidature->option->universite->duree_formation,
+                            'tarif' => $candidature->option->universite->tarif,
+                            'internat' => $candidature->option->universite->internat,
+                            'status' => $candidature->option->universite->status,
+                        ],
+                        'branche' => [
+                            'id' => $candidature->option->branche->id,
+                            'nom_fr' => $candidature->option->branche->nom_fr,
+                            'nom_ar' => $candidature->option->branche->nom_ar,
+                            'description_fr' => $candidature->option->branche->description_fr,
+                            'description_ar' => $candidature->option->branche->description_ar,
+                            'niveau' => $candidature->option->branche->niveau,
+                            'domaine_fr' => $candidature->option->branche->domaine_fr,
+                            'domaine_ar' => $candidature->option->branche->domaine_ar,
+                            'specialite_fr' => $candidature->option->branche->specialite_fr,
+                            'specialite_ar' => $candidature->option->branche->specialite_ar,
+                        ]
+                    ]
+                ];
+            });
 
-        return response()->json($candidatures);
+        return response()->json([
+            'etudiant_id' => $etudiant_id,
+            'candidatures_count' => $candidatures->count(),
+            'candidatures' => $candidatures
+        ]);
     }
 
     /**
@@ -132,11 +182,15 @@ class CandidatureController extends Controller
     public function getAllCandidaturesByStudents()
     {
         try {
-            // Version simplifiée pour déboguer
+            // Récupérer toutes les candidatures avec relations complètes
             $candidatures = Candidature::with([
-                'etudiant:id,nom,prenom,cne,email',
-                'option'
+                'etudiant:id,nom,prenom,cne,email,tel',
+                'option.ville:id,nom_fr,nom_ar,region_fr,region_ar,pays_fr,pays_ar',
+                'option.universite:id,nom_fr,nom_ar,abr,tel,email,duree_formation,tarif,internat,status',
+                'option.branche:id,nom_fr,nom_ar,description_fr,description_ar,niveau,domaine_fr,domaine_ar,specialite_fr,specialite_ar'
             ])
+                ->orderBy('etudiant_id')
+                ->orderBy('ordre_c')
                 ->get();
 
             if ($candidatures->isEmpty()) {
@@ -159,6 +213,7 @@ class CandidatureController extends Controller
                         'prenom' => $etudiant->prenom,
                         'cne' => $etudiant->cne,
                         'email' => $etudiant->email,
+                        'tel' => $etudiant->tel,
                     ],
                     'candidatures_count' => $studentCandidatures->count(),
                     'candidatures' => $studentCandidatures->map(function ($candidature) {
@@ -167,7 +222,44 @@ class CandidatureController extends Controller
                             'date_c' => $candidature->date_c,
                             'ordre_c' => $candidature->ordre_c,
                             'status' => $candidature->status,
-                            'option_id' => $candidature->option_id,
+                            'created_at' => $candidature->created_at,
+                            'updated_at' => $candidature->updated_at,
+                            'option' => [
+                                'id' => $candidature->option->id,
+                                'ville' => [
+                                    'id' => $candidature->option->ville->id,
+                                    'nom_fr' => $candidature->option->ville->nom_fr,
+                                    'nom_ar' => $candidature->option->ville->nom_ar,
+                                    'region_fr' => $candidature->option->ville->region_fr,
+                                    'region_ar' => $candidature->option->ville->region_ar,
+                                    'pays_fr' => $candidature->option->ville->pays_fr,
+                                    'pays_ar' => $candidature->option->ville->pays_ar,
+                                ],
+                                'universite' => [
+                                    'id' => $candidature->option->universite->id,
+                                    'nom_fr' => $candidature->option->universite->nom_fr,
+                                    'nom_ar' => $candidature->option->universite->nom_ar,
+                                    'abr' => $candidature->option->universite->abr,
+                                    'tel' => $candidature->option->universite->tel,
+                                    'email' => $candidature->option->universite->email,
+                                    'duree_formation' => $candidature->option->universite->duree_formation,
+                                    'tarif' => $candidature->option->universite->tarif,
+                                    'internat' => $candidature->option->universite->internat,
+                                    'status' => $candidature->option->universite->status,
+                                ],
+                                'branche' => [
+                                    'id' => $candidature->option->branche->id,
+                                    'nom_fr' => $candidature->option->branche->nom_fr,
+                                    'nom_ar' => $candidature->option->branche->nom_ar,
+                                    'description_fr' => $candidature->option->branche->description_fr,
+                                    'description_ar' => $candidature->option->branche->description_ar,
+                                    'niveau' => $candidature->option->branche->niveau,
+                                    'domaine_fr' => $candidature->option->branche->domaine_fr,
+                                    'domaine_ar' => $candidature->option->branche->domaine_ar,
+                                    'specialite_fr' => $candidature->option->branche->specialite_fr,
+                                    'specialite_ar' => $candidature->option->branche->specialite_ar,
+                                ]
+                            ]
                         ];
                     })
                 ];
@@ -199,11 +291,68 @@ class CandidatureController extends Controller
     {
         try {
             $candidatures = Candidature::with([
-                'etudiant:id,nom,prenom,cne,email',
-                'option'
+                'etudiant:id,nom,prenom,cne,email,tel',
+                'option.ville:id,nom_fr,nom_ar,region_fr,region_ar,pays_fr,pays_ar',
+                'option.universite:id,nom_fr,nom_ar,abr,tel,email,duree_formation,tarif,internat,status',
+                'option.branche:id,nom_fr,nom_ar,description_fr,description_ar,niveau,domaine_fr,domaine_ar,specialite_fr,specialite_ar'
             ])
                 ->orderBy('created_at', 'desc')
-                ->get();
+                ->get()
+                ->map(function ($candidature) {
+                    return [
+                        'id' => $candidature->id,
+                        'date_c' => $candidature->date_c,
+                        'ordre_c' => $candidature->ordre_c,
+                        'status' => $candidature->status,
+                        'created_at' => $candidature->created_at,
+                        'updated_at' => $candidature->updated_at,
+                        'etudiant' => [
+                            'id' => $candidature->etudiant->id,
+                            'nom' => $candidature->etudiant->nom,
+                            'prenom' => $candidature->etudiant->prenom,
+                            'nom_complet' => $candidature->etudiant->nom . ' ' . $candidature->etudiant->prenom,
+                            'cne' => $candidature->etudiant->cne,
+                            'email' => $candidature->etudiant->email,
+                            'tel' => $candidature->etudiant->tel,
+                        ],
+                        'option' => [
+                            'id' => $candidature->option->id,
+                            'ville' => [
+                                'id' => $candidature->option->ville->id,
+                                'nom_fr' => $candidature->option->ville->nom_fr,
+                                'nom_ar' => $candidature->option->ville->nom_ar,
+                                'region_fr' => $candidature->option->ville->region_fr,
+                                'region_ar' => $candidature->option->ville->region_ar,
+                                'pays_fr' => $candidature->option->ville->pays_fr,
+                                'pays_ar' => $candidature->option->ville->pays_ar,
+                            ],
+                            'universite' => [
+                                'id' => $candidature->option->universite->id,
+                                'nom_fr' => $candidature->option->universite->nom_fr,
+                                'nom_ar' => $candidature->option->universite->nom_ar,
+                                'abr' => $candidature->option->universite->abr,
+                                'tel' => $candidature->option->universite->tel,
+                                'email' => $candidature->option->universite->email,
+                                'duree_formation' => $candidature->option->universite->duree_formation,
+                                'tarif' => $candidature->option->universite->tarif,
+                                'internat' => $candidature->option->universite->internat,
+                                'status' => $candidature->option->universite->status,
+                            ],
+                            'branche' => [
+                                'id' => $candidature->option->branche->id,
+                                'nom_fr' => $candidature->option->branche->nom_fr,
+                                'nom_ar' => $candidature->option->branche->nom_ar,
+                                'description_fr' => $candidature->option->branche->description_fr,
+                                'description_ar' => $candidature->option->branche->description_ar,
+                                'niveau' => $candidature->option->branche->niveau,
+                                'domaine_fr' => $candidature->option->branche->domaine_fr,
+                                'domaine_ar' => $candidature->option->branche->domaine_ar,
+                                'specialite_fr' => $candidature->option->branche->specialite_fr,
+                                'specialite_ar' => $candidature->option->branche->specialite_ar,
+                            ]
+                        ]
+                    ];
+                });
 
             return response()->json([
                 'total' => $candidatures->count(),
