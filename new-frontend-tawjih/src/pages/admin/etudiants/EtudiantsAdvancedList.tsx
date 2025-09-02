@@ -12,6 +12,7 @@ import { Input } from '../../../components/ui/input';
 import { NotificationToast } from '../../../components/ui/NotificationToast';
 import adminEtudiantCrudApi, { SearchOptions, InscriptionStats } from '../../../services/adminEtudiantCrudApi';
 import { EtudiantWithRelations } from '../../../services/adminEtudiantApi';
+import { etudiantApi, ProfileCompletionData } from '../../../services/etudiantApi';
 
 // Interface pour l'état des filtres
 interface FilterState extends SearchOptions {
@@ -31,6 +32,10 @@ const EtudiantsAdvancedList: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [stats, setStats] = useState<InscriptionStats | null>(null);
+  
+  // Cache pour les données de completion de l'API
+  const [completionData, setCompletionData] = useState<{ [etudiantId: string]: ProfileCompletionData }>({});
+  const [completionLoading, setCompletionLoading] = useState(false);
   
   // Sélection multiple
   const [selectedEtudiants, setSelectedEtudiants] = useState<string[]>([]);
@@ -66,6 +71,13 @@ const EtudiantsAdvancedList: React.FC = () => {
   useEffect(() => {
     loadEtudiants();
   }, [filters.searchTerm, filters.genre, filters.ville, filters.hasConseiller, filters.hasHandicap, filters.inscriptionComplete, filters.sortBy, filters.sortOrder]);
+
+  // Charger les données de completion quand les étudiants changent
+  useEffect(() => {
+    if (etudiants.length > 0) {
+      loadCompletionData();
+    }
+  }, [etudiants]);
 
   const loadEtudiants = async () => {
     setLoading(true);
@@ -104,6 +116,37 @@ const EtudiantsAdvancedList: React.FC = () => {
       setStats(statsData);
     } catch (err) {
       console.warn('Impossible de charger les statistiques:', err);
+    }
+  };
+
+  // Charger les données de completion depuis l'API
+  const loadCompletionData = async () => {
+    if (etudiants.length === 0) return;
+    
+    setCompletionLoading(true);
+    const cache: { [etudiantId: string]: ProfileCompletionData } = {};
+    
+    try {
+      await Promise.all(
+        etudiants.map(async (etudiant) => {
+          if (etudiant.id) {
+            try {
+              const response = await etudiantApi.getProfileCompletion(etudiant.id.toString());
+              if (response.status) {
+                cache[etudiant.id] = response.data;
+              }
+            } catch (error) {
+              console.warn(`Erreur completion pour étudiant ${etudiant.id}:`, error);
+            }
+          }
+        })
+      );
+      
+      setCompletionData(cache);
+    } catch (error) {
+      console.error('Erreur lors du chargement des données de completion:', error);
+    } finally {
+      setCompletionLoading(false);
     }
   };
 
@@ -206,12 +249,24 @@ const EtudiantsAdvancedList: React.FC = () => {
   };
 
   const getCompletionStatus = (etudiant: EtudiantWithRelations) => {
-    const hasPersonal = Boolean(etudiant.nom && etudiant.prenom && etudiant.cin);
-    const hasParents = Boolean(etudiant.parentmps);
+    // Essayer d'utiliser les données de l'API d'abord
+    const apiData = completionData[etudiant.id.toString()];
+    if (apiData) {
+      return {
+        percentage: apiData.completion_percentage,
+        completed: apiData.completed_sections,
+        total: apiData.total_sections
+      };
+    }
+    
+    // Fallback vers le calcul local avec 4 sections (comme l'API)
+    const hasPersonal = Boolean(etudiant.nom && etudiant.prenom && etudiant.cin && etudiant.email);
+    const hasParents = Boolean(etudiant.parentmps && etudiant.parentmps.length > 0);
+    const hasTuteur = Boolean(etudiant.tuteur);
     const hasBaccalaureat = Boolean(etudiant.baccalaureats && etudiant.baccalaureats.length > 0);
     
-    const completed = [hasPersonal, hasParents, hasBaccalaureat].filter(Boolean).length;
-    const total = 3;
+    const completed = [hasPersonal, hasParents, hasTuteur, hasBaccalaureat].filter(Boolean).length;
+    const total = 4;
     const percentage = Math.round((completed / total) * 100);
     
     return { percentage, completed, total };

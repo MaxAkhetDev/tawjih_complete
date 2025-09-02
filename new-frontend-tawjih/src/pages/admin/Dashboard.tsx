@@ -11,7 +11,7 @@ import { fetchStatistiques } from '../../store/slices/statistiqueSlice';
 
 const Dashboard = () => {
   const dispatch = useDispatch();
-  const { user } = useSelector(state => state.auth);
+  const { user, role, isAuthenticated } = useSelector(state => state.auth);
   const { data: stats } = useSelector(state => state.statistique);
 
   useEffect(() => {

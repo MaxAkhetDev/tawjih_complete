@@ -419,9 +419,14 @@ const EtudiantCrudManager: React.FC = () => {
     }
   };
 
+  // Effet pour gérer la redirection vers la liste
+  useEffect(() => {
+    if (currentMode === 'list') {
+      navigate('/admin/etudiants');
+    }
+  }, [currentMode, navigate]);
+
   if (currentMode === 'list') {
-    // Rediriger vers la liste existante
-    navigate('/admin/etudiants');
     return null;
   }
 

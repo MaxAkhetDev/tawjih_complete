@@ -58,6 +58,7 @@ Route::prefix('v1')->middleware(['auth:sanctum'])->group(function () {
         Route::get('conseillers/{id}/etudiants', [\App\Http\Controllers\EtudiantController::class, 'etudiantsDuConseiller']);
         Route::get('etudiants/{id}/conseiller', [\App\Http\Controllers\EtudiantController::class, 'conseillerDeEtudiant']);
         Route::post('etudiants/{id}/assign-conseiller', [\App\Http\Controllers\EtudiantController::class, 'assignConseiller']);
+        Route::get('etudiants/{id}/completion', [\App\Http\Controllers\EtudiantController::class, 'getProfileCompletionPercentage']); // Pourcentage de complétude profil
     //});
 
     /* ---- SECRETARY = employee + reassign --------------------------------*/

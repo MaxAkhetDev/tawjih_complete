@@ -34,6 +34,7 @@ import UniversitesList from '../pages/student/universites/UniversitesList.tsx';
 import NotificationsList from '../pages/student/notifications/NotificationsList.tsx';
 import { MessagerieEtudiant } from '../pages/student/MessagerieEtudiant.tsx';
 import CalendrierView from '../pages/student/calendrier/CalendrierView.tsx';
+import { ProfileCompletionPage } from '../pages/student/ProfileCompletionPage.tsx';
 
 // Employee pages
 import EmployeeDashboard from '../pages/employee/Dashboard.tsx';
@@ -52,7 +53,7 @@ import SecretaireCandidatures from '../pages/secretaire/candidatures/GestionCand
 import { MessagerieSecretaire } from '../pages/secretaire/MessagerieSecretaire.tsx';
 
 // Admin pages
-import AdminDashboard from '../pages/admin/Dashboard.tsx';
+import DashboardNew from '../pages/admin/DashboardNew.tsx';
 import AdminProfile from '../pages/admin/profil/AdminProfile.tsx';
 import AdminUsers from '../pages/admin/utilisateurs/UsersList.tsx';
 import AdminUniversites from '../pages/admin/universites/UniversitesList';
@@ -211,6 +212,11 @@ const AppRouter = () => {
               <CalendrierView />
             </StudentRoute>
           } />
+          <Route path="profil/completion" element={
+            <StudentRoute requiresSubscription={false}>
+              <ProfileCompletionPage />
+            </StudentRoute>
+          } />
 
           {/* Employee routes */}
           <Route path="employee/dashboard" element={
@@ -331,7 +337,7 @@ const AppRouter = () => {
           {/* Admin routes */}
           <Route path="admin/dashboard" element={
             <AdminRoute>
-              <AdminDashboard />
+              <DashboardNew />
             </AdminRoute>
           } />
           <Route path="admin/profil" element={

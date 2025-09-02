@@ -336,4 +336,117 @@ class EtudiantController extends Controller{
             'abonnements'   => $etudiant->abonnements,
         ]);
     }
+
+    /**
+     * Calculer le pourcentage de complétude du profil étudiant
+     */
+    public function getProfileCompletionPercentage(Request $request, $etudiant_id)
+    {
+        try {
+            $user = $request->user();
+            
+            // Vérifier les permissions
+            if (!$user || !$user->hasAnyRole(['admin', 'employee', 'secretaire', 'etudiant'])) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Accès non autorisé.'
+                ], 403);
+            }
+
+            // Si c'est un étudiant, il ne peut voir que son propre profil
+            if ($user->hasRole('etudiant')) {
+                $etudiantUser = Etudiant::where('user_id', $user->id)->first();
+                if (!$etudiantUser || $etudiantUser->id != $etudiant_id) {
+                    return response()->json([
+                        'status' => false,
+                        'message' => 'Vous ne pouvez voir que votre propre profil.'
+                    ], 403);
+                }
+            }
+
+            // Récupérer l'étudiant avec ses relations
+            $etudiant = Etudiant::with(['parentmps', 'tuteur', 'baccalaureats'])
+                                ->findOrFail($etudiant_id);
+            
+            // Critères de complétude (4 sections = 25% chacune)
+            $completion = [];
+            $totalSections = 4;
+            $completedSections = 0;
+
+            // 1. Informations personnelles (nom, prenom, nom_ar, prenom_ar de l'étudiant)
+            $personalInfoComplete = !empty($etudiant->nom) && 
+                                  !empty($etudiant->prenom) && 
+                                  !empty($etudiant->nom_ar) && 
+                                  !empty($etudiant->prenom_ar);
+            
+            $completion['personal_info'] = [
+                'completed' => $personalInfoComplete,
+                'details' => [
+                    'nom' => !empty($etudiant->nom),
+                    'prenom' => !empty($etudiant->prenom),
+                    'nom_ar' => !empty($etudiant->nom_ar),
+                    'prenom_ar' => !empty($etudiant->prenom_ar)
+                ]
+            ];
+            
+            if ($personalInfoComplete) $completedSections++;
+
+            // 2. Parents (au moins un parent dans parentmps)
+            $parentsComplete = $etudiant->parentmps && $etudiant->parentmps->count() > 0;
+            
+            $completion['parents'] = [
+                'completed' => $parentsComplete,
+                'count' => $etudiant->parentmps ? $etudiant->parentmps->count() : 0
+            ];
+            
+            if ($parentsComplete) $completedSections++;
+
+            // 3. Tuteur
+            $tuteurComplete = $etudiant->tuteur !== null;
+            
+            $completion['tuteur'] = [
+                'completed' => $tuteurComplete,
+                'has_tuteur' => $tuteurComplete
+            ];
+            
+            if ($tuteurComplete) $completedSections++;
+
+            // 4. Baccalauréat (au moins un bac enregistré)
+            $bacComplete = $etudiant->baccalaureats && $etudiant->baccalaureats->count() > 0;
+            
+            $completion['baccalaureat'] = [
+                'completed' => $bacComplete,
+                'count' => $etudiant->baccalaureats ? $etudiant->baccalaureats->count() : 0
+            ];
+            
+            if ($bacComplete) $completedSections++;
+
+            // Calcul du pourcentage
+            $percentage = round(($completedSections / $totalSections) * 100, 1);
+
+            return response()->json([
+                'status' => true,
+                'data' => [
+                    'etudiant_id' => $etudiant->id,
+                    'etudiant_name' => $etudiant->prenom . ' ' . $etudiant->nom,
+                    'etudiant_name_ar' => $etudiant->prenom_ar . ' ' . $etudiant->nom_ar,
+                    'completion_percentage' => $percentage,
+                    'completed_sections' => $completedSections,
+                    'total_sections' => $totalSections,
+                    'is_complete' => $percentage == 100,
+                    'sections' => $completion,
+                    'missing_sections' => array_keys(array_filter($completion, function($section) {
+                        return !$section['completed'];
+                    }))
+                ]
+            ]);
+
+        } catch (\Throwable $th) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Erreur lors du calcul de complétude du profil.',
+                'error' => $th->getMessage()
+            ], 500);
+        }
+    }
 }

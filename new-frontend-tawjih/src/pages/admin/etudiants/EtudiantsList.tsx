@@ -14,6 +14,7 @@ interface FilterState {
   ville: string;
   hasConseiller: string;
   handicap: string;
+  completion: string; // Nouveau filtre pour la complétude
 }
 
 const EtudiantsList: React.FC = () => {
@@ -32,7 +33,8 @@ const EtudiantsList: React.FC = () => {
     genre: '',
     ville: '',
     hasConseiller: '',
-    handicap: ''
+    handicap: '',
+    completion: ''
   });
   const [showFilters, setShowFilters] = useState(false);
 
@@ -160,7 +162,8 @@ const EtudiantsList: React.FC = () => {
       genre: '',
       ville: '',
       hasConseiller: '',
-      handicap: ''
+      handicap: '',
+      completion: ''
     });
   };
 
@@ -306,7 +309,7 @@ const EtudiantsList: React.FC = () => {
 
             {/* Filtres avancés */}
             {showFilters && (
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 p-4 bg-gray-50 rounded-lg mt-4">
+              <div className="grid grid-cols-1 md:grid-cols-5 gap-4 p-4 bg-gray-50 rounded-lg mt-4">
                 <div>
                   <label className="block text-sm font-medium mb-1">Genre</label>
                   <select
@@ -352,7 +355,20 @@ const EtudiantsList: React.FC = () => {
                     <option value="non">Sans handicap</option>
                   </select>
                 </div>
-                <div className="md:col-span-4 flex justify-end">
+                <div>
+                  <label className="block text-sm font-medium mb-1">Complétude</label>
+                  <select
+                    className="w-full p-2 border rounded-md"
+                    value={filters.completion}
+                    onChange={(e) => handleFilterChange('completion', e.target.value)}
+                  >
+                    <option value="">Tous</option>
+                    <option value="complete">Complète (≥80%)</option>
+                    <option value="partial">Partielle (50-79%)</option>
+                    <option value="incomplete">Incomplète (&lt;50%)</option>
+                  </select>
+                </div>
+                <div className="md:col-span-5 flex justify-end">
                   <Button variant="outline" onClick={clearFilters} size="sm">
                     Effacer les filtres
                   </Button>

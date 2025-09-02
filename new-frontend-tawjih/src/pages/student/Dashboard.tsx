@@ -1,5 +1,5 @@
 // @ts-nocheck
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSelector, useDispatch } from 'react-redux';
 import { Link } from 'react-router-dom';
@@ -10,6 +10,10 @@ import {
 import { fetchNotifications } from '../../store/slices/notificationSlice';
 import { fetchEvents } from '../../store/slices/eventSlice';
 import ProgressBar from '../../components/ui/ProgressBar.tsx';
+import { CompactProfileCompletion } from '../../components/ui/CompactProfileCompletion';
+import { etudiantApi } from '../../services/etudiantApi';
+import { Card } from '../../components/ui/card';
+import { Button } from '../../components/ui/Button';
 
 const Dashboard = () => {
   const { t } = useTranslation();
@@ -18,11 +22,31 @@ const Dashboard = () => {
   const { items: notifications } = useSelector(state => state.notification) || { items: [] };
   const { items: events } = useSelector(state => state.event) || { items: [] };
   const { items: candidatures } = useSelector(state => state.candidature) || { items: [] };
+  
+  const [etudiantData, setEtudiantData] = useState(null);
+  const [loadingEtudiant, setLoadingEtudiant] = useState(true);
 
   useEffect(() => {
     dispatch(fetchNotifications());
     dispatch(fetchEvents());
-  }, [dispatch]);
+    loadEtudiantData();
+  }, [dispatch, user?.id]);
+
+  const loadEtudiantData = async () => {
+    if (!user?.id) return;
+    
+    try {
+      setLoadingEtudiant(true);
+      console.log('🔄 Chargement des données étudiant pour user_id:', user.id);
+      const response = await etudiantApi.fetchByUserId(user.id.toString());
+      console.log('📥 Réponse étudiant:', response);
+      setEtudiantData(response.etudiant);
+    } catch (error) {
+      console.error('❌ Erreur lors du chargement des données étudiant:', error);
+    } finally {
+      setLoadingEtudiant(false);
+    }
+  };
 
   const safeCandidatures = Array.isArray(candidatures) ? candidatures : [];
   const safeNotifications = Array.isArray(notifications) ? notifications : [];
@@ -64,8 +88,6 @@ const Dashboard = () => {
     }
   ];
 
-  const profileCompletion = 75; // Mock data
-
   return (
     <div className="space-y-6">
       {/* Welcome Header */}
@@ -85,24 +107,44 @@ const Dashboard = () => {
         </div>
       </div>
 
-      {/* Profile Completion */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-gray-900">
-            Complétude du profil
-          </h2>
-          <Link 
-            to="/profil" 
-            className="text-sm text-primary hover:text-primary-600 font-medium"
-          >
-            Compléter →
-          </Link>
-        </div>
-        <ProgressBar percentage={profileCompletion} showLabel={true} />
-        <p className="text-sm text-gray-600 mt-2">
-          Complétez votre profil pour améliorer vos chances d'admission
-        </p>
-      </div>
+      {/* Profile Completion - Version compacte */}
+      {!loadingEtudiant && etudiantData && etudiantData.id && (
+        <CompactProfileCompletion 
+          etudiantId={etudiantData.id.toString()}
+          onRefresh={loadEtudiantData}
+        />
+      )}
+
+      {/* Fallback si pas de données étudiant */}
+      {!loadingEtudiant && !etudiantData && (
+        <Card className="p-4 border-red-200 bg-red-50">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-2 text-red-600">
+              <AlertCircle className="h-4 w-4" />
+              <p className="text-sm">Profil étudiant non trouvé</p>
+            </div>
+            <Button 
+              onClick={loadEtudiantData}
+              variant="outline"
+              size="sm"
+              className="text-xs py-1 px-2"
+            >
+              Réessayer
+            </Button>
+          </div>
+        </Card>
+      )}
+
+      {/* Loading state compact */}
+      {loadingEtudiant && (
+        <Card className="p-4">
+          <div className="animate-pulse space-y-3">
+            <div className="h-4 bg-gray-200 rounded w-2/3"></div>
+            <div className="h-2 bg-gray-200 rounded"></div>
+            <div className="h-3 bg-gray-200 rounded w-1/2"></div>
+          </div>
+        </Card>
+      )}
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">

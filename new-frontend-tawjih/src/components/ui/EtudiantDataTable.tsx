@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Eye, Edit, Trash2, UserCheck, UserX, Award, Users } from 'lucide-react';
 import { Button } from './Button';
 import { EtudiantWithRelations } from '../../services/adminEtudiantApi';
+import { etudiantApi, ProfileCompletionData } from '../../services/etudiantApi';
 import {
   Table,
   TableBody,
@@ -31,6 +32,11 @@ interface EtudiantDataTableProps {
   onManageConseiller?: (id: string) => void;
 }
 
+// Interface pour stocker les données de complétude
+interface CompletionCache {
+  [etudiantId: string]: ProfileCompletionData;
+}
+
 const EtudiantDataTable: React.FC<EtudiantDataTableProps> = ({ 
   data, 
   loading, 
@@ -39,20 +45,118 @@ const EtudiantDataTable: React.FC<EtudiantDataTableProps> = ({
   onDelete,
   onManageConseiller
 }) => {
-  // Fonction pour déterminer le statut de l'inscription
-  const getInscriptionStatus = (etudiant: EtudiantWithRelations) => {
+  // État pour stocker les données de complétude de tous les étudiants
+  const [completionData, setCompletionData] = useState<CompletionCache>({});
+  const [completionLoading, setCompletionLoading] = useState(false);
+
+  // Charger les données de complétude pour tous les étudiants
+  useEffect(() => {
+    if (data.length > 0) {
+      loadCompletionData();
+    }
+  }, [data]);
+
+  const loadCompletionData = async () => {
+    setCompletionLoading(true);
+    const cache: CompletionCache = {};
+    
+    try {
+      // Charger les données de complétude pour chaque étudiant
+      await Promise.all(
+        data.map(async (etudiant) => {
+          if (etudiant.id) {
+            try {
+              console.log(`Chargement complétude pour étudiant ${etudiant.id}: ${etudiant.prenom} ${etudiant.nom}`);
+              console.log(`🆔 ID utilisé pour l'API: ${etudiant.id} (type: ${typeof etudiant.id})`);
+              const response = await etudiantApi.getProfileCompletion(etudiant.id.toString());
+              console.log(`Réponse API complète pour étudiant ${etudiant.id}:`, JSON.stringify(response, null, 2));
+              
+              // Vérifier si la réponse contient des données de completion (logique simplifiée comme dans useProfileCompletion)
+              if (response.status) {
+                console.log(`✅ API SUCCESS - Étudiant ${etudiant.id}: ${response.data.completion_percentage}%`);
+                cache[etudiant.id] = response.data;
+              } else {
+                console.warn(`❌ API NO DATA - Étudiant ${etudiant.id}, status: ${response.status}, message: ${response.message}`);
+                const fallbackPercentage = getOldInscriptionPercentage(etudiant);
+                console.log(`Fallback étudiant ${etudiant.id}: ${fallbackPercentage}%`);
+                cache[etudiant.id] = {
+                  etudiant_id: parseInt(etudiant.id.toString()),
+                  etudiant_name: `${etudiant.prenom} ${etudiant.nom}`,
+                  etudiant_name_ar: `${etudiant.prenom_ar || ''} ${etudiant.nom_ar || ''}`,
+                  completion_percentage: fallbackPercentage,
+                  is_complete: fallbackPercentage >= 80,
+                  missing_sections: [],
+                  completed_sections: 0,
+                  total_sections: 4,
+                  sections: {
+                    personal_info: { completed: false },
+                    parents: { completed: false },
+                    tuteur: { completed: false },
+                    baccalaureat: { completed: false }
+                  }
+                };
+              }
+            } catch (error) {
+              console.error(`❌ API ERROR - Étudiant ${etudiant.id}:`, error);
+              // Fallback vers l'ancien système en cas d'erreur
+              const fallbackPercentage = getOldInscriptionPercentage(etudiant);
+              console.log(`Fallback après erreur étudiant ${etudiant.id}: ${fallbackPercentage}%`);
+              cache[etudiant.id] = {
+                etudiant_id: parseInt(etudiant.id.toString()),
+                etudiant_name: `${etudiant.prenom} ${etudiant.nom}`,
+                etudiant_name_ar: `${etudiant.prenom_ar || ''} ${etudiant.nom_ar || ''}`,
+                completion_percentage: fallbackPercentage,
+                is_complete: fallbackPercentage >= 80,
+                missing_sections: [],
+                completed_sections: 0,
+                total_sections: 4,
+                sections: {
+                  personal_info: { completed: false },
+                  parents: { completed: false },
+                  tuteur: { completed: false },
+                  baccalaureat: { completed: false }
+                }
+              };
+            }
+          }
+        })
+      );
+      
+      console.log('🔄 Cache de complétude final:', cache);
+      console.log('📈 Détail des pourcentages:', Object.entries(cache).map(([id, data]) => ({
+        etudiantId: id,
+        percentage: data.completion_percentage,
+        name: data.etudiant_name
+      })));
+      setCompletionData(cache);
+    } catch (error) {
+      console.error('Erreur lors du chargement des données de complétude:', error);
+    } finally {
+      setCompletionLoading(false);
+    }
+  };
+
+  // Fallback vers l'ancien système si l'API échoue
+  const getOldInscriptionPercentage = (etudiant: EtudiantWithRelations): number => {
     const hasPersonalInfo = !!(etudiant.nom && etudiant.prenom && etudiant.cin && etudiant.email);
     const hasParentInfo = etudiant.parentmps && etudiant.parentmps.length > 0;
     const hasTuteurInfo = !!etudiant.tuteur;
     const hasBaccalaureatInfo = etudiant.baccalaureats && etudiant.baccalaureats.length > 0;
     
-    if (hasPersonalInfo && hasParentInfo && hasTuteurInfo && hasBaccalaureatInfo) {
-      return 'complet';
-    } else if (hasPersonalInfo) {
-      return 'en_cours';
-    } else {
-      return 'incomplet';
-    }
+    console.log(`Analyse étudiant ${etudiant.id} (${etudiant.prenom} ${etudiant.nom}):`);
+    console.log(`- Info perso: ${hasPersonalInfo} (nom: ${!!etudiant.nom}, prenom: ${!!etudiant.prenom}, cin: ${!!etudiant.cin}, email: ${!!etudiant.email})`);
+    console.log(`- Parents: ${hasParentInfo} (count: ${etudiant.parentmps?.length || 0})`);
+    console.log(`- Tuteur: ${hasTuteurInfo}`, etudiant.tuteur);
+    console.log(`- Baccalaureat: ${hasBaccalaureatInfo} (count: ${etudiant.baccalaureats?.length || 0})`);
+    
+    let completed = 0;
+    if (hasPersonalInfo) completed += 25;
+    if (hasParentInfo) completed += 25;
+    if (hasTuteurInfo) completed += 25;
+    if (hasBaccalaureatInfo) completed += 25;
+    
+    console.log(`- Total calculé: ${completed}%`);
+    return completed;
   };
 
   // Fonction pour formater la date
@@ -61,32 +165,54 @@ const EtudiantDataTable: React.FC<EtudiantDataTableProps> = ({
     return new Date(dateString).toLocaleDateString('fr-FR');
   };
 
-  // Fonction pour obtenir la classe CSS du statut
-  const getStatusClassName = (status: string) => {
-    switch (status) {
-      case 'complet':
-        return 'px-2 py-1 rounded text-xs bg-green-100 text-green-800';
-      case 'en_cours':
-        return 'px-2 py-1 rounded text-xs bg-yellow-100 text-yellow-800';
-      case 'incomplet':
-        return 'px-2 py-1 rounded text-xs bg-red-100 text-red-800';
-      default:
-        return 'px-2 py-1 rounded text-xs bg-gray-100 text-gray-800';
+  // Composant pour afficher la barre de progression de complétude
+  const CompletionProgress: React.FC<{ etudiantId: string }> = ({ etudiantId }) => {
+    const data = completionData[etudiantId];
+    
+    console.log(`🎯 CompletionProgress pour étudiant ${etudiantId}:`, {
+      dataExists: !!data,
+      completionLoading,
+      percentage: data?.completion_percentage,
+      fullData: data
+    });
+    
+    if (completionLoading || !data) {
+      return (
+        <div className="flex items-center space-x-2">
+          <div className="w-16 h-2 bg-gray-200 rounded-full animate-pulse"></div>
+          <span className="text-xs text-gray-400">...</span>
+        </div>
+      );
     }
-  };
 
-  // Fonction pour obtenir le texte du statut
-  const getStatusText = (status: string) => {
-    switch (status) {
-      case 'complet':
-        return 'Complet';
-      case 'en_cours':
-        return 'En cours';
-      case 'incomplet':
-        return 'Incomplet';
-      default:
-        return 'Inconnu';
-    }
+    const percentage = data.completion_percentage;
+    console.log(`📊 Affichage du pourcentage pour étudiant ${etudiantId}: ${percentage}%`);
+    
+    const getColor = () => {
+      if (percentage >= 80) return 'bg-green-500';
+      if (percentage >= 50) return 'bg-yellow-500';
+      return 'bg-red-500';
+    };
+
+    const getTextColor = () => {
+      if (percentage >= 80) return 'text-green-700';
+      if (percentage >= 50) return 'text-yellow-700';
+      return 'text-red-700';
+    };
+
+    return (
+      <div className="flex items-center space-x-2">
+        <div className="w-16 bg-gray-200 rounded-full h-2">
+          <div 
+            className={`h-2 rounded-full transition-all duration-500 ${getColor()}`}
+            style={{ width: `${percentage}%` }}
+          />
+        </div>
+        <span className={`text-xs font-medium ${getTextColor()}`}>
+          {percentage}%
+        </span>
+      </div>
+    );
   };
 
   if (loading) {
@@ -129,8 +255,6 @@ const EtudiantDataTable: React.FC<EtudiantDataTableProps> = ({
         </TableHeader>
         <TableBody>
           {data.map((etudiant) => {
-            const status = getInscriptionStatus(etudiant);
-            
             return (
               <TableRow key={etudiant.id} className="hover:bg-gray-50">
                 <TableCell className="font-medium">
@@ -202,9 +326,7 @@ const EtudiantDataTable: React.FC<EtudiantDataTableProps> = ({
                   )}
                 </TableCell>
                 <TableCell>
-                  <span className={getStatusClassName(status)}>
-                    {getStatusText(status)}
-                  </span>
+                  <CompletionProgress etudiantId={etudiant.id.toString()} />
                 </TableCell>
                 <TableCell>
                   {formatDate(etudiant.date_creation || etudiant.created_at || '')}
@@ -300,21 +422,30 @@ const EtudiantDataTable: React.FC<EtudiantDataTableProps> = ({
             <span>{data.length} étudiant(s)</span>
           </div>
           <div>
-            <span className="font-medium">Complets: </span>
+            <span className="font-medium">Complets (≥80%): </span>
             <span className="text-green-600">
-              {data.filter(e => getInscriptionStatus(e) === 'complet').length}
+              {data.filter(e => {
+                const completion = completionData[e.id.toString()];
+                return completion && completion.completion_percentage >= 80;
+              }).length}
             </span>
           </div>
           <div>
-            <span className="font-medium">En cours: </span>
+            <span className="font-medium">Partiels (50-79%): </span>
             <span className="text-yellow-600">
-              {data.filter(e => getInscriptionStatus(e) === 'en_cours').length}
+              {data.filter(e => {
+                const completion = completionData[e.id.toString()];
+                return completion && completion.completion_percentage >= 50 && completion.completion_percentage < 80;
+              }).length}
             </span>
           </div>
           <div>
-            <span className="font-medium">Incomplets: </span>
+            <span className="font-medium">Incomplets (&lt;50%): </span>
             <span className="text-red-600">
-              {data.filter(e => getInscriptionStatus(e) === 'incomplet').length}
+              {data.filter(e => {
+                const completion = completionData[e.id.toString()];
+                return completion && completion.completion_percentage < 50;
+              }).length}
             </span>
           </div>
         </div>
