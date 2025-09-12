@@ -28,7 +28,7 @@ interface EtudiantDataTableProps {
   loading: boolean;
   onEdit: (id: string) => void;
   onView: (id: string) => void;
-  onDelete: (id: string) => void;
+  onDelete?: (id: string) => void; // Optionnel pour les employés
   onManageConseiller?: (id: string) => void;
 }
 
@@ -372,40 +372,42 @@ const EtudiantDataTable: React.FC<EtudiantDataTableProps> = ({
                         <Award size={14} />
                       </Button>
                     )}
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          title="Supprimer"
-                          className="h-8 w-8 p-0 hover:bg-red-50 hover:text-red-600"
-                        >
-                          <Trash2 size={14} />
-                        </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Confirmer la suppression</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            Êtes-vous sûr de vouloir supprimer l'étudiant{' '}
-                            <strong>{etudiant.nom} {etudiant.prenom}</strong> ?{' '}
-                            Cette action est irréversible et supprimera toutes les données 
-                            associées (parents, tuteur, baccalauréat, etc.).
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>
-                            Annuler
-                          </AlertDialogCancel>
-                          <AlertDialogAction 
-                            className="bg-red-500 hover:bg-red-700"
-                            onClick={() => onDelete(etudiant.id)}
+                    {onDelete && (
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            title="Supprimer"
+                            className="h-8 w-8 p-0 hover:bg-red-50 hover:text-red-600"
                           >
-                            Supprimer
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
+                            <Trash2 size={14} />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Confirmer la suppression</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Êtes-vous sûr de vouloir supprimer l'étudiant{' '}
+                              <strong>{etudiant.nom} {etudiant.prenom}</strong> ?{' '}
+                              Cette action est irréversible et supprimera toutes les données 
+                              associées (parents, tuteur, baccalauréat, etc.).
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>
+                              Annuler
+                            </AlertDialogCancel>
+                            <AlertDialogAction 
+                              className="bg-red-500 hover:bg-red-700"
+                              onClick={() => onDelete(etudiant.id)}
+                            >
+                              Supprimer
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    )}
                   </div>
                 </TableCell>
               </TableRow>

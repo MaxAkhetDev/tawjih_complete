@@ -52,21 +52,20 @@ class NewAbonnementNotification extends Notification
     public function toDatabase(object $notifiable)
     {
         return [
-            'abonnement_id' =>  $this->abonnement->id ?? $this->abonnement['id'],
-            'titre' => $this->abonnement->etudiant_id ?? $this->abonnement['etudiant_id'],
-            // 'data' => 'new abonnement',
-            // 'summary' => $this->abonnement->content, 100,
-            // 'author' => $this->abonnement->author->name,
-            // 'published_at' => $this->abonnement->published_at->toDateTimeString(),
-            // 'url' => route('abonnements.show', $this->abonnement->slug),
-            'type' => 'abonnement.published',
-            'message' => 'new abonnement',
-
-            // 'summary' => $this->abonnement->content, 100,
-            // 'author' => $this->abonnement->author->name,
-            // 'published_at' => $this->abonnement->published_at->toDateTimeString(),
-            'url' => route('abonnements.show', $this->abonnement->slug ?? $this->abonnement['slug']),
-            // 'type' => 'abonnement.published'
+            'type' => 'new_abonnement',
+            'title' => 'Nouvel Abonnement',
+            'message' => 'Un nouvel étudiant s\'est abonné à une offre',
+            'icon' => '📝',
+            'color' => '#4caf50',
+            'data' => [
+                'abonnement_id' => $this->abonnement['id'] ?? $this->abonnement->id ?? null,
+                'etudiant_id' => $this->abonnement['etudiant_id'] ?? $this->abonnement->etudiant_id ?? null,
+                'offre_id' => $this->abonnement['offre_id'] ?? $this->abonnement->offre_id ?? null,
+                'montant' => $this->abonnement['montant'] ?? $this->abonnement->montant ?? null,
+                'methode' => $this->abonnement['methode'] ?? $this->abonnement->methode ?? null,
+                'action_url' => '/admin/abonnements',
+                'created_at' => now()->toISOString()
+            ]
         ];
     }
 

@@ -86,7 +86,7 @@ const Sidebar = ({ isOpen, onClose, onCollapseChange, onHoverChange }) => {
 
       case 'employee':
         return [
-          ...baseItems,
+          { path: 'employee/dashboard', icon: Home, label: t('navigation.dashboard') },
           { path: '/employee/etudiants', icon: Users, label: t('navigation.students') },
           { path: '/employee/candidatures', icon: Send, label: t('navigation.applications') },
           { path: '/employee/documents', icon: FolderOpen, label: t('navigation.documents') },
@@ -96,7 +96,7 @@ const Sidebar = ({ isOpen, onClose, onCollapseChange, onHoverChange }) => {
 
       case 'secretaire':
         return [
-          ...baseItems,
+          { path: 'secretaire/dashboard', icon: Home, label: t('navigation.dashboard') },
           { path: '/secretaire/etudiants/gestion', icon: Users, label: t('navigation.students') },
           { path: '/secretaire/candidatures', icon: Send, label: t('navigation.applications') },
           { path: '/secretaire/documents', icon: FolderOpen, label: t('navigation.documents') },
@@ -107,7 +107,7 @@ const Sidebar = ({ isOpen, onClose, onCollapseChange, onHoverChange }) => {
 
       case 'admin':
         return [
-          ...baseItems,
+          { path: 'admin/dashboard', icon: Home, label: t('navigation.dashboard') },
           { path: '/admin/utilisateurs', icon: Users, label: t('navigation.users') },
           { path: '/admin/etudiants', icon: Users, label: t('navigation.students') },
           {

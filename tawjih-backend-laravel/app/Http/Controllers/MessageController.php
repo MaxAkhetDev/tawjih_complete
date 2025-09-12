@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Message;
 use App\Models\User;
 use App\Mail\MessageNotification;
+use App\Notifications\NewMessageNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
@@ -93,6 +94,9 @@ class MessageController extends Controller
                 
                 if ($receiver && $receiver->email) {
                     Mail::to($receiver->email)->send(new MessageNotification($message, $user, $receiver));
+                    
+                    // Envoyer aussi une notification dans l'application
+                    $receiver->notify(new NewMessageNotification($message));
                 }
             } catch (\Exception $mailException) {
                 // Log l'erreur mais ne pas faire échouer l'envoi du message

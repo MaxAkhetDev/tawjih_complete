@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Assignation;
+use App\Services\AdminNotificationService;
 use Illuminate\Http\Request;
 
 class AssignationController extends Controller
@@ -26,6 +27,8 @@ class AssignationController extends Controller
 
         // Mettre à jour le conseiller_id de l'étudiant
         $etudiant = \App\Models\Etudiant::findOrFail($data['etudiant_id']);
+        $conseiller = \App\Models\User::findOrFail($data['conseiller_id']);
+        
         $etudiant->conseiller_id = $data['conseiller_id'];
         $etudiant->save();
 
@@ -41,6 +44,21 @@ class AssignationController extends Controller
         }
 
         $assignation = Assignation::create($data);
+        
+        // Notifier le conseiller assigné ET les admins
+        AdminNotificationService::conseillerAssigned(
+            $request->user(),
+            $etudiant,
+            $conseiller,
+            [
+                'conseiller_name' => $conseiller->first_name . ' ' . $conseiller->last_name,
+                'assigned_by_role' => $request->user()->getRoleNames()->first(),
+                'assignation_id' => $assignation->id,
+                'date_debut' => $assignation->date_debut_assignation->format('Y-m-d H:i:s'),
+                'date_fin' => $assignation->date_fin_assignation?->format('Y-m-d H:i:s')
+            ]
+        );
+        
         return response()->json($assignation->load(['etudiant', 'conseiller']), 201);
     }
 

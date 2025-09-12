@@ -1,10 +1,10 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import { notificationApi, Notification, SendNotificationData } from '../../services/notificationApi';
+import { notificationApi, LegacyNotification, SendNotificationData } from '../../services/notificationApi';
 
 interface NotificationState {
-  notifications: Notification[];
-  unreadNotifications: Notification[];
-  currentNotification: Notification | null;
+  notifications: LegacyNotification[];
+  unreadNotifications: LegacyNotification[];
+  currentNotification: LegacyNotification | null;
   unreadCount: number;
   loading: boolean;
   error: string | null;
@@ -21,7 +21,14 @@ const initialState: NotificationState = {
 
 export const fetchNotifications = createAsyncThunk('notification/fetchAll', async (_, { rejectWithValue }) => {
   try {
-    return await notificationApi.fetchAll();
+    const notifications = await notificationApi.fetchAll();
+    // Vérifier que c'est bien un tableau
+    if (Array.isArray(notifications)) {
+      return notifications;
+    } else {
+      console.error('fetchNotifications: received non-array data:', notifications);
+      return rejectWithValue('Format de données invalide reçu du serveur');
+    }
   } catch (error: any) {
     return rejectWithValue(error.response?.data?.message || 'Erreur lors du chargement des notifications');
   }
@@ -29,7 +36,14 @@ export const fetchNotifications = createAsyncThunk('notification/fetchAll', asyn
 
 export const fetchUnreadNotifications = createAsyncThunk('notification/fetchUnread', async (_, { rejectWithValue }) => {
   try {
-    return await notificationApi.fetchUnread();
+    const notifications = await notificationApi.fetchUnread();
+    // Vérifier que c'est bien un tableau
+    if (Array.isArray(notifications)) {
+      return notifications;
+    } else {
+      console.error('fetchUnreadNotifications: received non-array data:', notifications);
+      return rejectWithValue('Format de données invalide reçu du serveur');
+    }
   } catch (error: any) {
     return rejectWithValue(error.response?.data?.message || 'Erreur lors du chargement des notifications non lues');
   }
@@ -37,7 +51,8 @@ export const fetchUnreadNotifications = createAsyncThunk('notification/fetchUnre
 
 export const markAsRead = createAsyncThunk('notification/markAsRead', async (id: string, { rejectWithValue }) => {
   try {
-    return await notificationApi.markAsRead(id);
+    await notificationApi.markAsRead(id);
+    return { id };
   } catch (error: any) {
     return rejectWithValue(error.response?.data?.message || 'Erreur lors du marquage comme lu');
   }
@@ -112,15 +127,30 @@ const notificationSlice = createSlice({
       })
       .addCase(fetchNotifications.fulfilled, (state, action) => {
         state.loading = false;
-        state.notifications = action.payload;
+        // Double vérification que le payload est un tableau
+        if (Array.isArray(action.payload)) {
+          state.notifications = action.payload;
+        } else {
+          console.error('Redux fetchNotifications.fulfilled: payload is not an array:', action.payload);
+          state.notifications = [];
+          state.error = 'Format de données invalide';
+        }
       })
       .addCase(fetchNotifications.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload as string;
       })
       .addCase(fetchUnreadNotifications.fulfilled, (state, action) => {
-        state.unreadNotifications = action.payload;
-        state.unreadCount = action.payload.length;
+        // Double vérification que le payload est un tableau
+        if (Array.isArray(action.payload)) {
+          state.unreadNotifications = action.payload;
+          state.unreadCount = action.payload.length;
+        } else {
+          console.error('Redux fetchUnreadNotifications.fulfilled: payload is not an array:', action.payload);
+          state.unreadNotifications = [];
+          state.unreadCount = 0;
+          state.error = 'Format de données invalide';
+        }
       })
       .addCase(markAsRead.fulfilled, (state, action) => {
         const notification = state.notifications.find(n => n.id === action.payload.id);

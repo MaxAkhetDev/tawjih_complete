@@ -1,0 +1,7 @@
+Invoke-WebRequest : Le serveur distant a retourné une erreur : (404) Introuvable.
+Au caractère Ligne:1 : 1
++ Invoke-WebRequest -Uri 'http://127.0.0.1:8000/test-notification-simpl ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation : (System.Net.HttpWebRequest:HttpWebRequest) [Invoke-WebRequest], WebException
+    + FullyQualifiedErrorId : WebCmdletWebResponseException,Microsoft.PowerShell.Commands.InvokeWebRequestCommand
+ 

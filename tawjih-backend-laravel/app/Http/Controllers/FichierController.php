@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Baccalaureat;
 use App\Models\Etudiant;
 use App\Models\Fichier;
+use App\Models\User;
+use App\Notifications\CustomNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -191,11 +194,93 @@ class FichierController extends Controller
             'validated_by' => 'nullable|integer', // conseiller id
             'validation_comment' => 'nullable|string',
         ]);
+        
+        $oldStatus = $fichier->status;
         $fichier->status = $data['status'];
         $fichier->validated_by = $data['validated_by'] ?? null;
         $fichier->validated_at = now();
         $fichier->validation_comment = $data['validation_comment'] ?? null;
         $fichier->save();
+
+        // Envoyer notification à l'étudiant concerné si le statut a changé
+        if ($oldStatus !== $data['status']) {
+            try {
+                // Récupérer l'étudiant via le baccalauréat
+                $baccalaureat = Baccalaureat::find($fichier->baccalaureat_id);
+                if ($baccalaureat) {
+                    $etudiant = Etudiant::find($baccalaureat->etudiant_id);
+                    if ($etudiant && $etudiant->user_id) {
+                        $user = User::find($etudiant->user_id);
+                        $validator = User::find($data['validated_by']) ?? $request->user();
+                        
+                        if ($user && $validator) {
+                            $statusText = $data['status'] === 'validated' ? 'validé' : 'rejeté';
+                            $title = 'Statut de document mis à jour';
+                            $message = "Votre document '{$fichier->type_document}' a été {$statusText}.";
+                            
+                            if (!empty($data['validation_comment'])) {
+                                $message .= " Commentaire: {$data['validation_comment']}";
+                            }
+
+                            $additionalData = [
+                                'document_id' => $fichier->id,
+                                'document_type' => $fichier->type_document,
+                                'status' => $data['status'],
+                                'validation_comment' => $data['validation_comment'] ?? '',
+                                'date' => now()->format('Y-m-d H:i:s')
+                            ];
+
+                            // Utiliser le même pattern que les assignations avec logging détaillé
+                            \Log::info('Tentative d\'envoi de notification de document', [
+                                'user_id' => $user->id,
+                                'user_email' => $user->email,
+                                'document_id' => $fichier->id,
+                                'document_type' => $fichier->type_document,
+                                'status' => $data['status'],
+                                'validator_id' => $validator->id
+                            ]);
+
+                            $user->notify(new CustomNotification(
+                                'document_status',
+                                $title,
+                                $message,
+                                $validator,
+                                $additionalData,
+                                $data['status'] === 'validated' ? 'check-circle' : 'x-circle',
+                                $data['status'] === 'validated' ? 'green' : 'red'
+                            ));
+                            
+                            \Log::info("Notification de document envoyée avec succès à l'étudiant {$etudiant->nom} {$etudiant->prenom} pour le document {$fichier->type_document}");
+                        } else {
+                            \Log::warning("User ou validator introuvable pour l'envoi de notification", [
+                                'user_found' => $user ? true : false,
+                                'validator_found' => $validator ? true : false,
+                                'etudiant_user_id' => $etudiant->user_id,
+                                'validated_by' => $data['validated_by']
+                            ]);
+                        }
+                    } else {
+                        \Log::warning("Étudiant ou user_id introuvable pour le fichier", [
+                            'fichier_id' => $fichier->id,
+                            'etudiant_found' => $etudiant ? true : false,
+                            'etudiant_user_id' => $etudiant ? $etudiant->user_id : null
+                        ]);
+                    }
+                } else {
+                    \Log::warning("Baccalauréat introuvable pour le fichier", [
+                        'fichier_id' => $fichier->id,
+                        'baccalaureat_id' => $fichier->baccalaureat_id
+                    ]);
+                }
+            } catch (\Exception $e) {
+                \Log::error('Erreur lors de l\'envoi de la notification de document', [
+                    'fichier_id' => $fichier->id,
+                    'error' => $e->getMessage(),
+                    'trace' => $e->getTraceAsString()
+                ]);
+            }
+        }
+
         return response()->json([
             'status' => true,
             'message' => $data['status'] === 'validated' ? 'Fichier validé avec succès.' : 'Fichier rejeté.',

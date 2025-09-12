@@ -1,240 +1,192 @@
-// @ts-nocheck
-import React, { useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
-import { useDispatch, useSelector } from 'react-redux';
-import { Bell, CheckCircle, AlertCircle, Info, AlertTriangle, ExternalLink } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import { fetchNotifications, markAsRead, deleteNotification, markAllAsRead } from '../../../store/slices/notificationSlice';
+import React, { useState } from 'react';
+import { Bell, CheckCircle, RefreshCw, Filter } from 'lucide-react';
+import { Button } from '../../../components/ui/Button';
+import { NotificationItem } from '../../../components/ui/NotificationItem';
+import { useNotifications } from '../../../hooks/useNotifications';
+import { Notification } from '../../../services/notificationApi';
 
-const NotificationItem = ({ notification, onMarkAsRead, onDelete }) => {
-  const getIcon = () => {
-    switch (notification.type) {
-      case 'success':
-        return <CheckCircle className="h-5 w-5 text-green-500" />;
-      case 'warning':
-        return <AlertTriangle className="h-5 w-5 text-yellow-500" />;
-      case 'error':
-        return <AlertCircle className="h-5 w-5 text-red-500" />;
+const NotificationsList: React.FC = () => {
+  const {
+    notifications,
+    unreadCount,
+    loading,
+    error,
+    loadNotifications,
+    loadUnreadNotifications,
+    markAsRead,
+    markAllAsRead,
+    deleteNotification
+  } = useNotifications();
+
+  const [filter, setFilter] = useState<'all' | 'unread'>('all');
+
+  const handleActionClick = (notification: Notification) => {
+    // Gérer les actions spécifiques selon le type
+    switch (notification.data.type) {
+      case 'new_message':
+        if (notification.data.data.message_id) {
+          // Rediriger vers la messagerie
+          window.location.href = `/student/messages?message=${notification.data.data.message_id}`;
+        }
+        break;
+      case 'profile_completion_reminder':
+        if (notification.data.data.action_url) {
+          window.location.href = notification.data.data.action_url;
+        } else {
+          window.location.href = '/student/profile';
+        }
+        break;
+      case 'new_abonnement':
+        // Rediriger vers les abonnements
+        window.location.href = '/student/abonnements';
+        break;
       default:
-        return <Info className="h-5 w-5 text-blue-500" />;
+        // Action par défaut
+        break;
     }
   };
 
-  const getBorderColor = () => {
-    switch (notification.type) {
-      case 'success':
-        return 'border-l-green-400 bg-green-50';
-      case 'warning':
-        return 'border-l-yellow-400 bg-yellow-50';
-      case 'error':
-        return 'border-l-red-400 bg-red-50';
-      default:
-        return 'border-l-blue-400 bg-blue-50';
-    }
-  };
+  const filteredNotifications = filter === 'unread' 
+    ? (Array.isArray(notifications) ? notifications.filter(n => !n.read_at && n.data.type !== 'new_message') : [])
+    : (Array.isArray(notifications) ? notifications.filter(n => n.data.type !== 'new_message') : []);
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-gray-50 py-8">
+        <div className="container mx-auto px-4 max-w-4xl">
+          <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
+            <h2 className="text-lg font-semibold text-red-800 mb-2">
+              Erreur de chargement
+            </h2>
+            <p className="text-red-600 mb-4">{error}</p>
+            <Button onClick={() => loadNotifications()} variant="outline">
+              <RefreshCw className="h-4 w-4 mr-2" />
+              Réessayer
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className={`border-l-4 rounded-md p-4 mb-4 ${getBorderColor()} ${
-      !notification.lu ? 'ring-2 ring-blue-200' : ''
-    }`}>
-      <div className="flex items-start justify-between">
-        <div className="flex items-start space-x-3">
-          <div className="flex-shrink-0 mt-0.5">
-            {getIcon()}
-          </div>
-          <div className="flex-1">
+    <div className="min-h-screen bg-gray-50 py-8">
+      <div className="container mx-auto px-4 max-w-4xl">
+        {/* En-tête */}
+        <div className="bg-white rounded-lg shadow-sm border mb-8 p-6">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center space-x-3">
+              <Bell className="h-6 w-6 text-blue-600" />
+              <h1 className="text-2xl font-bold text-gray-900">
+                Notifications
+              </h1>
+              {unreadCount > 0 && (
+                <span className="bg-red-100 text-red-800 px-2 py-1 rounded-full text-sm font-medium">
+                  {unreadCount} non lue{unreadCount > 1 ? 's' : ''}
+                </span>
+              )}
+            </div>
+
             <div className="flex items-center space-x-2">
-              <h3 className="text-sm font-medium text-gray-900">
-                {notification.titre}
-              </h3>
-              {!notification.lu && (
-                <span className="w-2 h-2 bg-blue-500 rounded-full"></span>
-              )}
-            </div>
-            <p className="mt-1 text-sm text-gray-700">
-              {notification.message}
-            </p>
-            <div className="mt-2 flex items-center space-x-4 text-xs text-gray-500">
-              <span>{new Date(notification.date).toLocaleString('fr-FR')}</span>
-              {notification.lien && (
-                <Link 
-                  to={notification.lien}
-                  className="flex items-center text-blue-600 hover:text-blue-800"
-                  onClick={() => !notification.lu && onMarkAsRead(notification.id)}
+              <Button
+                onClick={() => loadNotifications()}
+                variant="outline"
+                size="sm"
+                disabled={loading}
+              >
+                <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+                Actualiser
+              </Button>
+
+              {unreadCount > 0 && (
+                <Button
+                  onClick={markAllAsRead}
+                  variant="outline"
+                  size="sm"
+                  disabled={loading}
                 >
-                  <ExternalLink className="h-3 w-3 mr-1" />
-                  Voir détails
-                </Link>
+                  <CheckCircle className="h-4 w-4 mr-2" />
+                  Tout marquer comme lu
+                </Button>
               )}
             </div>
           </div>
-        </div>
-        <div className="flex items-center space-x-2">
-          {!notification.lu && (
-            <button
-              onClick={() => onMarkAsRead(notification.id)}
-              className="text-xs text-blue-600 hover:text-blue-800 font-medium"
-            >
-              Marquer comme lu
-            </button>
-          )}
-          <button
-            onClick={() => onDelete(notification.id)}
-            className="text-xs text-red-600 hover:text-red-800 font-medium"
-          >
-            Supprimer
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-};
 
-const NotificationsList = () => {
-  const { t } = useTranslation();
-  const dispatch = useDispatch();
-  const { items, unreadCount, loading } = useSelector(state => state.notification);
-
-  useEffect(() => {
-    dispatch(fetchNotifications());
-  }, [dispatch]);
-
-  const handleMarkAsRead = (id) => {
-    dispatch(markAsRead(id));
-  };
-
-  const handleDelete = (id) => {
-    if (window.confirm('Êtes-vous sûr de vouloir supprimer cette notification ?')) {
-      dispatch(deleteNotification(id));
-    }
-  };
-
-  const handleMarkAllAsRead = () => {
-    dispatch(markAllAsRead());
-  };
-
-  // Group notifications by date
-  const groupedNotifications = items.reduce((groups, notification) => {
-    const date = new Date(notification.date).toDateString();
-    if (!groups[date]) {
-      groups[date] = [];
-    }
-    groups[date].push(notification);
-    return groups;
-  }, {});
-
-  const formatGroupDate = (dateString) => {
-    const date = new Date(dateString);
-    const today = new Date().toDateString();
-    const yesterday = new Date(Date.now() - 86400000).toDateString();
-    
-    if (dateString === today) return "Aujourd'hui";
-    if (dateString === yesterday) return "Hier";
-    return date.toLocaleDateString('fr-FR', { 
-      weekday: 'long', 
-      year: 'numeric', 
-      month: 'long', 
-      day: 'numeric' 
-    });
-  };
-
-  return (
-    <div>
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 flex items-center">
-            <Bell className="h-6 w-6 mr-2" />
-            Notifications
-            {unreadCount > 0 && (
-              <span className="ml-2 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
-                {unreadCount}
-              </span>
-            )}
-          </h1>
-          <p className="text-gray-600">Restez informé de l'actualité de vos candidatures</p>
-        </div>
-        {unreadCount > 0 && (
-          <button
-            onClick={handleMarkAllAsRead}
-            className="px-4 py-2 bg-primary text-white rounded-md hover:bg-primary-600 transition-colors"
-          >
-            Tout marquer comme lu
-          </button>
-        )}
-      </div>
-
-      {/* Statistics */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
-          <div className="flex items-center">
-            <Bell className="h-5 w-5 text-blue-600 mr-2" />
-            <div>
-              <p className="text-sm font-medium text-gray-600">Total</p>
-              <p className="text-lg font-bold text-blue-600">{items.length}</p>
+          {/* Filtres */}
+          <div className="flex items-center space-x-4">
+            <div className="flex items-center space-x-2">
+              <Filter className="h-4 w-4 text-gray-500" />
+              <span className="text-sm font-medium text-gray-700">Afficher:</span>
+            </div>
+            
+            <div className="flex space-x-2">
+              <Button
+                variant={filter === 'all' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setFilter('all')}
+              >
+                Toutes ({notifications.length})
+              </Button>
+              <Button
+                variant={filter === 'unread' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => {
+                  setFilter('unread');
+                  if (filter !== 'unread') {
+                    loadUnreadNotifications();
+                  }
+                }}
+              >
+                Non lues ({unreadCount})
+              </Button>
             </div>
           </div>
         </div>
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
-          <div className="flex items-center">
-            <Bell className="h-5 w-5 text-red-600 mr-2" />
-            <div>
-              <p className="text-sm font-medium text-gray-600">Non lues</p>
-              <p className="text-lg font-bold text-red-600">{unreadCount}</p>
-            </div>
-          </div>
-        </div>
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
-          <div className="flex items-center">
-            <CheckCircle className="h-5 w-5 text-green-600 mr-2" />
-            <div>
-              <p className="text-sm font-medium text-gray-600">Succès</p>
-              <p className="text-lg font-bold text-green-600">
-                {items.filter(n => n.type === 'success').length}
-              </p>
-            </div>
-          </div>
-        </div>
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
-          <div className="flex items-center">
-            <AlertTriangle className="h-5 w-5 text-yellow-600 mr-2" />
-            <div>
-              <p className="text-sm font-medium text-gray-600">Alertes</p>
-              <p className="text-lg font-bold text-yellow-600">
-                {items.filter(n => n.type === 'warning').length}
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
 
-      {/* Notifications */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-        {items.length === 0 ? (
-          <div className="text-center py-8">
-            <Bell className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-gray-900 mb-2">
-              Aucune notification
-            </h3>
-            <p className="text-gray-600">
-              Vous recevrez ici toutes vos notifications importantes
-            </p>
-          </div>
-        ) : (
-          Object.entries(groupedNotifications).map(([date, notifications]) => (
-            <div key={date} className="mb-6">
-              <h3 className="text-sm font-medium text-gray-900 mb-3 border-b border-gray-200 pb-2">
-                {formatGroupDate(date)}
+        {/* Liste des notifications */}
+        <div className="space-y-4">
+          {loading && notifications.length === 0 ? (
+            <div className="bg-white rounded-lg shadow-sm border p-8 text-center">
+              <RefreshCw className="h-8 w-8 text-gray-400 mx-auto mb-4 animate-spin" />
+              <p className="text-gray-600">Chargement des notifications...</p>
+            </div>
+          ) : filteredNotifications.length === 0 ? (
+            <div className="bg-white rounded-lg shadow-sm border p-8 text-center">
+              <Bell className="h-12 w-12 text-gray-300 mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 mb-2">
+                {filter === 'unread' ? 'Aucune notification non lue' : 'Aucune notification'}
               </h3>
-              {notifications.map((notification) => (
-                <NotificationItem
-                  key={notification.id}
-                  notification={notification}
-                  onMarkAsRead={handleMarkAsRead}
-                  onDelete={handleDelete}
-                />
-              ))}
+              <p className="text-gray-600 mb-4">
+                {filter === 'unread' 
+                  ? 'Toutes vos notifications ont été lues.'
+                  : 'Vous n\'avez pas encore de notifications.'}
+              </p>
             </div>
-          ))
+          ) : (
+            filteredNotifications.map((notification) => (
+              <NotificationItem
+                key={notification.id}
+                notification={notification}
+                onMarkAsRead={markAsRead}
+                onDelete={deleteNotification}
+                onActionClick={handleActionClick}
+              />
+            ))
+          )}
+        </div>
+
+        {/* Statistiques en bas */}
+        {notifications.length > 0 && (
+          <div className="mt-8 bg-white rounded-lg shadow-sm border p-4">
+            <div className="flex items-center justify-between text-sm text-gray-600">
+              <span>
+                Total: {notifications.length} notification{notifications.length > 1 ? 's' : ''}
+              </span>
+              <span>
+                Non lues: {unreadCount}
+              </span>
+            </div>
+          </div>
         )}
       </div>
     </div>

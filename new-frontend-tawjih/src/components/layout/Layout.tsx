@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import Header from './Header.tsx';
 import Sidebar from './Sidebar.tsx';
+import NotificationManager from '../ui/NotificationManager.tsx';
 
 const Layout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -41,6 +42,13 @@ const Layout = () => {
       }`}>
         {/* Header */}
         <Header onMenuClick={handleMenuClick} />
+        
+        {/* Gestionnaire de notifications */}
+        <div className="px-4 pt-4">
+          <div className="max-w-7xl mx-auto">
+            <NotificationManager />
+          </div>
+        </div>
         
         {/* Main content */}
         <main className="p-4">

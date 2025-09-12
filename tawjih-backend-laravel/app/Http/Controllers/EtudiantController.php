@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Baccalaureat;
 use App\Models\Etudiant;
 use App\Models\Parentmp;
+use App\Models\User;
+use App\Services\AdminNotificationService;
 use Illuminate\Http\Request;
 
 class EtudiantController extends Controller{
@@ -24,6 +26,15 @@ class EtudiantController extends Controller{
         $etudiant = Etudiant::findOrFail($etudiant_id);
         $etudiant->conseiller_id = $request->conseiller_id;
         $etudiant->save();
+
+        // Récupérer le conseiller assigné et envoyer les notifications
+        $conseiller = User::findOrFail($request->conseiller_id);
+        try {
+            AdminNotificationService::conseillerAssigned($user, $etudiant, $conseiller);
+        } catch (\Exception $e) {
+            \Log::error('Erreur lors de l\'envoi des notifications d\'assignation: ' . $e->getMessage());
+        }
+
         return response()->json(['status' => true, 'message' => 'Conseiller attribué avec succès !']);
     }
 

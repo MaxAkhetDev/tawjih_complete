@@ -3,13 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useSelector, useDispatch } from 'react-redux';
 import type { RootState, AppDispatch } from '../../store/store';
-import { Bell, User, LogOut, Menu, Settings, ChevronDown, Search } from 'lucide-react';
+import { LogOut, Menu, Settings, ChevronDown, Search } from 'lucide-react';
 import { logoutUser } from '../../store/slices/authSlice';
 import LangSwitcher from './LangSwitcher.tsx';
-import FileDisplay from '../shared/FileDisplay';
 import Avatar from '../ui/Avatar';
 import { useUserData, useUserProfilePicture } from '../../hooks/useUserData';
 import { MessageNotificationBadge } from '../messaging/MessageNotificationBadge';
+import { NotificationDropdown } from '../ui/NotificationDropdown';
 import logoImage from '../../images/logo.png';
 
 interface HeaderProps {
@@ -20,13 +20,10 @@ const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
   const { t } = useTranslation();
   const dispatch = useDispatch<AppDispatch>();
   const navigate = useNavigate();
-  const { user } = useSelector((state: RootState) => state.auth);
   const userData = useUserData();
   const profilePicture = useUserProfilePicture();
-  const { unreadCount: notificationCount } = useSelector((state: RootState) => state.notification);
   
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
 
   const handleLogout = () => {
     dispatch(logoutUser());
@@ -139,18 +136,20 @@ const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
             </div>
             
             {/* Notifications */}
-            <div className="relative">
-              <button className="p-2 rounded-xl hover:bg-orange-100 hover:text-orange-600 transition-all duration-200 active:scale-95 relative">
-                <Bell className="h-5 w-5 text-gray-600" />
-                {notificationCount > 0 && (
-                  <div className="absolute -top-1 -right-1">
-                    <span className="bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center animate-pulse shadow-lg">
-                      {notificationCount > 9 ? '9+' : notificationCount}
-                    </span>
-                  </div>
-                )}
-              </button>
-            </div>
+            <NotificationDropdown 
+              onViewAll={() => {
+                // Rediriger vers la page des notifications selon le rôle
+                if (userData?.role === 'etudiant') {
+                  navigate('/notifications');
+                } else if (userData?.role === 'admin') {
+                  navigate('/admin/notifications');
+                } else if (userData?.role === 'secretaire') {
+                  navigate('/secretaire/notifications');
+                } else if (userData?.role === 'employee') {
+                  navigate('/employee/notifications');
+                }
+              }}
+            />
 
             {/* Messages */}
             <div className="relative">
@@ -207,7 +206,7 @@ const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
                       <Avatar
                         imagePath={profilePicture}
                         alt={`${userData?.firstName} ${userData?.lastName}`}
-                        size="lg"
+                        size="sm"
                         className="ring-2 ring-white"
                       />
                       <div>

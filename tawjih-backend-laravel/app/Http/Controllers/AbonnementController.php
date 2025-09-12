@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Abonnement;
 use App\Models\User;
 use App\Notifications\NewAbonnementNotification;
+use App\Services\AdminNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
 
@@ -44,9 +45,13 @@ class AbonnementController extends Controller
             // 'slug'=>'nullable'
         ]);
         Abonnement::create($ab);
-        // $admins= User::where('role','admin')->first();//->first()
-        // Notification::send($admins,new NewAbonnementNotification($ab));
-        // $admins->notify(new NewAbonnementNotification($ab));
+        
+        // Envoyer une notification aux administrateurs
+        $admins = User::role('admin')->get();
+        foreach ($admins as $admin) {
+            $admin->notify(new NewAbonnementNotification($ab));
+        }
+        
         return $ab;
     }
 
@@ -74,6 +79,57 @@ class AbonnementController extends Controller
         ]);
         $abonnement->update($ab);
         return $ab;
+    }
+
+    /**
+     * Approuver un abonnement
+     */
+    public function approve(Request $request, Abonnement $abonnement)
+    {
+        $abonnement->update(['status' => 'approved']);
+        
+        // Notifier les admins de l'approbation
+        AdminNotificationService::subscriptionApproved(
+            $request->user(),
+            $abonnement,
+            ['approved_at' => now()->toISOString()]
+        );
+        
+        return response()->json([
+            'message' => 'Abonnement approuvé',
+            'abonnement' => $abonnement
+        ]);
+    }
+
+    /**
+     * Rejeter un abonnement
+     */
+    public function reject(Request $request, Abonnement $abonnement)
+    {
+        $request->validate([
+            'reason' => 'required|string|max:500'
+        ]);
+        
+        $abonnement->update([
+            'status' => 'rejected',
+            'rejection_reason' => $request->reason
+        ]);
+        
+        // Notifier les admins du rejet
+        AdminNotificationService::notifyAdmins(
+            'subscription_rejected',
+            $request->user(),
+            $abonnement,
+            [
+                'rejection_reason' => $request->reason,
+                'description' => 'Abonnement rejeté: ' . $request->reason
+            ]
+        );
+        
+        return response()->json([
+            'message' => 'Abonnement rejeté',
+            'abonnement' => $abonnement
+        ]);
     }
 
     /**

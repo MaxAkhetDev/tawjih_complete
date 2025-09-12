@@ -44,6 +44,7 @@ import EmployeeCandidatures from '../pages/employee/candidatures/GestionCandidat
 import EmployeeDocuments from '../pages/employee/documents/DocumentsList.tsx';
 import EmployeePaiements from '../pages/employee/paiements/PaiementsList.tsx';
 import { MessagerieEmployee } from '../pages/employee/MessagerieEmployee.tsx';
+import EmployeeNotificationsList from '../pages/employee/notifications/NotificationsList.tsx';
 
 // Secretaire pages
 import SecretaireDashboard from '../pages/secretaire/Dashboard.tsx';
@@ -51,6 +52,7 @@ import SecretaireProfile from '../pages/secretaire/profil/SecretaireProfile.tsx'
 import SecretaireAffectations from '../pages/secretaire/affectations/AffectationsList.tsx';
 import SecretaireCandidatures from '../pages/secretaire/candidatures/GestionCandidatures.tsx';
 import { MessagerieSecretaire } from '../pages/secretaire/MessagerieSecretaire.tsx';
+import SecretaireNotificationsList from '../pages/secretaire/notifications/NotificationsList.tsx';
 
 // Admin pages
 import DashboardNew from '../pages/admin/DashboardNew.tsx';
@@ -70,6 +72,7 @@ import EtudiantsAdvancedList from '../pages/admin/etudiants/EtudiantsAdvancedLis
 import SimpleEtudiantCreation from '../pages/admin/etudiants/SimpleEtudiantCreation';
 import AdminCandidatures from '../pages/admin/candidatures/GestionCandidatures.tsx';
 import { MessagerieAdmin } from '../pages/admin/MessagerieAdmin.tsx';
+import AdminNotificationsList from '../pages/admin/notifications/NotificationsList.tsx';
 // import AdminTransactions from '../pages/admin/transactions/TransactionsList';
 // import AdminStatistiques from '../pages/admin/statistiques/StatistiquesView';
 
@@ -254,6 +257,11 @@ const AppRouter = () => {
               <MessagerieEmployee />
             </EmployeeRoute>
           } />
+          <Route path="employee/notifications" element={
+            <EmployeeRoute>
+              <EmployeeNotificationsList />
+            </EmployeeRoute>
+          } />
 
           {/* Secretaire routes */}
           <Route path="secretaire/dashboard" element={
@@ -326,6 +334,11 @@ const AppRouter = () => {
           <Route path="secretaire/messagerie" element={
             <SecretaireRoute>
               <MessagerieSecretaire />
+            </SecretaireRoute>
+          } />
+          <Route path="secretaire/notifications" element={
+            <SecretaireRoute>
+              <SecretaireNotificationsList />
             </SecretaireRoute>
           } />
           <Route path="secretaire/affectations" element={
@@ -457,6 +470,12 @@ const AppRouter = () => {
           <Route path="admin/messagerie" element={
             <AdminRoute>
               <MessagerieAdmin />
+            </AdminRoute>
+          } />
+          
+          <Route path="admin/notifications" element={
+            <AdminRoute>
+              <AdminNotificationsList />
             </AdminRoute>
           } />
           

@@ -25,6 +25,9 @@ Route::prefix('v1')->group(function () {
     });
 });
 
+// Test temporaire pour vérifier la correction des notifications de documents
+include __DIR__ . '/test-document-fix.php';
+
 /* ------------------------------------------
    AUTHENTICATED – v1
 -------------------------------------------*/
@@ -79,6 +82,10 @@ Route::prefix('v1')->middleware(['auth:sanctum'])->group(function () {
 
         Route::apiResource('abonnements', \App\Http\Controllers\AbonnementController::class)->only(['index', 'store']);
         Route::get('abonnements/etudiant/{id}', [\App\Http\Controllers\AbonnementController::class, 'getByEtdId']);
+        
+        // Routes pour l'approbation/rejet des abonnements (admins/employés)
+        Route::patch('abonnements/{abonnement}/approve', [\App\Http\Controllers\AbonnementController::class, 'approve']);
+        Route::patch('abonnements/{abonnement}/reject', [\App\Http\Controllers\AbonnementController::class, 'reject']);
 
     /* ---- SHARED by any authenticated user ------------------------------*/
     Route::get('user', [\App\Http\Controllers\AuthController::class, 'me']);
@@ -102,6 +109,17 @@ Route::prefix('v1')->middleware(['auth:sanctum'])->group(function () {
     Route::apiResource('tuteurs',       \App\Http\Controllers\TuteurController::class);
     Route::apiResource('taches',        \App\Http\Controllers\TacheController::class);
     Route::apiResource('notifications', \App\Http\Controllers\NotificationController::class)->only(['index', 'destroy']);
+    
+    // Routes supplémentaires pour les notifications
+    Route::patch('notifications/{id}/read', [\App\Http\Controllers\NotificationController::class, 'markAsRead']);
+    Route::patch('notifications/mark-all-read', [\App\Http\Controllers\NotificationController::class, 'markAllAsRead']);
+    Route::get('notifications/unread-count', [\App\Http\Controllers\NotificationController::class, 'getUnreadCount']);
+    Route::get('notifications/unread', [\App\Http\Controllers\NotificationController::class, 'getUnread']);
+    
+    // Routes pour créer et envoyer des notifications depuis le frontend
+    Route::post('notifications/send', [\App\Http\Controllers\NotificationController::class, 'create']);
+    Route::post('notifications/send-to-role', [\App\Http\Controllers\NotificationController::class, 'sendToRole']);
+    Route::get('notifications/recipients', [\App\Http\Controllers\NotificationController::class, 'getRecipients']);
     Route::apiResource('parles',        \App\Http\Controllers\ParleController::class);
     Route::apiResource('pratiques',     \App\Http\Controllers\PratiqueController::class);
    
