@@ -24,9 +24,9 @@ export const MessageNotificationBadge: React.FC<MessageNotificationBadgeProps> =
     fetchUnreadCount();
 
     // Actualiser toutes les 30 secondes
-    const interval = setInterval(fetchUnreadCount, 30000);
+    // const interval = setInterval(fetchUnreadCount, 30000);
 
-    return () => clearInterval(interval);
+    // return () => clearInterval(interval);
   }, []);
 
   return (

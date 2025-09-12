@@ -73,6 +73,7 @@ import SimpleEtudiantCreation from '../pages/admin/etudiants/SimpleEtudiantCreat
 import AdminCandidatures from '../pages/admin/candidatures/GestionCandidatures.tsx';
 import { MessagerieAdmin } from '../pages/admin/MessagerieAdmin.tsx';
 import AdminNotificationsList from '../pages/admin/notifications/NotificationsList.tsx';
+import AbonnementProtectedRoute from '../components/route-guards/AbonnementProtectedRoute.tsx';
 // import AdminTransactions from '../pages/admin/transactions/TransactionsList';
 // import AdminStatistiques from '../pages/admin/statistiques/StatistiquesView';
 
@@ -131,12 +132,12 @@ const AppRouter = () => {
             </StudentRoute>
           } />
           <Route path="profil/*" element={
-            <StudentRoute requiresSubscription={false}>
+            <StudentRoute>
               <StudentProfile />
             </StudentRoute>
           } />
           <Route path="inscription" element={
-            <StudentRoute requiresSubscription={false}>
+            <StudentRoute>
               <Inscription />
             </StudentRoute>
           } />
@@ -181,9 +182,9 @@ const AppRouter = () => {
             </StudentRoute>
           } />
           <Route path="abonnement" element={
-            <StudentRoute requiresSubscription={false}>
+            <AbonnementProtectedRoute>
               <AbonnementPage />
-            </StudentRoute>
+            </AbonnementProtectedRoute>
           } />
           <Route path="paiements" element={
             <StudentRoute>
@@ -196,7 +197,7 @@ const AppRouter = () => {
             </StudentRoute>
           } />
           <Route path="universites" element={
-            <StudentRoute requiresSubscription={false}>
+            <StudentRoute>
               <UniversitesList />
             </StudentRoute>
           } />
@@ -216,7 +217,7 @@ const AppRouter = () => {
             </StudentRoute>
           } />
           <Route path="profil/completion" element={
-            <StudentRoute requiresSubscription={false}>
+            <StudentRoute>
               <ProfileCompletionPage />
             </StudentRoute>
           } />
