@@ -11,8 +11,10 @@ class UniversiteSeeder extends Seeder
     /**
      * Run the database seeds.
      */
+   
     public function run(): void
     {
+         /*
         //
         Universite::factory()->create([
             'nom' => 'Écoles d Ingénieurs Post-CPGE',
@@ -784,5 +786,6 @@ class UniversiteSeeder extends Seeder
             'internat' =>false,
             'status' => 'privé'
         ]);
+        */
     }
 }

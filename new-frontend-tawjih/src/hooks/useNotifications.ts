@@ -19,7 +19,7 @@ interface UseNotificationsReturn {
 }
 
 export const useNotifications = (
-  autoRefresh: boolean = true,
+  autoRefresh: boolean = false,
   refreshInterval: number = 30000
 ): UseNotificationsReturn => {
   const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -168,7 +168,7 @@ export const useNotifications = (
   }, []);
 
   // Auto-refresh si activé
-  useEffect(() => {
+  /*useEffect(() => {
     if (autoRefresh) {
       const interval = setInterval(() => {
         refreshUnreadCount();
@@ -176,7 +176,7 @@ export const useNotifications = (
       
       return () => clearInterval(interval);
     }
-  }, [autoRefresh, refreshInterval, refreshUnreadCount]);
+  }, [autoRefresh, refreshInterval, refreshUnreadCount]);*/
 
   // Charger les notifications au montage du composant
   useEffect(() => {
