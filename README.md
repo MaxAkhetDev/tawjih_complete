@@ -315,8 +315,8 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 ## 🆘 Support & Contact
 
 For support, please contact:
-- **Email**: [your-email@example.com](mailto:your-email@example.com)
-- **GitHub Issues**: [Create an issue](https://github.com/Martinien-dot/tawjih-complete/issues)
+- **Email**: maxwellbohm325@gmail.com
+- **GitHub Issues**: https://github.com/Martinien-dot/tawjih-complete/issues
 
 ## 🙏 Acknowledgments
 
